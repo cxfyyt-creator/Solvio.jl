@@ -1,3 +1,245 @@
+"""平衡常数对命名表达式的线性引用。"""
+struct NamedLogKTerm
+    name::String
+    coefficient::Float64
+end
+
+"""物种的种类、热力学参数及正向反应两侧计量。焓以 kJ/mol 存储。"""
+struct SpeciesRecord
+    name::String
+    kind::Symbol
+    charge::Float64
+    dha::Float64
+    dhb::Float64
+    gflag::Int
+    logk_25C::Float64
+    delta_h::Float64
+    analytic_coeffs::Vector{Float64}
+    reaction_reactants::Dict{String,Float64}
+    reaction_products::Dict{String,Float64}
+    mole_balance::Dict{String,Float64}
+    vm::Vector{Float64}
+    vm_units::String
+    add_logk::Vector{NamedLogKTerm}
+    is_master::Bool
+end
+
+"""相的化学式、热力学参数和净水相计量，正号代表产物。"""
+struct PhaseRecord
+    name::String
+    formula::String
+    logk_25C::Float64
+    delta_h::Float64
+    analytic_coeffs::Vector{Float64}
+    aqueous_stoich::Dict{String,Float64}
+    t_c::Float64
+    p_c::Float64
+    omega::Float64
+    vm::Float64
+end
+
+"""Pitzer 参数类型、相互作用物种及温度系数。"""
+struct PitzerParamRecord
+    typ::String
+    species::Vector{String}
+    coeffs::Vector{Float64}
+end
+
+"""热力学数据库快照。缓存可共享该快照，其容器字段按只读方式使用。"""
+struct Database
+    name::String
+    source_file::String
+    schema_version::String
+    pitzer_mode::Bool
+    species::Dict{String,SpeciesRecord}
+    master_species::Dict{String,Vector{String}}
+    phases::Dict{String,PhaseRecord}
+    redox_parents::Dict{String,String}
+    pitzer_params::Vector{PitzerParamRecord}
+    named_expressions::Dict{String,String}
+end
+
+const _BUILTIN_DATABASES = (:phreeqc, :pitzer, :wateq4f, :llnl)
+const _DATABASE_LOCK = ReentrantLock()
+const _DATABASE_CACHE = Dict{Tuple{String,Float64},Database}()
+
+_redox_key(key) = match(r"^([A-Z][a-z]?)\(([+-]?[0-9]+)\)$", key)
+
+function _canonical_element(key)
+    label = strip(key)
+    m = _redox_key(label)
+    m === nothing && return String(label)
+    element, state = m.captures
+    sign = first(state) in ('+', '-') || state == "0" ? "" : "+"
+    return element * "(" * sign * state * ")"
+end
+
+function _element_parent(key)
+    m = _redox_key(key)
+    return m === nothing ? String(key) : String(m.captures[1])
+end
+
+_float_vector(values) = Float64[x for x in values]
+_amounts(object) = Dict{String,Float64}(String(k) => Float64(v) for (k, v) in pairs(object))
+_coefficients(record, field) = _float_vector(get(get(record, field, (;)), :coeffs, ()))
+
+function _enthalpy(record)
+    h = get(record, :delta_h, nothing)
+    h === nothing && return 0.0
+    unit = lowercase(replace(String(h.unit), "/mol" => ""))
+    value = Float64(h.value)
+    unit == "kj" && return value
+    unit == "j" && return value / 1000
+    unit == "kcal" && return value * 4.184
+    unit == "cal" && return value * 0.004184
+    throw(ArgumentError("未知焓单位 $(h.unit)，记录 $(record.name)"))
+end
+
+function _species_kinds(records)
+    kinds = Dict("H2O" => :solvent, "e-" => :electron, "X-" => :exchange)
+    for record in records
+        name = String(record.name)
+        # 发行库中的交换和表面位点作为普通物种记录保存。
+        startswith(name, "Hfo_") && (kinds[name] = :surface)
+    end
+    changed = true
+    while changed
+        changed = false
+        for record in records
+            name = String(record.name)
+            haskey(kinds, name) && continue
+            sites = Set{Symbol}()
+            for side in (record.reaction, record.products)
+                for (token, amount) in pairs(side)
+                    iszero(amount) && continue
+                    kind = get(kinds, String(token), :aqueous)
+                    kind in (:exchange, :surface) && push!(sites, kind)
+                end
+            end
+            isempty(sites) && continue
+            length(sites) == 1 || throw(ArgumentError("物种 $name 同时引用交换和表面位点"))
+            kinds[name] = only(sites)
+            changed = true
+        end
+    end
+    return kinds
+end
+
+function _species_record(record, kind, is_master)
+    activity = get(record, :activity, (;))
+    volume = get(record, :Vm, (;))
+    terms = NamedLogKTerm[NamedLogKTerm(String(term.name), Float64(term.coef))
+                          for term in get(record, :add_logk, ())]
+    # schema 0.2 记录模型名，未单列数值标记。1 表示扩展 Debye–Hückel 参数。
+    gflag = get(activity, :model, "") == "debye_huckel" ? 1 : 0
+    return SpeciesRecord(
+        String(record.name), kind, Float64(record.charge),
+        Float64(get(activity, :a, 0.0)), Float64(get(activity, :b, 0.0)), gflag,
+        Float64(get(record, :log_k_25C, 0.0)), _enthalpy(record), _coefficients(record, :analytic),
+        _amounts(record.reaction), _amounts(record.products),
+        _amounts(get(record, :mole_balance, (;))),
+        _coefficients(record, :Vm), String(get(volume, :units, "")), terms, is_master,
+    )
+end
+
+function _phase_record(record)
+    name = String(record.name)
+    formula = get(record, :formula, nothing)
+    formula isa AbstractString && !isempty(strip(formula)) ||
+        throw(ArgumentError("相 $name 缺少非空 formula"))
+    stoich = get(record, :aqueous_stoich, nothing)
+    stoich isa AbstractDict || throw(ArgumentError("相 $name 缺少 aqueous_stoich 对象"))
+    eos = get(record, :pr_eos, (;))
+    volume = _coefficients(record, :Vm)
+    return PhaseRecord(
+        name, String(formula), Float64(get(record, :log_k_25C, 0.0)), _enthalpy(record),
+        _coefficients(record, :analytic), _amounts(stoich), Float64(get(eos, :T_c, 0.0)),
+        Float64(get(eos, :P_c, 0.0)), Float64(get(eos, :Omega, 0.0)), isempty(volume) ? 0.0 : first(volume),
+    )
+end
+
+function _master_species_name(name, species_names)
+    name in species_names && return name
+    # 部分主物种表使用 Cu+1，而物种记录使用等价的一价简写 Cu+。
+    alias = if occursin(r"[+-]1$", name)
+        chop(name)
+    elseif !isempty(name) && last(name) in ('+', '-')
+        name * "1"
+    else
+        name
+    end
+    return alias in species_names ? alias : name
+end
+
+function _read_database(path)
+    raw = open(JSON3.read, path)
+    version = get(raw, :schema_version, nothing)
+    version == "0.2" || throw(ArgumentError("数据库 $path 使用不受支持的 schema_version $(repr(version))"))
+    phases = Dict{String,PhaseRecord}()
+    for raw_phase in raw.phases
+        phase = _phase_record(raw_phase)
+        haskey(phases, phase.name) && throw(ArgumentError("重复的相 $(phase.name)"))
+        phases[phase.name] = phase
+    end
+
+    masters = Dict{String,Vector{String}}()
+    parents = Dict{String,String}()
+    master_names = Set{String}()
+    species_names = Set(String(row.name) for row in raw.species)
+    for row in raw.master_species
+        label = String(row.element)
+        master = _master_species_name(String(row.master_species), species_names)
+        names = get!(Vector{String}, masters, label)
+        master in names || push!(names, master)
+        push!(master_names, master)
+        parent = _element_parent(label)
+        if parent != label
+            parents[label] = parent
+            parents[_canonical_element(label)] = parent
+        end
+    end
+    kinds = _species_kinds(raw.species)
+    species = Dict{String,SpeciesRecord}()
+    for row in raw.species
+        name = String(row.name)
+        haskey(species, name) && throw(ArgumentError("重复的物种 $name"))
+        species[name] = _species_record(row, get(kinds, name, :aqueous), name in master_names)
+    end
+    params = PitzerParamRecord[PitzerParamRecord(String(row.type), String.(collect(row.species)), _float_vector(row.a))
+                               for row in get(raw, :pitzer_params, ())]
+    expressions = Dict{String,String}(String(k) => String(v) for (k, v) in pairs(get(raw, :named_expressions, (;))))
+    name = String(raw.name)
+    pitzer_mode = name == "pitzer" || !isempty(params)
+    return Database(name, String(raw.source_file), String(version), pitzer_mode,
+                    species, masters, phases, parents, params, expressions)
+end
+
 """
-规划数据库的只读 JSON 加载与类型化数据结构。
+    load_database(name_or_path; cache=true)
+
+按符号加载包内数据库，或只读加载自定义 schema 0.2 文件。缓存按规范化绝对
+路径和修改时间索引。需要独立副本时可关闭缓存。
 """
+function load_database(name_or_path::Union{Symbol,AbstractString}; cache::Bool=true)
+    path = if name_or_path isa Symbol
+        name_or_path in _BUILTIN_DATABASES || throw(ArgumentError("未知数据库符号 $name_or_path"))
+        joinpath(@__DIR__, "..", "database", string(name_or_path) * ".json")
+    else
+        name_or_path
+    end
+    path = normpath(abspath(path))
+    isfile(path) || throw(ArgumentError("数据库文件不存在 $path"))
+    cache || return _read_database(path)
+    return lock(_DATABASE_LOCK) do
+        modified = mtime(path)
+        key = (path, modified)
+        haskey(_DATABASE_CACHE, key) && return _DATABASE_CACHE[key]
+        database = _read_database(path)
+        mtime(path) == modified || throw(ArgumentError("加载期间数据库文件已修改 $path"))
+        for old_key in collect(keys(_DATABASE_CACHE))
+            first(old_key) == path && delete!(_DATABASE_CACHE, old_key)
+        end
+        _DATABASE_CACHE[key] = database
+        return database
+    end
+end

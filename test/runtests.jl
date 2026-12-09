@@ -23,3 +23,6 @@ end
         end
     end
 end
+
+include("test_database.jl")
+include("test_subgraph.jl")

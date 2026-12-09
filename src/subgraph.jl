@@ -1,3 +1,526 @@
+const _ELEMENT_SYMBOLS = Set(split("""
+H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn
+Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La
+Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi
+Po At Rn Fr Ra Ac Th Pa U Np Pu Am Cm Bk Cf Es Fm Md No Lr Rf Db Sg Bh Hs Mt
+Ds Rg Cn Nh Fl Mc Lv Ts Og
+"""))
+
+function _add_amounts!(destination, source, factor)
+    for (key, amount) in source
+        destination[key] = get(destination, key, 0.0) + factor * amount
+    end
+    return destination
+end
+
+_formula_digit(c) = '0' <= c <= '9'
+
+function _formula_number(chars, i, invalid)
+    i > length(chars) && return (1.0, i)
+    start = i
+    while i <= length(chars) && _formula_digit(chars[i])
+        i += 1
+    end
+    if i < length(chars) && chars[i] == '.' && _formula_digit(chars[i + 1])
+        i += 1
+        while i <= length(chars) && _formula_digit(chars[i])
+            i += 1
+        end
+    end
+    i == start && return (1.0, i)
+    number = parse(Float64, String(chars[start:i-1]))
+    isfinite(number) && number > 0 || invalid("系数必须有限且为正")
+    return (number, i)
+end
+
+function _formula_group(chars, i, closing, invalid, oxidation_keys)
+    atoms = Dict{String,Float64}()
+    while i <= length(chars)
+        ch = chars[i]
+        if ch == closing
+            isempty(atoms) && invalid("空括号")
+            return (atoms, i + 1)
+        elseif ch in (':', '·') && closing === nothing
+            break
+        elseif ch in ('(', '[')
+            inner, i = _formula_group(chars, i + 1, ch == '(' ? ')' : ']', invalid, oxidation_keys)
+            factor, i = _formula_number(chars, i, invalid)
+            _add_amounts!(atoms, inner, factor)
+        elseif 'A' <= ch <= 'Z'
+            start = i
+            i += 1
+            if i <= length(chars) && 'a' <= chars[i] <= 'z'
+                i += 1
+            end
+            symbol = String(chars[start:i-1])
+            symbol in _ELEMENT_SYMBOLS || invalid("非标准元素 $symbol")
+            key = symbol
+            if oxidation_keys && i <= length(chars) && chars[i] == '('
+                tag = match(r"^\(([+-]?[0-9]+)\)", String(chars[i:end]))
+                if tag !== nothing
+                    key = _canonical_element(symbol * tag.match)
+                    i += length(tag.match)
+                end
+            end
+            factor, i = _formula_number(chars, i, invalid)
+            atoms[key] = get(atoms, key, 0.0) + factor
+        else
+            invalid("意外字符 $ch（位置 $i）")
+        end
+    end
+    closing === nothing || invalid("缺少闭合括号 $closing")
+    isempty(atoms) && invalid("空水合段或缺少元素")
+    return (atoms, i)
+end
+
+function _parse_formula(formula, context, oxidation_keys)
+    location = isempty(context) ? "" : "（$context）"
+    invalid(reason) = throw(ArgumentError("化学式 $(repr(formula))$location 无效，$reason"))
+    chars = collect(formula)
+    atoms = Dict{String,Float64}()
+    i = 1
+    while true
+        factor, i = _formula_number(chars, i, invalid)
+        segment, i = _formula_group(chars, i, nothing, invalid, oxidation_keys)
+        _add_amounts!(atoms, segment, factor)
+        i > length(chars) && break
+        i += 1
+    end
+    all(isfinite, values(atoms)) || invalid("原子计量超出有限范围")
+    return atoms
+end
+
 """
-规划活跃元素裁剪、满秩化学式矩阵 A 的构造与 DAG 拓扑编译。
+    parse_formula_strict(formula; context="")
+
+解析标准元素、括号、分数下标及冒号或间隔号分隔的水合段。非法输入带上下文报错。
 """
+parse_formula_strict(formula::AbstractString; context::AbstractString="") =
+    _parse_formula(formula, context, false)
+
+"""移除水相物种名的末尾电荷并解析真实元素组成。电子不含原子。"""
+function parse_species_composition(sp::SpeciesRecord)
+    sp.name == "e-" && return Dict{String,Float64}()
+    formula = replace(sp.name, r"(?:[+-][0-9]+|[+-]+)$" => "")
+    return parse_formula_strict(formula; context="水相物种 $(sp.name)")
+end
+
+"""按活跃物种下标索引的 Pitzer 参数。"""
+struct CompiledPitzerParam
+    typ::String
+    species::Vector{Int}
+    coeffs::Vector{Float64}
+end
+
+"""一次编译得到的静态化学系统。数组和查询表按只读方式使用。"""
+struct CompiledSystem
+    database_name::String
+    total_species::Int
+    redox_mode::Symbol
+    elements::Vector{String}
+    element_pools::Dict{String,String}
+    species_names::Vector{String}
+    phase_names::Vector{String}
+    species_indices::Dict{String,Int}
+    phase_lookup::Dict{String,Int}
+    dep_offsets::Vector{Int}
+    dep_indices::Vector{Int}
+    dep_coeffs::Vector{Float64}
+    self_stoich::Vector{Float64}
+    elem_matrix::Matrix{Float64}
+    species_h::Vector{Float64}
+    species_o::Vector{Float64}
+    species_q::Vector{Float64}
+    species_charge::Vector{Float64}
+    master_dep::Matrix{Float64}
+    phase_elem::Matrix{Float64}
+    phase_h::Vector{Float64}
+    phase_o::Vector{Float64}
+    phase_q::Vector{Float64}
+    phase_offsets::Vector{Int}
+    phase_indices::Vector{Int}
+    phase_coeffs::Vector{Float64}
+    pitzer_params::Vector{CompiledPitzerParam}
+    logk_25C::Vector{Float64}
+    delta_h::Vector{Float64}
+    analytic_coeffs::Vector{Vector{Float64}}
+    dha::Vector{Float64}
+    dhb::Vector{Float64}
+    gflag::Vector{Int}
+    vm::Vector{Vector{Float64}}
+    vm_units::Vector{String}
+    add_logk::Vector{Vector{NamedLogKTerm}}
+end
+
+"""活跃物种数，含基底和溶剂。"""
+nspecies(sys::CompiledSystem) = length(sys.species_names)
+"""已声明的相数。"""
+nphases(sys::CompiledSystem) = length(sys.phase_names)
+"""独立非 H/O 守恒池数。"""
+nelements(sys::CompiledSystem) = length(sys.elements)
+"""返回活跃物种的 1 基下标，找不到时返回 nothing。"""
+species_index(sys::CompiledSystem, name::AbstractString) = get(sys.species_indices, name, nothing)
+"""返回相的 1 基下标，找不到时返回 nothing。"""
+phase_index(sys::CompiledSystem, name::AbstractString) = get(sys.phase_lookup, name, nothing)
+
+function Base.show(io::IO, sys::CompiledSystem)
+    ratio = 100 * nspecies(sys) / max(sys.total_species, 1)
+    print(io, "CompiledSystem(", sys.database_name, ", ", nelements(sys), " 个元素池，",
+          nspecies(sys), "/", sys.total_species, " 个物种（", round(ratio; digits=1),
+          "%），相=", sys.phase_names, "，redox=", sys.redox_mode, ")")
+end
+
+function _master_tables(db)
+    masters = Dict{String,Vector{String}}()
+    valences = Dict{String,Vector{String}}()
+    for (label, names) in db.master_species
+        key = _canonical_element(label)
+        target = get!(Vector{String}, masters, key)
+        union!(target, names)
+        parent = _element_parent(key)
+        if parent != key
+            states = get!(Vector{String}, valences, parent)
+            key in states || push!(states, key)
+        end
+    end
+    return masters, valences
+end
+
+function _phase_pool(db, parent, phases, compositions, masters, valences, mode)
+    states = get(valences, parent, String[])
+    isempty(states) && return parent
+    mode === :free && return parent
+    length(states) == 1 && return only(states)
+
+    # 从相反应向后查找价态主物种，例如 CO2(g) → CO2 → CO3-2。
+    # 经过电子的转化不能证实价态，出现多个价态时由调用者显式选池。
+    pending = String[]
+    for (phase, atoms) in zip(phases, compositions)
+        haskey(atoms, parent) || continue
+        for (name, amount) in phase.aqueous_stoich
+            !iszero(amount) && push!(pending, name)
+        end
+    end
+    seen = Set{String}()
+    possibilities = Set{String}()
+    while !isempty(pending)
+        name = pop!(pending)
+        name in seen && continue
+        push!(seen, name)
+        known = filter(state -> name in masters[state], states)
+        if !isempty(known)
+            union!(possibilities, known)
+            continue
+        end
+        sp = get(db.species, name, nothing)
+        sp === nothing && continue
+        sides = (sp.reaction_reactants, sp.reaction_products)
+        any(side -> !iszero(get(side, "e-", 0.0)), sides) && continue
+        for side in sides, (token, amount) in side
+            !iszero(amount) && token ∉ seen && push!(pending, token)
+        end
+    end
+    length(possibilities) == 1 && return only(possibilities)
+    throw(ArgumentError("相引入元素 $(parent)，无法唯一确定价态池，请显式指定 elements"))
+end
+
+function _basis(db, elements, phases, compositions, mode, excluded)
+    masters, valences = _master_tables(db)
+    labels = Dict{String,String}()
+    pools = String[]
+    for input in elements
+        key = _canonical_element(input)
+        parent = _element_parent(key)
+        parent in ("H", "O") && continue
+        haskey(masters, key) || throw(ArgumentError("未知主元素 $input"))
+        if mode === :nonredox && key == parent && length(get(valences, parent, String[])) > 1
+            throw(ArgumentError("nonredox 模式需明确 $parent 的价态"))
+        end
+        pool = mode === :free ? parent : key
+        labels[String(input)] = labels[key] = pool
+        pool in pools || push!(pools, pool)
+    end
+    phase_elements = Set{String}(key for atoms in compositions for key in keys(atoms) if key ∉ ("H", "O"))
+    for parent in sort!(collect(phase_elements))
+        any(pool -> _element_parent(pool) == parent, pools) && continue
+        key = _phase_pool(db, parent, phases, compositions, masters, valences, mode)
+        labels[parent] = key
+        push!(pools, key)
+    end
+
+    names = mode === :nonredox ? ["H2O", "H+"] : ["H2O", "H+", "e-"]
+    for pool in pools
+        parent = _element_parent(pool)
+        if parent == pool && count(k -> _element_parent(k) == parent, pools) > 1
+            throw(ArgumentError("母元素池 $pool 与显式价态池重叠"))
+        end
+        candidates = get(masters, pool, String[])
+        length(candidates) == 1 || throw(ArgumentError("元素池 $pool 缺少唯一主物种"))
+        name = only(candidates)
+        name in names && throw(ArgumentError("元素池 $pool 的主物种 $name 已在基底中"))
+        push!(names, name)
+    end
+    for name in names
+        haskey(db.species, name) || throw(ArgumentError("缺少基底物种 $name"))
+        name in excluded && throw(ArgumentError("不能排除基底物种 $name"))
+        db.species[name].kind in (:solvent, :electron, :aqueous) ||
+            throw(ArgumentError("非水相物种 $name 不能用作基底"))
+    end
+    blocked_valences = Set{String}()
+    if mode === :nonredox
+        # 未选中的价态主物种即使数据库反应未写 e-，也不能作为跨价态捷径。
+        for pool in pools
+            for state in get(valences, _element_parent(pool), String[])
+                for name in masters[state]
+                    name in names || push!(blocked_valences, name)
+                end
+            end
+        end
+    end
+    return pools, labels, names, blocked_valences
+end
+
+function _reaction_dependencies(db, basis, excluded, blocked_valences, mode)
+    base = Set(basis)
+    deps = Dict{String,Vector{String}}()
+    for (name, sp) in db.species
+        sp.kind === :aqueous && name ∉ base && name ∉ excluded && name ∉ blocked_valences || continue
+        tokens = Set{String}(token for side in (sp.reaction_reactants, sp.reaction_products)
+                             for (token, amount) in side if token != name && !iszero(amount))
+        if mode === :nonredox && "e-" in tokens
+            continue
+        end
+        # 无其他参与者的恒等式仅声明物种，不能自行产生。
+        if isempty(tokens) && get(sp.reaction_products, name, 0.0) == get(sp.reaction_reactants, name, 0.0)
+            continue
+        end
+        deps[name] = sort!(collect(tokens))
+    end
+
+    # 先递归剔除缺边的节点，剩余节点才有资格参与 Kahn 前向可达性。
+    # 因此没有外部缺边的互依赖环不会被误判为普通的不可达节点。
+    while true
+        missing = String[name for (name, tokens) in deps
+                         if any(token -> token ∉ base && !haskey(deps, token), tokens)]
+        isempty(missing) && return deps
+        for name in missing
+            delete!(deps, name)
+        end
+    end
+end
+
+function _topological_species(deps, basis)
+    children = Dict{String,Vector{String}}()
+    indegree = Dict{String,Int}()
+    base = Set(basis)
+    order = copy(basis)
+    for name in sort!(collect(keys(deps)))
+        degree = 0
+        for parent in deps[name]
+            if parent ∉ base
+                push!(get!(Vector{String}, children, parent), name)
+                degree += 1
+            end
+        end
+        indegree[name] = degree
+        iszero(degree) && push!(order, name)
+    end
+    head = length(basis) + 1
+    while head <= length(order)
+        for child in get(children, order[head], ())
+            indegree[child] -= 1
+            iszero(indegree[child]) && push!(order, child)
+        end
+        head += 1
+    end
+    if length(order) != length(basis) + length(deps)
+        blocked = sort!([name for (name, degree) in indegree if degree > 0])
+        throw(ArgumentError("水相反应循环依赖，未排序物种：$(join(blocked, ", "))"))
+    end
+    return order
+end
+
+function _compile_dependencies(records, indices, deps, nbasis)
+    offsets = Int[1]
+    dep_indices = Int[]
+    coefficients = Float64[]
+    self = ones(length(records))
+    master = zeros(length(records), nbasis)
+    for (i, sp) in enumerate(records)
+        if i <= nbasis
+            master[i, i] = 1.0
+        else
+            products, reactants = sp.reaction_products, sp.reaction_reactants
+            net(name) = get(products, name, 0.0) - get(reactants, name, 0.0)
+            alpha = net(sp.name)
+            isfinite(alpha) && !iszero(alpha) || throw(ArgumentError("物种 $(sp.name) 的反应缺少有效自身系数"))
+            self[i] = alpha
+            for name in deps[sp.name]
+                coefficient = -net(name) / alpha
+                iszero(coefficient) && continue
+                parent = indices[name]
+                push!(dep_indices, parent)
+                push!(coefficients, coefficient)
+                for j in 1:nbasis
+                    master[i, j] += coefficient * master[parent, j]
+                end
+            end
+        end
+        push!(offsets, length(dep_indices) + 1)
+    end
+    return offsets, dep_indices, coefficients, self, master
+end
+
+function _inventory_atoms(sp, physical)
+    isempty(sp.mole_balance) && return physical
+    inventory = Dict{String,Float64}()
+    for (formula, factor) in sp.mole_balance
+        atoms = _parse_formula(formula, "物种 $(sp.name) 的 mole_balance", true)
+        _add_amounts!(inventory, atoms, factor)
+    end
+    return inventory
+end
+
+function _element_inventory(records, physical, pools, master, nspecial, mode)
+    rows = Dict{String,Vector{Int}}()
+    for (row, pool) in enumerate(pools)
+        push!(get!(Vector{Int}, rows, _element_parent(pool)), row)
+    end
+    matrix = zeros(length(pools), length(records))
+    basis_end = size(master, 2)
+    for (i, sp) in enumerate(records)
+        atoms = _inventory_atoms(sp, physical[i])
+        for (key, amount) in atoms
+            parent = _element_parent(key)
+            parent in ("H", "O") && continue
+            group = get(rows, parent, Int[])
+            isempty(group) && throw(ArgumentError("物种 $(sp.name) 含未声明的元素 $key"))
+            if mode === :nonredox && key != parent && all(row -> pools[row] ∉ (key, parent), group)
+                throw(ArgumentError("nonredox 模式下物种 $(sp.name) 的 mole_balance 引用未声明的价态 $key"))
+            end
+            if i <= basis_end
+                row = i - nspecial
+                row in group || throw(ArgumentError("基底物种 $(sp.name) 不对应元素池 $key"))
+                matrix[row, i] += amount
+            elseif length(group) == 1
+                matrix[only(group), i] += amount
+            elseif key != parent
+                row_at = findfirst(row -> pools[row] == key, group)
+                row_at === nothing && throw(ArgumentError("物种 $(sp.name) 的 mole_balance 引用未声明的价态 $key"))
+                matrix[group[row_at], i] += amount
+            else
+                contributions = [master[i, row + nspecial] * matrix[row, row + nspecial] for row in group]
+                isapprox(sum(contributions), amount; atol=1e-10, rtol=1e-10) ||
+                    throw(ArgumentError("物种 $(sp.name) 的 $key 无法分配到独立价态池"))
+                matrix[group, i] .+= contributions
+            end
+        end
+    end
+    # 每个独立池都有唯一自己的化学基底列，因此检查对角量即可验证满行秩。
+    for row in eachindex(pools)
+        matrix[row, row + nspecial] > 0 ||
+            throw(ArgumentError("主物种缺少对应元素池 $(pools[row]) 的正计量"))
+    end
+    return matrix
+end
+
+function _compile_phases(phases, compositions, indices, physical, elem_matrix, pools)
+    offsets = Int[1]
+    slots = Int[]
+    coefficients = Float64[]
+    phase_elem = zeros(length(pools), length(phases))
+    for (j, (phase, atoms)) in enumerate(zip(phases, compositions))
+        balance = Dict{String,Float64}()
+        for (name, amount) in sort!(collect(phase.aqueous_stoich); by=first)
+            iszero(amount) && continue
+            i = get(indices, name, nothing)
+            i === nothing && throw(ArgumentError("相 $(phase.name) 引用未激活水相物种 $name"))
+            push!(slots, i)
+            push!(coefficients, amount)
+            _add_amounts!(balance, physical[i], amount)
+            for k in axes(phase_elem, 1)
+                phase_elem[k, j] += amount * elem_matrix[k, i]
+            end
+        end
+        for key in union(keys(atoms), keys(balance))
+            target, actual = get(atoms, key, 0.0), get(balance, key, 0.0)
+            isapprox(target, actual; atol=1e-9, rtol=1e-9) ||
+                throw(ArgumentError("相 $(phase.name) 的公式和水相反应计量不一致，$key 为 $target 和 $actual"))
+        end
+        # 对只有一个池的元素直接保留公式的精确值。分池元素由反应投影分配。
+        for (row, pool) in enumerate(pools)
+            parent = _element_parent(pool)
+            group = findall(key -> _element_parent(key) == parent, pools)
+            target = get(atoms, parent, 0.0)
+            if length(group) == 1
+                phase_elem[row, j] = target
+            else
+                isapprox(target, sum(view(phase_elem, group, j)); atol=1e-9, rtol=1e-9) ||
+                    throw(ArgumentError("相 $(phase.name) 的 $parent 价态池计量不一致"))
+            end
+        end
+        push!(offsets, length(slots) + 1)
+    end
+    return phase_elem, offsets, slots, coefficients
+end
+
+function _compile_pitzer(db, indices)
+    params = CompiledPitzerParam[]
+    db.pitzer_mode || return params
+    for parameter in db.pitzer_params
+        all(name -> haskey(indices, name), parameter.species) || continue
+        push!(params, CompiledPitzerParam(parameter.typ, [indices[name] for name in parameter.species],
+                                         copy(parameter.coeffs)))
+    end
+    return params
+end
+
+_atom_vector(compositions, atom) = [get(atoms, atom, 0.0) for atoms in compositions]
+
+"""
+    compile_system(db; elements, phases=[], redox_mode=:fixed, exclude_species=[])
+
+从主物种出发编译水相 DAG、相引用、守恒计量与 Pitzer 子表，不包含温压和浓度状态。
+"""
+function compile_system(db::Database;
+                        elements::AbstractVector{<:AbstractString},
+                        phases::AbstractVector{<:AbstractString}=String[],
+                        redox_mode::Symbol=:fixed,
+                        exclude_species::AbstractVector{<:AbstractString}=String[])
+    redox_mode in (:fixed, :free, :nonredox) || throw(ArgumentError("未知 redox 模式 $redox_mode"))
+    phase_names = unique(String.(phases))
+    phase_records = PhaseRecord[]
+    for name in phase_names
+        haskey(db.phases, name) || throw(ArgumentError("未定义相 $name"))
+        phase = db.phases[name]
+        if redox_mode === :nonredox && !iszero(get(phase.aqueous_stoich, "e-", 0.0))
+            throw(ArgumentError("nonredox 模式下相 $name 依赖 e-"))
+        end
+        push!(phase_records, phase)
+    end
+    phase_atoms = [parse_formula_strict(phase.formula; context="相 $(phase.name)") for phase in phase_records]
+    excluded = Set(exclude_species)
+    pools, aliases, basis, blocked = _basis(db, elements, phase_records, phase_atoms, redox_mode, excluded)
+    deps = _reaction_dependencies(db, basis, excluded, blocked, redox_mode)
+    species_names = _topological_species(deps, basis)
+    indices = Dict(name => i for (i, name) in enumerate(species_names))
+    records = [db.species[name] for name in species_names]
+    atoms = parse_species_composition.(records)
+    offsets, slots, coeffs, self, master = _compile_dependencies(records, indices, deps, length(basis))
+    elem_matrix = _element_inventory(records, atoms, pools, master,
+                                     length(basis) - length(pools), redox_mode)
+    phase_elem, phase_offsets, phase_slots, phase_coeffs =
+        _compile_phases(phase_records, phase_atoms, indices, atoms, elem_matrix, pools)
+    h, o = _atom_vector(atoms, "H"), _atom_vector(atoms, "O")
+    ph, po = _atom_vector(phase_atoms, "H"), _atom_vector(phase_atoms, "O")
+    return CompiledSystem(
+        db.name, length(db.species), redox_mode, pools, aliases, species_names, phase_names,
+        indices, Dict(name => i for (i, name) in enumerate(phase_names)),
+        offsets, slots, coeffs, self, elem_matrix, h, o, h .- 2 .* o, [sp.charge for sp in records], master,
+        phase_elem, ph, po, ph .- 2 .* po, phase_offsets, phase_slots, phase_coeffs,
+        _compile_pitzer(db, indices), [sp.logk_25C for sp in records], [sp.delta_h for sp in records],
+        [copy(sp.analytic_coeffs) for sp in records], [sp.dha for sp in records], [sp.dhb for sp in records],
+        [sp.gflag for sp in records], [copy(sp.vm) for sp in records], [sp.vm_units for sp in records],
+        [copy(sp.add_logk) for sp in records],
+    )
+end
