@@ -1,0 +1,270 @@
+{
+  "schema_version": 1,
+  "description": "GeoChem.jl 四项核心正确性修复的正式十案例清单。这是唯一权威清单：runner、对比器和门禁工具都从这里取案例，不再用目录扫描决定案例集合。",
+  "note_probe": "geochem/09_probe_40umol.pqi 是第 09 案例的诊断辅助文件，不属于正式十案例；它必须留在磁盘上但不得进入任何一次门禁运行。",
+  "units": {
+    "concentration": "mol/kgw",
+    "water_mass": "kg",
+    "phase_inventory": "mol",
+    "gas_inventory": "mol",
+    "si": "log10 dimensionless",
+    "pH": "dimensionless (-log10 a_H+)",
+    "pe": "dimensionless (-log10 a_e-)"
+  },
+  "cases": [
+    {
+      "id": "01",
+      "expected_final_state_id": 1,
+      "stem": "01_ex2_gypsum_25",
+      "title": "PHREEQC example 2 (table 12): gypsum/anhydrite equilibrium at 25 C",
+      "provenance": "USGS PHREEQC example 2",
+      "geochem_input": "geochem/01_ex2_gypsum_25.pqi",
+      "phreeqc_input": "phreeqc/01_ex2_gypsum_25.pqi",
+      "pe_expectation": {
+        "status": "unresolved",
+        "reason": "The sulfate inventory is one oxidation state and gypsum/anhydrite add no redox constraint; only H2/O2 water-redox species affect MH, below the H−2O balance resolution."
+      },
+      "stage_semantics": {
+        "final_stage": "EQUILIBRIUM_PHASES 1",
+        "initial_state_used_as_final": false
+      },
+      "equilibrium_phases": [
+        {"name": "Gypsum", "target_si": 0.0, "initial_mol": 1.0},
+        {"name": "Anhydrite", "target_si": 0.0, "initial_mol": 1.0}
+      ],
+      "gas_phases": [],
+      "compare_totals": ["Ca", "S"],
+      "known_issues": ["water"]
+    },
+    {
+      "id": "02",
+      "expected_final_state_id": 1,
+      "stem": "02_ex2_gypsum_temperature",
+      "title": "PHREEQC example 2 (table 12): 25-75 C in 51 steps",
+      "provenance": "USGS PHREEQC example 2",
+      "geochem_input": "geochem/02_ex2_gypsum_temperature.pqi",
+      "phreeqc_input": "phreeqc/02_ex2_gypsum_temperature.pqi",
+      "pe_expectation": {
+        "status": "unresolved",
+        "reason": "The temperature continuation of gypsum/anhydrite has no independent redox pair; the free MH direction remains below the H−2O balance resolution."
+      },
+      "stage_semantics": {
+        "final_stage": "REACTION_TEMPERATURE step 51",
+        "all_stages_required": true,
+        "n_stages": 51,
+        "initial_state_used_as_final": false
+      },
+      "equilibrium_phases": [
+        {"name": "Gypsum", "target_si": 0.0, "initial_mol": 1.0},
+        {"name": "Anhydrite", "target_si": 0.0, "initial_mol": 1.0}
+      ],
+      "gas_phases": [],
+      "compare_totals": ["Ca", "S"],
+      "known_issues": ["water"]
+    },
+    {
+      "id": "03",
+      "expected_final_state_id": 1,
+      "stem": "03_ex3_a_carbonate_groundwater",
+      "title": "PHREEQC example 3A (table 15): calcite + CO2(g) equilibrium",
+      "provenance": "USGS PHREEQC example 3A",
+      "geochem_input": "geochem/03_ex3_a_carbonate_groundwater.pqi",
+      "phreeqc_input": "phreeqc/03_ex3_a_carbonate_groundwater.pqi",
+      "pe_expectation": {
+        "status": "unresolved",
+        "reason": "The input supplies only carbonate C(+4); calcite and CO2(g) are not an independent redox inventory. MH sensitivity is carried only by trace H2/O2."
+      },
+      "stage_semantics": {
+        "final_stage": "EQUILIBRIUM_PHASES 1",
+        "initial_state_used_as_final": false
+      },
+      "equilibrium_phases": [
+        {"name": "Calcite", "target_si": 0.0, "initial_mol": 10.0}
+      ],
+      "gas_phases": [
+        {"name": "CO2(g)", "target_log_p": -2.0, "initial_mol": 10.0,
+         "note": "固定目标逸度 + 有限 10 mol 库存，不是无限外部气库"}
+      ],
+      "compare_totals": ["Ca", "C"],
+      "known_issues": []
+    },
+    {
+      "id": "04",
+      "expected_final_state_id": 2,
+      "stem": "04_ex3_b_seawater",
+      "title": "PHREEQC example 3B (table 15): seawater initial solution",
+      "provenance": "USGS PHREEQC example 3B",
+      "geochem_input": "geochem/04_ex3_b_seawater.pqi",
+      "phreeqc_input": "phreeqc/04_ex3_b_seawater.pqi",
+      "pe_expectation": {
+        "status": "prescribed",
+        "reason": "Initial-solution compatibility case with an explicit pe 8.451 boundary."
+      },
+      "stage_semantics": {
+        "final_stage": "SOLUTION 2 (initial speciation only)",
+        "initial_state_used_as_final": true,
+        "note": "无反应阶段；固定 pH 8.22 / pe 8.451 的初始形态计算"
+      },
+      "equilibrium_phases": [],
+      "gas_phases": [],
+      "compare_totals": ["Ca", "Mg", "C", "S", "Na", "K", "Si", "Cl"],
+      "fixed_pe": 8.451,
+      "known_issues": []
+    },
+    {
+      "id": "05",
+      "expected_final_state_id": 3,
+      "stem": "05_ex3_c_mixing",
+      "title": "PHREEQC example 3C (table 15): 70% groundwater + 30% seawater",
+      "provenance": "USGS PHREEQC example 3C",
+      "geochem_input": "geochem/05_ex3_c_mixing.pqi",
+      "phreeqc_input": "phreeqc/05_ex3_c_mixing.pqi",
+      "pe_expectation": {
+        "status": "unresolved",
+        "reason": "Mixing carries no independent redox inventory for the source solutions; water-redox species provide only sub-resolution MH sensitivity, so the weighted pe is a seed."
+      },
+      "stage_semantics": {
+        "final_stage": "MIX 3",
+        "initial_state_used_as_final": false,
+        "note": "GeoChem 输入去掉了 SAVE/END 阶段控制；浓度口径与 PHREEQC 端一致"
+      },
+      "equilibrium_phases": [
+        {"name": "Calcite", "target_si": 0.0, "initial_mol": 10.0}
+      ],
+      "gas_phases": [
+        {"name": "CO2(g)", "target_log_p": -2.0, "initial_mol": 10.0,
+         "note": "只在 SOLUTION 1 阶段施加；混合阶段不重新施加"}
+      ],
+      "compare_totals": ["Ca", "Mg", "C", "S", "Na", "K", "Si", "Cl"],
+      "known_issues": ["pe"]
+    },
+    {
+      "id": "06",
+      "expected_final_state_id": 3,
+      "stem": "06_ex3_d_mixing_calcite_dolomite",
+      "title": "PHREEQC example 3D (table 15): mixed water + calcite/dolomite",
+      "provenance": "USGS PHREEQC example 3D",
+      "geochem_input": "geochem/06_ex3_d_mixing_calcite_dolomite.pqi",
+      "phreeqc_input": "phreeqc/06_ex3_d_mixing_calcite_dolomite.pqi",
+      "pe_expectation": {
+        "status": "unresolved",
+        "reason": "The mixed solution has no paired oxidation-state inventory; carbonate phases do not constrain pe and water-redox MH sensitivity is below balance resolution."
+      },
+      "stage_semantics": {
+        "final_stage": "EQUILIBRIUM_PHASES 3",
+        "initial_state_used_as_final": false
+      },
+      "equilibrium_phases": [
+        {"name": "Calcite", "target_si": 0.0, "initial_mol": 10.0},
+        {"name": "Dolomite", "target_si": 0.0, "initial_mol": 10.0}
+      ],
+      "gas_phases": [
+        {"name": "CO2(g)", "target_log_p": -2.0, "initial_mol": 10.0,
+         "note": "只在 SOLUTION 1 阶段施加"}
+      ],
+      "compare_totals": ["Ca", "Mg", "C", "S", "Na", "K", "Si", "Cl"],
+      "known_issues": ["pe"]
+    },
+    {
+      "id": "07",
+      "expected_final_state_id": 3,
+      "stem": "07_ex3_e_mixing_calcite",
+      "title": "PHREEQC example 3E (table 15): mixed water + calcite",
+      "provenance": "USGS PHREEQC example 3E",
+      "geochem_input": "geochem/07_ex3_e_mixing_calcite.pqi",
+      "phreeqc_input": "phreeqc/07_ex3_e_mixing_calcite.pqi",
+      "pe_expectation": {
+        "status": "unresolved",
+        "reason": "The mixed solution has no paired oxidation-state inventory; calcite does not constrain pe and water-redox MH sensitivity is below balance resolution."
+      },
+      "stage_semantics": {
+        "final_stage": "EQUILIBRIUM_PHASES 3",
+        "initial_state_used_as_final": false
+      },
+      "equilibrium_phases": [
+        {"name": "Calcite", "target_si": 0.0, "initial_mol": 10.0}
+      ],
+      "gas_phases": [
+        {"name": "CO2(g)", "target_log_p": -2.0, "initial_mol": 10.0,
+         "note": "只在 SOLUTION 1 阶段施加"}
+      ],
+      "compare_totals": ["Ca", "Mg", "C", "S", "Na", "K", "Si", "Cl"],
+      "known_issues": ["pe"]
+    },
+    {
+      "id": "08",
+      "expected_final_state_id": 1,
+      "stem": "08_ex4_rainwater",
+      "title": "PHREEQC example 4a (table 17): Oklahoma rainwater initial solution",
+      "provenance": "USGS PHREEQC example 4a",
+      "geochem_input": "geochem/08_ex4_rainwater.pqi",
+      "phreeqc_input": "phreeqc/08_ex4_rainwater.pqi",
+      "pe_expectation": {
+        "status": "prescribed",
+        "reason": "Initial-solution compatibility case; PHREEQC and GeoChem use the existing default fixed pe boundary of 4.0 because input omits pe. This is not a free-pe result."
+      },
+      "stage_semantics": {
+        "final_stage": "SOLUTION 1 (initial speciation only)",
+        "initial_state_used_as_final": true,
+        "note": "蒸发前初始溶液；固定 pH 4.5，用户指定条件允许非零电荷余额"
+      },
+      "equilibrium_phases": [],
+      "gas_phases": [],
+      "compare_totals": ["Ca", "Mg", "Na", "K", "Cl", "C", "S", "N"],
+      "known_issues": []
+    },
+    {
+      "id": "09",
+      "expected_final_state_id": 1,
+      "stem": "09_ex6_feldspar_reaction_path",
+      "title": "PHREEQC example 6B (table 21): K-feldspar reaction path, 100 umol addition",
+      "provenance": "USGS PHREEQC example 6B",
+      "geochem_input": "geochem/09_ex6_feldspar_reaction_path.pqi",
+      "phreeqc_input": "phreeqc/09_ex6_feldspar_reaction_path.pqi",
+      "pe_expectation": {
+        "status": "unresolved",
+        "reason": "The reaction path has no paired oxidation-state analytical inventory or electron-coupled phase. Only trace H2/O2 change with MH, far below independent-balance resolution."
+      },
+      "stage_semantics": {
+        "final_stage": "REACTION step 1",
+        "initial_state_used_as_final": false,
+        "note": "四个相初始库存均为 0；不插入仅一端使用的 PHASES 覆盖"
+      },
+      "equilibrium_phases": [
+        {"name": "Gibbsite", "target_si": 0.0, "initial_mol": 0.0},
+        {"name": "Kaolinite", "target_si": 0.0, "initial_mol": 0.0},
+        {"name": "K-mica", "target_si": 0.0, "initial_mol": 0.0},
+        {"name": "K-feldspar", "target_si": 0.0, "initial_mol": 0.0}
+      ],
+      "gas_phases": [],
+      "compare_totals": ["K", "Al", "Si"],
+      "known_issues": ["loader", "si", "initialization"]
+    },
+    {
+      "id": "10",
+      "expected_final_state_id": 1,
+      "stem": "10_ex7_calcite_co2_seed",
+      "title": "PHREEQC example 7 (table 26): calcite + CO2(g) seed state",
+      "provenance": "USGS PHREEQC example 7",
+      "geochem_input": "geochem/10_ex7_calcite_co2_seed.pqi",
+      "phreeqc_input": "phreeqc/10_ex7_calcite_co2_seed.pqi",
+      "pe_expectation": {
+        "status": "unresolved",
+        "reason": "The solution has only C(+4) and calcite/CO2(g) phases, with no independent redox couple; MH sensitivity is limited to trace H2/O2."
+      },
+      "stage_semantics": {
+        "final_stage": "EQUILIBRIUM_PHASES 1",
+        "initial_state_used_as_final": false
+      },
+      "equilibrium_phases": [
+        {"name": "Calcite", "target_si": 0.0, "initial_mol": 10.0}
+      ],
+      "gas_phases": [
+        {"name": "CO2(g)", "target_log_p": -1.5, "initial_mol": 10.0,
+         "note": "固定目标逸度 + 有限 10 mol 库存"}
+      ],
+      "compare_totals": ["Ca", "C"],
+      "known_issues": []
+    }
+  ]
+}

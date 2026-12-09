@@ -1,0 +1,9 @@
+# USGS PHREEQC example 2, table 12: gypsum/anhydrite at 25 C.
+# Source: https://water.usgs.gov/water-resources/software/PHREEQC/documentation/phreeqc3-html/phreeqc3-64.htm
+SOLUTION 1
+    pH 7.0
+    temp 25.0
+EQUILIBRIUM_PHASES 1
+    Gypsum 0.0 1.0
+    Anhydrite 0.0 1.0
+END

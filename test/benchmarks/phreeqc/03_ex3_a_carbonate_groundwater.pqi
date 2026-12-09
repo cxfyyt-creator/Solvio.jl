@@ -1,0 +1,9 @@
+# USGS PHREEQC example 3A, table 15: calcite and CO2(g) equilibrium.
+# Source: https://water.usgs.gov/water-resources/software/PHREEQC/documentation/phreeqc3-html/phreeqc3-65.htm
+SOLUTION 1
+    pH 7.0
+    temp 25.0
+EQUILIBRIUM_PHASES 1
+    CO2(g) -2.0 10.0
+    Calcite 0.0 10.0
+END

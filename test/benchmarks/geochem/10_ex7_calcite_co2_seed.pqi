@@ -1,0 +1,8 @@
+# USGS PHREEQC example 7, first simulation in table 26.
+# Source: https://water.usgs.gov/water-resources/software/PHREEQC/documentation/phreeqc3-html/phreeqc3-69.htm
+# This is the aqueous/mineral initial state before the gas-phase simulations.
+SOLUTION 1
+EQUILIBRIUM_PHASES 1
+    Calcite 0.0 10.0
+    CO2(g) -1.5 10.0
+END

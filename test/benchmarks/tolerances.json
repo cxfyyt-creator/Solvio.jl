@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "locked": true,
+  "locked_on": "2026-09-22",
+  "locked_reason": "R0 要求在修改生产代码之前锁定容差。此后任何放宽都必须单独论证、独立审查并保留前后结果（见计划 §13.3）。",
+  "rules": {
+    "synthetic_stoichiometry_logIAP_abs": 1e-12,
+    "scaled_Jv_rel": 1e-5,
+    "scaled_Jv_abs_for_near_zero": 1e-8,
+    "element_balance_atol_mol": 1e-12,
+    "element_balance_rtol": 1e-8,
+    "water_H_O_balance_atol_mol": 1e-12,
+    "water_H_O_balance_rtol": 1e-8,
+    "charge_balance_atol_mol": 1e-12,
+    "charge_balance_rtol": 1e-8,
+    "phreeqc_pH_abs_log_unit": 1e-4,
+    "phreeqc_pe_abs_log_unit": 1e-4,
+    "phreeqc_si_abs": 1e-5,
+    "phreeqc_water_rel": 1e-5,
+    "phreeqc_nontrace_inventory_rel": 1e-5,
+    "phreeqc_nontrace_species_rel": 1e-3,
+    "trace_species_abs_activity": 1e-9,
+    "near_zero_phase_mol_abs": 1e-12
+  },
+  "guards": {
+    "no_percent_error_for_pH_pe": true,
+    "nan_inf_missing_column_is_failure_not_zero": true,
+    "no_negative_water_or_phase_inventory": true,
+    "no_relaxation_after_failure": true
+  }
+}

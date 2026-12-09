@@ -1,0 +1,19 @@
+# USGS PHREEQC example 4a, table 17: initial Oklahoma rainwater.
+# Source: https://water.usgs.gov/water-resources/software/PHREEQC/documentation/phreeqc3-html/phreeqc3-66.htm
+# Concentrations are converted from the official ex4.out to mol/kgw.
+# This isolates the initial solution, before evaporation; C(4) is the official
+# computed value after the initial CO2(g) constraint.
+SOLUTION 1
+    units mol/kgw
+    pH 4.5
+    temp 25.0
+    Ca 9.581e-6
+    Mg 1.769e-6
+    Na 6.133e-6
+    K 9.207e-7
+    Cl 6.657e-6
+    C(4) 1.112e-5
+    S(6) 1.353e-5
+    N(-3) 1.485e-5
+    N(5) 1.692e-5
+END

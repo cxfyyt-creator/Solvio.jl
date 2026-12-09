@@ -1,0 +1,29 @@
+# GeoChem variant: PHREEQC SAVE/END stage controls removed.
+# USGS PHREEQC example 3A-D, table 15: mixed water + calcite/dolomite.
+# Source: https://water.usgs.gov/water-resources/software/PHREEQC/documentation/phreeqc3-html/phreeqc3-65.htm
+SOLUTION 1
+    pH 7.0
+    temp 25.0
+EQUILIBRIUM_PHASES 1
+    CO2(g) -2.0 10.0
+    Calcite 0.0 10.0
+SOLUTION 2
+    units mol/kgw
+    pH 8.22
+    pe 8.451
+    temp 25.0
+    Ca 1.066e-2
+    Mg 5.507e-2
+    Na 4.854e-1
+    K 1.058e-2
+    Si 7.382e-5
+    Cl 5.657e-1
+    C 2.257e-3
+    S(6) 2.926e-2
+MIX 3
+    1 0.7
+    2 0.3
+EQUILIBRIUM_PHASES 3
+    Calcite 0.0 10.0
+    Dolomite 0.0 10.0
+END

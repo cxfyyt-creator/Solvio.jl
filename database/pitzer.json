@@ -1,0 +1,7060 @@
+{
+ "schema_version": "0.2",
+ "name": "pitzer",
+ "source_file": "pitzer.dat",
+ "conventions": [
+  "logK 25C",
+  "delta_h kJ",
+  "activity debye_huckel",
+  "Vm raw coeffs + units"
+ ],
+ "master_species": [
+  {
+   "element": "Alkalinity",
+   "master_species": "CO3-2",
+   "alkalinity_contribution": 1.0,
+   "gfw_formula": "Ca0.5(CO3)0.5",
+   "gfw": 50.05
+  },
+  {
+   "element": "B",
+   "master_species": "B(OH)3",
+   "alkalinity_contribution": 0.0,
+   "gfw_formula": "B",
+   "gfw": 10.81
+  },
+  {
+   "element": "Ba",
+   "master_species": "Ba+2",
+   "alkalinity_contribution": 0.0,
+   "gfw_formula": "Ba",
+   "gfw": 137.33
+  },
+  {
+   "element": "Br",
+   "master_species": "Br-",
+   "alkalinity_contribution": 0.0,
+   "gfw_formula": "Br",
+   "gfw": 79.904
+  },
+  {
+   "element": "C",
+   "master_species": "CO3-2",
+   "alkalinity_contribution": 2.0,
+   "gfw_formula": "HCO3",
+   "gfw": 12.0111
+  },
+  {
+   "element": "C(4)",
+   "master_species": "CO3-2",
+   "alkalinity_contribution": 2.0,
+   "gfw_formula": "HCO3",
+   "gfw": 12.0111
+  },
+  {
+   "element": "Ca",
+   "master_species": "Ca+2",
+   "alkalinity_contribution": 0.0,
+   "gfw_formula": "Ca",
+   "gfw": 40.08
+  },
+  {
+   "element": "Cl",
+   "master_species": "Cl-",
+   "alkalinity_contribution": 0.0,
+   "gfw_formula": "Cl",
+   "gfw": 35.453
+  },
+  {
+   "element": "E",
+   "master_species": "e-",
+   "alkalinity_contribution": 1.0,
+   "gfw_formula": "0.0",
+   "gfw": 0.0
+  },
+  {
+   "element": "Fe",
+   "master_species": "Fe+2",
+   "alkalinity_contribution": 0.0,
+   "gfw_formula": "Fe",
+   "gfw": 55.847
+  },
+  {
+   "element": "H",
+   "master_species": "H+",
+   "alkalinity_contribution": -1.0,
+   "gfw_formula": "H",
+   "gfw": 1.008
+  },
+  {
+   "element": "H(1)",
+   "master_species": "H+",
+   "alkalinity_contribution": -1.0,
+   "gfw_formula": "0.0",
+   "gfw": null
+  },
+  {
+   "element": "K",
+   "master_species": "K+",
+   "alkalinity_contribution": 0.0,
+   "gfw_formula": "K",
+   "gfw": 39.0983
+  },
+  {
+   "element": "Li",
+   "master_species": "Li+",
+   "alkalinity_contribution": 0.0,
+   "gfw_formula": "Li",
+   "gfw": 6.941
+  },
+  {
+   "element": "Mg",
+   "master_species": "Mg+2",
+   "alkalinity_contribution": 0.0,
+   "gfw_formula": "Mg",
+   "gfw": 24.305
+  },
+  {
+   "element": "Mn",
+   "master_species": "Mn+2",
+   "alkalinity_contribution": 0.0,
+   "gfw_formula": "Mn",
+   "gfw": 54.938
+  },
+  {
+   "element": "Na",
+   "master_species": "Na+",
+   "alkalinity_contribution": 0.0,
+   "gfw_formula": "Na",
+   "gfw": 22.9898
+  },
+  {
+   "element": "O",
+   "master_species": "H2O",
+   "alkalinity_contribution": 0.0,
+   "gfw_formula": "O",
+   "gfw": 16.0
+  },
+  {
+   "element": "O(-2)",
+   "master_species": "H2O",
+   "alkalinity_contribution": 0.0,
+   "gfw_formula": "0.0",
+   "gfw": null
+  },
+  {
+   "element": "S",
+   "master_species": "SO4-2",
+   "alkalinity_contribution": 0.0,
+   "gfw_formula": "SO4",
+   "gfw": 32.064
+  },
+  {
+   "element": "S(6)",
+   "master_species": "SO4-2",
+   "alkalinity_contribution": 0.0,
+   "gfw_formula": "SO4",
+   "gfw": null
+  },
+  {
+   "element": "Si",
+   "master_species": "H4SiO4",
+   "alkalinity_contribution": 0.0,
+   "gfw_formula": "SiO2",
+   "gfw": 28.0843
+  },
+  {
+   "element": "Sr",
+   "master_species": "Sr+2",
+   "alkalinity_contribution": 0.0,
+   "gfw_formula": "Sr",
+   "gfw": 87.62
+  },
+  {
+   "element": "Hdg",
+   "master_species": "Hdg",
+   "alkalinity_contribution": 0.0,
+   "gfw_formula": "Hdg",
+   "gfw": 2.016
+  },
+  {
+   "element": "Oxg",
+   "master_species": "Oxg",
+   "alkalinity_contribution": 0.0,
+   "gfw_formula": "Oxg",
+   "gfw": 32.0
+  },
+  {
+   "element": "Mtg",
+   "master_species": "Mtg",
+   "alkalinity_contribution": 0.0,
+   "gfw_formula": "Mtg",
+   "gfw": 16.032
+  },
+  {
+   "element": "Sg",
+   "master_species": "H2Sg",
+   "alkalinity_contribution": 0.0,
+   "gfw_formula": "H2Sg",
+   "gfw": 32.064
+  },
+  {
+   "element": "Ntg",
+   "master_species": "Ntg",
+   "alkalinity_contribution": 0.0,
+   "gfw_formula": "Ntg",
+   "gfw": 28.0134
+  }
+ ],
+ "species": [
+  {
+   "name": "H+",
+   "reaction": {
+    "H+": 1.0
+   },
+   "products": {
+    "H+": 1.0
+   },
+   "charge": 1.0,
+   "log_k_25C": 0.0,
+   "dw": {
+    "coeffs": [
+     9.31e-09,
+     823.0,
+     5.55,
+     0.0,
+     3.07,
+     24.01,
+     0.0
+    ]
+   },
+   "viscosity": {
+    "coeffs": [
+     0.0935,
+     -0.0831,
+     0.02487,
+     0.000449,
+     0.0201,
+     1.57
+    ]
+   }
+  },
+  {
+   "name": "e-",
+   "reaction": {
+    "e-": 1.0
+   },
+   "products": {
+    "e-": 1.0
+   },
+   "charge": -1.0,
+   "log_k_25C": 0.0
+  },
+  {
+   "name": "H2O",
+   "reaction": {
+    "H2O": 1.0
+   },
+   "products": {
+    "H2O": 1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 0.0,
+   "dw": {
+    "coeffs": [
+     2.299e-09,
+     -254.0
+    ]
+   }
+  },
+  {
+   "name": "Li+",
+   "reaction": {
+    "Li+": 1.0
+   },
+   "products": {
+    "Li+": 1.0
+   },
+   "charge": 1.0,
+   "log_k_25C": 0.0,
+   "dw": {
+    "coeffs": [
+     1.03e-09,
+     -14.0,
+     4.03,
+     0.8341,
+     1.679
+    ]
+   },
+   "viscosity": {
+    "coeffs": [
+     0.162,
+     -0.0245,
+     0.0373,
+     0.00097,
+     0.00081,
+     2.087
+    ]
+   },
+   "Vm": {
+    "coeffs": [
+     -0.419,
+     -0.069,
+     13.16,
+     -2.78,
+     0.416,
+     0.0,
+     0.296,
+     -12.4,
+     -0.00274,
+     1.26
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Na+",
+   "reaction": {
+    "Na+": 1.0
+   },
+   "products": {
+    "Na+": 1.0
+   },
+   "charge": 1.0,
+   "log_k_25C": 0.0,
+   "dw": {
+    "coeffs": [
+     1.33e-09,
+     75.0,
+     3.627,
+     0.0,
+     0.7037
+    ]
+   },
+   "viscosity": {
+    "coeffs": [
+     0.1387,
+     -0.0866,
+     0.0125,
+     0.0145,
+     0.0075,
+     1.062
+    ]
+   },
+   "Vm": {
+    "coeffs": [
+     2.28,
+     -4.38,
+     -4.1,
+     -0.586,
+     0.09,
+     4.0,
+     0.3,
+     52.0,
+     -0.00333,
+     0.566
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "K+",
+   "reaction": {
+    "K+": 1.0
+   },
+   "products": {
+    "K+": 1.0
+   },
+   "charge": 1.0,
+   "log_k_25C": 0.0,
+   "dw": {
+    "coeffs": [
+     1.96e-09,
+     254.0,
+     3.484,
+     0.0,
+     0.1964
+    ]
+   },
+   "viscosity": {
+    "coeffs": [
+     0.116,
+     -0.191,
+     0.0152,
+     0.014,
+     0.0259,
+     0.9028
+    ]
+   },
+   "Vm": {
+    "coeffs": [
+     3.322,
+     -1.473,
+     6.534,
+     -2.712,
+     0.0906,
+     3.5,
+     0.0,
+     29.7,
+     0.0,
+     1.0
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Mg+2",
+   "reaction": {
+    "Mg+2": 1.0
+   },
+   "products": {
+    "Mg+2": 1.0
+   },
+   "charge": 2.0,
+   "log_k_25C": 0.0,
+   "dw": {
+    "coeffs": [
+     7.05e-10,
+     -4.0,
+     5.569,
+     0.0,
+     1.047
+    ]
+   },
+   "viscosity": {
+    "coeffs": [
+     0.426,
+     0.0,
+     0.0,
+     0.00166,
+     0.00432,
+     2.461
+    ]
+   },
+   "Vm": {
+    "coeffs": [
+     -1.41,
+     -8.6,
+     11.13,
+     -2.39,
+     1.332,
+     5.5,
+     1.29,
+     -32.9,
+     -0.00586,
+     1.0
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Ca+2",
+   "reaction": {
+    "Ca+2": 1.0
+   },
+   "products": {
+    "Ca+2": 1.0
+   },
+   "charge": 2.0,
+   "log_k_25C": 0.0,
+   "dw": {
+    "coeffs": [
+     7.92e-10,
+     34.0,
+     5.411,
+     0.0,
+     1.046
+    ]
+   },
+   "viscosity": {
+    "coeffs": [
+     0.359,
+     -0.158,
+     0.042,
+     0.0015,
+     0.00804,
+     2.3
+    ]
+   },
+   "Vm": {
+    "coeffs": [
+     -0.3456,
+     -7.252,
+     6.149,
+     -2.479,
+     1.239,
+     5.0,
+     1.6,
+     -57.1,
+     -0.00612,
+     1.0
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Sr+2",
+   "reaction": {
+    "Sr+2": 1.0
+   },
+   "products": {
+    "Sr+2": 1.0
+   },
+   "charge": 2.0,
+   "log_k_25C": 0.0,
+   "dw": {
+    "coeffs": [
+     7.94e-10,
+     149.0,
+     0.805,
+     1.961,
+     1e-09,
+     0.7876
+    ]
+   },
+   "viscosity": {
+    "coeffs": [
+     0.472,
+     -0.252,
+     0.00551,
+     0.00367,
+     0.0,
+     1.876
+    ]
+   },
+   "Vm": {
+    "coeffs": [
+     -0.0157,
+     -10.15,
+     10.18,
+     -2.36,
+     0.86,
+     5.26,
+     0.859,
+     -27.0,
+     -0.0041,
+     1.97
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Ba+2",
+   "reaction": {
+    "Ba+2": 1.0
+   },
+   "products": {
+    "Ba+2": 1.0
+   },
+   "charge": 2.0,
+   "log_k_25C": 0.0,
+   "dw": {
+    "coeffs": [
+     8.48e-10,
+     174.0,
+     10.53,
+     0.0,
+     3.0
+    ]
+   },
+   "viscosity": {
+    "coeffs": [
+     0.338,
+     -0.227,
+     0.0139,
+     0.0307,
+     0.0,
+     0.768
+    ]
+   },
+   "Vm": {
+    "coeffs": [
+     2.063,
+     -10.06,
+     1.9534,
+     -2.36,
+     0.4218,
+     5.0,
+     1.58,
+     -12.03,
+     -0.00835,
+     1.0
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Mn+2",
+   "reaction": {
+    "Mn+2": 1.0
+   },
+   "products": {
+    "Mn+2": 1.0
+   },
+   "charge": 2.0,
+   "log_k_25C": 0.0,
+   "dw": {
+    "coeffs": [
+     6.88e-10
+    ]
+   },
+   "Vm": {
+    "coeffs": [
+     -1.1,
+     -8.03,
+     4.08,
+     -2.45,
+     1.4,
+     6.0,
+     8.07,
+     0.0,
+     -0.0151,
+     0.118
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Fe+2",
+   "reaction": {
+    "Fe+2": 1.0
+   },
+   "products": {
+    "Fe+2": 1.0
+   },
+   "charge": 2.0,
+   "log_k_25C": 0.0,
+   "dw": {
+    "coeffs": [
+     7.19e-10
+    ]
+   },
+   "Vm": {
+    "coeffs": [
+     -0.3255,
+     -9.687,
+     1.536,
+     -2.379,
+     0.3033,
+     6.0,
+     -0.0421,
+     39.7,
+     0.0,
+     1.0
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Cl-",
+   "reaction": {
+    "Cl-": 1.0
+   },
+   "products": {
+    "Cl-": 1.0
+   },
+   "charge": -1.0,
+   "log_k_25C": 0.0,
+   "dw": {
+    "coeffs": [
+     2.033e-09,
+     216.0,
+     3.16,
+     0.2071,
+     0.7432
+    ]
+   },
+   "viscosity": {
+    "coeffs": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "Vm": {
+    "coeffs": [
+     4.465,
+     4.801,
+     4.325,
+     -2.847,
+     1.748,
+     0.0,
+     -0.331,
+     20.16,
+     0.0,
+     1.0
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "CO3-2",
+   "reaction": {
+    "CO3-2": 1.0
+   },
+   "products": {
+    "CO3-2": 1.0
+   },
+   "charge": -2.0,
+   "log_k_25C": 0.0,
+   "dw": {
+    "coeffs": [
+     9.55e-10,
+     -60.0,
+     2.257,
+     0.1022,
+     0.4136
+    ]
+   },
+   "viscosity": {
+    "coeffs": [
+     0.0,
+     0.296,
+     0.0363,
+     0.0002,
+     -0.019,
+     1.881,
+     -1.754
+    ]
+   },
+   "Vm": {
+    "coeffs": [
+     8.569,
+     -10.4,
+     -19.38,
+     0.0003,
+     4.61,
+     0.0,
+     2.99,
+     0.0,
+     -0.0323,
+     0.872
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "SO4-2",
+   "reaction": {
+    "SO4-2": 1.0
+   },
+   "products": {
+    "SO4-2": 1.0
+   },
+   "charge": -2.0,
+   "log_k_25C": 0.0,
+   "dw": {
+    "coeffs": [
+     1.07e-09,
+     -63.0,
+     0.397,
+     0.982,
+     1.01
+    ]
+   },
+   "viscosity": {
+    "coeffs": [
+     -0.041,
+     0.1735,
+     0.01308,
+     0.000216,
+     0.0283,
+     3.375,
+     0.21
+    ]
+   },
+   "Vm": {
+    "coeffs": [
+     -7.77,
+     43.17,
+     176.0,
+     -51.45,
+     3.794,
+     0.0,
+     4.97,
+     20.5,
+     -0.0577,
+     0.45
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "B(OH)3",
+   "reaction": {
+    "B(OH)3": 1.0
+   },
+   "products": {
+    "B(OH)3": 1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 0.0,
+   "dw": {
+    "coeffs": [
+     1.1e-09
+    ]
+   },
+   "Vm": {
+    "coeffs": [
+     7.0643,
+     8.8547,
+     3.5844,
+     -3.1451,
+     -0.2
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Br-",
+   "reaction": {
+    "Br-": 1.0
+   },
+   "products": {
+    "Br-": 1.0
+   },
+   "charge": -1.0,
+   "log_k_25C": 0.0,
+   "dw": {
+    "coeffs": [
+     2.09e-09,
+     208.0,
+     3.5,
+     0.0,
+     0.5737
+    ]
+   },
+   "viscosity": {
+    "coeffs": [
+     -0.0116,
+     -0.0523,
+     0.0554,
+     0.0122,
+     0.119,
+     0.9969,
+     0.818
+    ]
+   },
+   "Vm": {
+    "coeffs": [
+     6.72,
+     2.85,
+     4.21,
+     -3.14,
+     1.38,
+     0.0,
+     -0.0956,
+     7.08,
+     -0.00156,
+     1.0
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "H4SiO4",
+   "reaction": {
+    "H4SiO4": 1.0
+   },
+   "products": {
+    "H4SiO4": 1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 0.0,
+   "dw": {
+    "coeffs": [
+     1.1e-09
+    ]
+   },
+   "Vm": {
+    "coeffs": [
+     10.5,
+     1.7,
+     20.0,
+     -2.7,
+     0.1291
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Hdg",
+   "reaction": {
+    "Hdg": 1.0
+   },
+   "products": {
+    "Hdg": 1.0,
+    "H2": 1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 0.0,
+   "dw": {
+    "coeffs": [
+     5.13e-09
+    ]
+   },
+   "Vm": {
+    "coeffs": [
+     6.52,
+     0.78,
+     0.12
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Oxg",
+   "reaction": {
+    "Oxg": 1.0
+   },
+   "products": {
+    "Oxg": 1.0,
+    "O2": 1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 0.0,
+   "dw": {
+    "coeffs": [
+     2.35e-09
+    ]
+   },
+   "Vm": {
+    "coeffs": [
+     5.7889,
+     6.3536,
+     3.2528,
+     -3.0417,
+     -0.3943
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Mtg",
+   "reaction": {
+    "Mtg": 1.0
+   },
+   "products": {
+    "Mtg": 1.0,
+    "CH4": 1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 0.0,
+   "dw": {
+    "coeffs": [
+     1.85e-09
+    ]
+   },
+   "Vm": {
+    "coeffs": [
+     9.01,
+     -1.11,
+     0.0,
+     -1.85,
+     -1.5
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Ntg",
+   "reaction": {
+    "Ntg": 1.0
+   },
+   "products": {
+    "Ntg": 1.0,
+    "N2": 1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 0.0,
+   "dw": {
+    "coeffs": [
+     1.96e-09,
+     -90.0
+    ]
+   },
+   "Vm": {
+    "coeffs": [
+     7.0
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "H2Sg",
+   "reaction": {
+    "H2Sg": 1.0
+   },
+   "products": {
+    "H2Sg": 1.0,
+    "H2S": 1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 0.0,
+   "dw": {
+    "coeffs": [
+     2.1e-09
+    ]
+   },
+   "Vm": {
+    "coeffs": [
+     1.39,
+     28.3,
+     0.0,
+     -7.22,
+     -0.59
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "OH-",
+   "reaction": {
+    "H2O": 1.0
+   },
+   "products": {
+    "OH-": 1.0,
+    "H+": 1.0
+   },
+   "charge": -1.0,
+   "log_k_25C": 0.0,
+   "analytic": {
+    "coeffs": [
+     293.29227,
+     0.1360833,
+     -10576.913,
+     -123.73158,
+     0.0,
+     -6.996455e-05
+    ]
+   },
+   "dw": {
+    "coeffs": [
+     5.27e-09,
+     491.0,
+     1.851,
+     0.0,
+     0.3256
+    ]
+   },
+   "viscosity": {
+    "coeffs": [
+     -0.0226,
+     0.106,
+     0.02184,
+     -0.0032,
+     0.0,
+     0.4082,
+     -1.634
+    ]
+   },
+   "Vm": {
+    "coeffs": [
+     -9.66,
+     28.5,
+     80.0,
+     -22.9,
+     1.89,
+     0.0,
+     1.09,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "HCO3-",
+   "reaction": {
+    "CO3-2": 1.0,
+    "H+": 1.0
+   },
+   "products": {
+    "HCO3-": 1.0
+   },
+   "charge": -1.0,
+   "log_k_25C": 10.3393,
+   "delta_h": {
+    "value": -14.899224,
+    "unit": "kJ"
+   },
+   "analytic": {
+    "coeffs": [
+     107.8975,
+     0.03252849,
+     -5151.79,
+     -38.92561,
+     563713.9
+    ]
+   },
+   "dw": {
+    "coeffs": [
+     1.18e-09,
+     -108.0,
+     9.955,
+     0.0,
+     1.4928
+    ]
+   },
+   "viscosity": {
+    "coeffs": [
+     0.0,
+     0.633,
+     0.0072,
+     0.0,
+     0.0,
+     0.0,
+     1.087
+    ]
+   },
+   "Vm": {
+    "coeffs": [
+     9.463,
+     -2.49,
+     -11.92,
+     0.0,
+     1.63,
+     0.0,
+     0.0,
+     130.0,
+     0.0,
+     0.691
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "CO2",
+   "reaction": {
+    "CO3-2": 1.0,
+    "H+": 2.0
+   },
+   "products": {
+    "CO2": 1.0,
+    "H2O": 1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 16.6767,
+   "delta_h": {
+    "value": -24.007792000000002,
+    "unit": "kJ"
+   },
+   "analytic": {
+    "coeffs": [
+     464.1965,
+     0.09344813,
+     -26986.16,
+     -165.75951,
+     2248628.9
+    ]
+   },
+   "dw": {
+    "coeffs": [
+     1.92e-09,
+     -120.0
+    ]
+   },
+   "viscosity": {
+    "coeffs": [
+     0.0115,
+     0.0982,
+     0.0359,
+     0.0,
+     0.0,
+     0.0,
+     0.266
+    ]
+   },
+   "Vm": {
+    "coeffs": [
+     7.29,
+     0.92,
+     2.07,
+     -1.23,
+     -1.6
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "HSO4-",
+   "reaction": {
+    "SO4-2": 1.0,
+    "H+": 1.0
+   },
+   "products": {
+    "HSO4-": 1.0
+   },
+   "charge": -1.0,
+   "log_k_25C": 1.988,
+   "delta_h": {
+    "value": 16.1084,
+    "unit": "kJ"
+   },
+   "analytic": {
+    "coeffs": [
+     -56.889,
+     0.006473,
+     2307.9,
+     19.8858
+    ]
+   },
+   "dw": {
+    "coeffs": [
+     7.31e-10,
+     1000.0,
+     7.082,
+     3.0,
+     0.86
+    ]
+   },
+   "viscosity": {
+    "coeffs": [
+     0.0329,
+     -0.0486,
+     0.409,
+     1e-05,
+     0.0423,
+     1.069,
+     0.7371
+    ]
+   },
+   "Vm": {
+    "coeffs": [
+     8.2,
+     9.259,
+     2.1108,
+     -3.1618,
+     1.1748,
+     0.0,
+     -0.3,
+     15.0,
+     0.0,
+     1.0
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "HSg-",
+   "reaction": {
+    "H2Sg": 1.0
+   },
+   "products": {
+    "HSg-": 1.0,
+    "H+": 1.0
+   },
+   "charge": -1.0,
+   "log_k_25C": -6.994,
+   "delta_h": {
+    "value": 22.1752,
+    "unit": "kJ"
+   },
+   "analytic": {
+    "coeffs": [
+     11.17,
+     -0.02386,
+     -3279.0
+    ]
+   },
+   "dw": {
+    "coeffs": [
+     1.73e-09
+    ]
+   },
+   "Vm": {
+    "coeffs": [
+     5.0119,
+     4.9799,
+     3.4765,
+     -2.9849,
+     1.441
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "(H2Sg)2",
+   "reaction": {
+    "H2Sg": 2.0
+   },
+   "products": {
+    "H2Sg)2": 1.0,
+    "activity": 1.0,
+    "correction": 1.0,
+    "for": 1.0,
+    "H2S": 1.0,
+    "solubility": 1.0,
+    "at": 1.0,
+    "high": 1.0,
+    "P": 1.0,
+    "T": 1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 0.0,
+   "analytic": {
+    "coeffs": [
+     10.227,
+     -0.01384,
+     -2200.0
+    ]
+   },
+   "dw": {
+    "coeffs": [
+     2.1e-09
+    ]
+   },
+   "Vm": {
+    "coeffs": [
+     36.41,
+     -71.95,
+     0.0,
+     0.0,
+     2.58
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "B(OH)4-",
+   "reaction": {
+    "B(OH)3": 1.0,
+    "H2O": 1.0
+   },
+   "products": {
+    "B(OH)4-": 1.0,
+    "H+": 1.0
+   },
+   "charge": -1.0,
+   "log_k_25C": -9.239,
+   "delta_h": {
+    "value": 0.0,
+    "unit": "kJ"
+   }
+  },
+  {
+   "name": "B3O3(OH)4-",
+   "reaction": {
+    "B(OH)3": 3.0
+   },
+   "products": {
+    "B3O3(OH)4-": 1.0,
+    "H2O": 2.0,
+    "H+": 1.0
+   },
+   "charge": -1.0,
+   "log_k_25C": -7.528,
+   "delta_h": {
+    "value": 0.0,
+    "unit": "kJ"
+   }
+  },
+  {
+   "name": "B4O5(OH)4-2",
+   "reaction": {
+    "B(OH)3": 4.0
+   },
+   "products": {
+    "B4O5(OH)4-2": 1.0,
+    "H2O": 3.0,
+    "H+": 2.0
+   },
+   "charge": -2.0,
+   "log_k_25C": -16.134,
+   "delta_h": {
+    "value": 0.0,
+    "unit": "kJ"
+   }
+  },
+  {
+   "name": "CaB(OH)4+",
+   "reaction": {
+    "Ca+2": 1.0,
+    "B(OH)3": 1.0,
+    "H2O": 1.0
+   },
+   "products": {
+    "CaB(OH)4+": 1.0,
+    "H+": 1.0
+   },
+   "charge": 1.0,
+   "log_k_25C": -7.589,
+   "delta_h": {
+    "value": 0.0,
+    "unit": "kJ"
+   }
+  },
+  {
+   "name": "MgB(OH)4+",
+   "reaction": {
+    "Mg+2": 1.0,
+    "B(OH)3": 1.0,
+    "H2O": 1.0
+   },
+   "products": {
+    "MgB(OH)4+": 1.0,
+    "H+": 1.0
+   },
+   "charge": 1.0,
+   "log_k_25C": -7.84,
+   "delta_h": {
+    "value": 0.0,
+    "unit": "kJ"
+   }
+  },
+  {
+   "name": "MgOH+",
+   "reaction": {
+    "Mg+2": 1.0,
+    "H2O": 1.0
+   },
+   "products": {
+    "MgOH+": 1.0,
+    "H+": 1.0
+   },
+   "charge": 1.0,
+   "log_k_25C": -11.809,
+   "delta_h": {
+    "value": 64.513096,
+    "unit": "kJ"
+   }
+  },
+  {
+   "name": "MgCO3",
+   "reaction": {
+    "Mg+2": 1.0,
+    "CO3-2": 1.0
+   },
+   "products": {
+    "MgCO3": 1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 2.928,
+   "delta_h": {
+    "value": 10.606440000000001,
+    "unit": "kJ"
+   },
+   "analytic": {
+    "coeffs": [
+     -32.225,
+     0.0,
+     1093.486,
+     12.72433
+    ]
+   },
+   "dw": {
+    "coeffs": [
+     4.21e-10
+    ]
+   },
+   "Vm": {
+    "coeffs": [
+     -0.5837,
+     -9.2067,
+     9.3687,
+     -2.3984,
+     -0.03
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "H3SiO4-",
+   "reaction": {
+    "H4SiO4": 1.0
+   },
+   "products": {
+    "H3SiO4-": 1.0,
+    "H+": 1.0
+   },
+   "charge": -1.0,
+   "log_k_25C": -9.83,
+   "delta_h": {
+    "value": 25.606080000000002,
+    "unit": "kJ"
+   },
+   "analytic": {
+    "coeffs": [
+     -302.3724,
+     -0.050698,
+     15669.69,
+     108.18466,
+     -1119669.0
+    ]
+   },
+   "Vm": {
+    "coeffs": [
+     7.94,
+     1.0881,
+     5.3224,
+     -2.824,
+     1.4767
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "H2SiO4-2",
+   "reaction": {
+    "H4SiO4": 1.0
+   },
+   "products": {
+    "H2SiO4-2": 1.0,
+    "H+": 2.0
+   },
+   "charge": -2.0,
+   "log_k_25C": -23.0,
+   "delta_h": {
+    "value": 73.6384,
+    "unit": "kJ"
+   },
+   "analytic": {
+    "coeffs": [
+     -294.0184,
+     -0.07265,
+     11204.49,
+     108.18466,
+     -1119669.0
+    ]
+   }
+  },
+  {
+   "name": "X-",
+   "reaction": {
+    "X-": 1.0
+   },
+   "products": {
+    "X-": 1.0
+   },
+   "charge": -1.0,
+   "log_k_25C": 0.0
+  },
+  {
+   "name": "NaX",
+   "reaction": {
+    "Na+": 1.0,
+    "X-": 1.0
+   },
+   "products": {
+    "NaX": 1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 0.0
+  },
+  {
+   "name": "KX",
+   "reaction": {
+    "K+": 1.0,
+    "X-": 1.0
+   },
+   "products": {
+    "KX": 1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 0.7,
+   "delta_h": {
+    "value": -17.9912,
+    "unit": "kJ"
+   }
+  },
+  {
+   "name": "LiX",
+   "reaction": {
+    "Li+": 1.0,
+    "X-": 1.0
+   },
+   "products": {
+    "LiX": 1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": -0.08,
+   "delta_h": {
+    "value": 5.8576,
+    "unit": "kJ"
+   }
+  },
+  {
+   "name": "CaX2",
+   "reaction": {
+    "Ca+2": 1.0,
+    "X-": 2.0
+   },
+   "products": {
+    "CaX2": 1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 0.8,
+   "delta_h": {
+    "value": 30.1248,
+    "unit": "kJ"
+   }
+  },
+  {
+   "name": "MgX2",
+   "reaction": {
+    "Mg+2": 1.0,
+    "X-": 2.0
+   },
+   "products": {
+    "MgX2": 1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 0.6,
+   "delta_h": {
+    "value": 30.961600000000004,
+    "unit": "kJ"
+   }
+  },
+  {
+   "name": "SrX2",
+   "reaction": {
+    "Sr+2": 1.0,
+    "X-": 2.0
+   },
+   "products": {
+    "SrX2": 1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 0.91,
+   "delta_h": {
+    "value": 23.012,
+    "unit": "kJ"
+   }
+  },
+  {
+   "name": "BaX2",
+   "reaction": {
+    "Ba+2": 1.0,
+    "X-": 2.0
+   },
+   "products": {
+    "BaX2": 1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 0.91,
+   "delta_h": {
+    "value": 18.828,
+    "unit": "kJ"
+   }
+  },
+  {
+   "name": "MnX2",
+   "reaction": {
+    "Mn+2": 1.0,
+    "X-": 2.0
+   },
+   "products": {
+    "MnX2": 1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 0.52
+  },
+  {
+   "name": "FeX2",
+   "reaction": {
+    "Fe+2": 1.0,
+    "X-": 2.0
+   },
+   "products": {
+    "FeX2": 1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 0.44
+  },
+  {
+   "name": "Hfo_sOH",
+   "reaction": {
+    "Hfo_sOH": 1.0
+   },
+   "products": {
+    "Hfo_sOH": 1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 0.0
+  },
+  {
+   "name": "Hfo_sOH2+",
+   "reaction": {
+    "Hfo_sOH": 1.0,
+    "H+": 1.0
+   },
+   "products": {
+    "Hfo_sOH2+": 1.0
+   },
+   "charge": 1.0,
+   "log_k_25C": 7.29
+  },
+  {
+   "name": "Hfo_sO-",
+   "reaction": {
+    "Hfo_sOH": 1.0
+   },
+   "products": {
+    "Hfo_sO-": 1.0,
+    "H+": 1.0
+   },
+   "charge": -1.0,
+   "log_k_25C": -8.93
+  },
+  {
+   "name": "Hfo_wOH",
+   "reaction": {
+    "Hfo_wOH": 1.0
+   },
+   "products": {
+    "Hfo_wOH": 1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 0.0
+  },
+  {
+   "name": "Hfo_wOH2+",
+   "reaction": {
+    "Hfo_wOH": 1.0,
+    "H+": 1.0
+   },
+   "products": {
+    "Hfo_wOH2+": 1.0
+   },
+   "charge": 1.0,
+   "log_k_25C": 7.29
+  },
+  {
+   "name": "Hfo_wO-",
+   "reaction": {
+    "Hfo_wOH": 1.0
+   },
+   "products": {
+    "Hfo_wO-": 1.0,
+    "H+": 1.0
+   },
+   "charge": -1.0,
+   "log_k_25C": -8.93
+  },
+  {
+   "name": "Hfo_sOHCa+2",
+   "reaction": {
+    "Hfo_sOH": 1.0,
+    "Ca+2": 1.0
+   },
+   "products": {
+    "Hfo_sOHCa+2": 1.0
+   },
+   "charge": 2.0,
+   "log_k_25C": 4.97
+  },
+  {
+   "name": "Hfo_wOCa+",
+   "reaction": {
+    "Hfo_wOH": 1.0,
+    "Ca+2": 1.0
+   },
+   "products": {
+    "Hfo_wOCa+": 1.0,
+    "H+": 1.0
+   },
+   "charge": 1.0,
+   "log_k_25C": -5.85
+  },
+  {
+   "name": "Hfo_sOHSr+2",
+   "reaction": {
+    "Hfo_sOH": 1.0,
+    "Sr+2": 1.0
+   },
+   "products": {
+    "Hfo_sOHSr+2": 1.0
+   },
+   "charge": 2.0,
+   "log_k_25C": 5.01
+  },
+  {
+   "name": "Hfo_wOSr+",
+   "reaction": {
+    "Hfo_wOH": 1.0,
+    "Sr+2": 1.0
+   },
+   "products": {
+    "Hfo_wOSr+": 1.0,
+    "H+": 1.0
+   },
+   "charge": 1.0,
+   "log_k_25C": -6.58
+  },
+  {
+   "name": "Hfo_wOSrOH",
+   "reaction": {
+    "Hfo_wOH": 1.0,
+    "Sr+2": 1.0,
+    "H2O": 1.0
+   },
+   "products": {
+    "Hfo_wOSrOH": 1.0,
+    "H+": 2.0
+   },
+   "charge": 0.0,
+   "log_k_25C": -17.6
+  },
+  {
+   "name": "Hfo_sOHBa+2",
+   "reaction": {
+    "Hfo_sOH": 1.0,
+    "Ba+2": 1.0
+   },
+   "products": {
+    "Hfo_sOHBa+2": 1.0
+   },
+   "charge": 2.0,
+   "log_k_25C": 5.46
+  },
+  {
+   "name": "Hfo_wOBa+",
+   "reaction": {
+    "Hfo_wOH": 1.0,
+    "Ba+2": 1.0
+   },
+   "products": {
+    "Hfo_wOBa+": 1.0,
+    "H+": 1.0
+   },
+   "charge": 1.0,
+   "log_k_25C": -7.2
+  },
+  {
+   "name": "Hfo_wOMg+",
+   "reaction": {
+    "Hfo_wOH": 1.0,
+    "Mg+2": 1.0
+   },
+   "products": {
+    "Hfo_wOMg+": 1.0,
+    "H+": 1.0
+   },
+   "charge": 1.0,
+   "log_k_25C": -4.6
+  },
+  {
+   "name": "Hfo_sOMn+",
+   "reaction": {
+    "Hfo_sOH": 1.0,
+    "Mn+2": 1.0
+   },
+   "products": {
+    "Hfo_sOMn+": 1.0,
+    "H+": 1.0
+   },
+   "charge": 1.0,
+   "log_k_25C": -0.4
+  },
+  {
+   "name": "Hfo_wOMn+",
+   "reaction": {
+    "Hfo_wOH": 1.0,
+    "Mn+2": 1.0
+   },
+   "products": {
+    "Hfo_wOMn+": 1.0,
+    "H+": 1.0
+   },
+   "charge": 1.0,
+   "log_k_25C": -3.5
+  },
+  {
+   "name": "Hfo_sOFe+",
+   "reaction": {
+    "Hfo_sOH": 1.0,
+    "Fe+2": 1.0
+   },
+   "products": {
+    "Hfo_sOFe+": 1.0,
+    "H+": 1.0
+   },
+   "charge": 1.0,
+   "log_k_25C": -0.95
+  },
+  {
+   "name": "Hfo_wOFe+",
+   "reaction": {
+    "Hfo_wOH": 1.0,
+    "Fe+2": 1.0
+   },
+   "products": {
+    "Hfo_wOFe+": 1.0,
+    "H+": 1.0
+   },
+   "charge": 1.0,
+   "log_k_25C": -2.98
+  },
+  {
+   "name": "Hfo_wOFeOH",
+   "reaction": {
+    "Hfo_wOH": 1.0,
+    "Fe+2": 1.0,
+    "H2O": 1.0
+   },
+   "products": {
+    "Hfo_wOFeOH": 1.0,
+    "H+": 2.0
+   },
+   "charge": 0.0,
+   "log_k_25C": -11.55
+  },
+  {
+   "name": "Hfo_wH2BO3",
+   "reaction": {
+    "Hfo_wOH": 1.0,
+    "B(OH)3": 1.0
+   },
+   "products": {
+    "Hfo_wH2BO3": 1.0,
+    "H2O": 1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 0.62
+  },
+  {
+   "name": "Hfo_wSO4-",
+   "reaction": {
+    "Hfo_wOH": 1.0,
+    "SO4-2": 1.0,
+    "H+": 1.0
+   },
+   "products": {
+    "Hfo_wSO4-": 1.0,
+    "H2O": 1.0
+   },
+   "charge": -1.0,
+   "log_k_25C": 7.78
+  },
+  {
+   "name": "Hfo_wOHSO4-2",
+   "reaction": {
+    "Hfo_wOH": 1.0,
+    "SO4-2": 1.0
+   },
+   "products": {
+    "Hfo_wOHSO4-2": 1.0
+   },
+   "charge": -2.0,
+   "log_k_25C": 0.79
+  },
+  {
+   "name": "Hfo_wCO3-",
+   "reaction": {
+    "Hfo_wOH": 1.0,
+    "CO3-2": 1.0,
+    "H+": 1.0
+   },
+   "products": {
+    "Hfo_wCO3-": 1.0,
+    "H2O": 1.0
+   },
+   "charge": -1.0,
+   "log_k_25C": 12.56
+  },
+  {
+   "name": "Hfo_wHCO3",
+   "reaction": {
+    "Hfo_wOH": 1.0,
+    "CO3-2": 1.0,
+    "H+": 2.0
+   },
+   "products": {
+    "Hfo_wHCO3": 1.0,
+    "H2O": 1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 20.62
+  },
+  {
+   "name": "Hfo_wH3SiO4",
+   "reaction": {
+    "Hfo_wOH": 1.0,
+    "H4SiO4": 1.0
+   },
+   "products": {
+    "Hfo_wH3SiO4": 1.0,
+    "H2O": 1.0,
+    "log_K": 1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 0.0
+  },
+  {
+   "name": "Hfo_wH2SiO4-",
+   "reaction": {
+    "Hfo_wOH": 1.0,
+    "H4SiO4": 1.0
+   },
+   "products": {
+    "Hfo_wH2SiO4-": 1.0,
+    "H+": 1.0,
+    "H2O": 1.0,
+    "log_K": 1.0
+   },
+   "charge": -1.0,
+   "log_k_25C": 0.0
+  },
+  {
+   "name": "Hfo_wHSiO4-2",
+   "reaction": {
+    "Hfo_wOH": 1.0,
+    "H4SiO4": 1.0
+   },
+   "products": {
+    "Hfo_wHSiO4-2": 1.0,
+    "H+": 2.0,
+    "H2O": 1.0,
+    "log_K": 1.0
+   },
+   "charge": -2.0,
+   "log_k_25C": 0.0
+  }
+ ],
+ "phases": [
+  {
+   "name": "Akermanite",
+   "formula": "Ca2MgSi2O7",
+   "reaction": {
+    "Ca2MgSi2O7": 1.0,
+    "H+": 6.0
+   },
+   "products": {
+    "Mg+2": 1.0,
+    "Ca+2": 2.0,
+    "H4SiO4": 2.0,
+    "H2O": 1.0
+   },
+   "aqueous_stoich": {
+    "Mg+2": 1.0,
+    "Ca+2": 2.0,
+    "H4SiO4": 2.0,
+    "H2O": 1.0,
+    "H+": -6.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 45.23,
+   "delta_h": {
+    "value": -1209.1760000000002,
+    "unit": "kJ"
+   },
+   "Vm": {
+    "coeffs": [
+     92.6
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Anhydrite",
+   "formula": "CaSO4",
+   "reaction": {
+    "CaSO4": 1.0
+   },
+   "products": {
+    "Ca+2": 1.0,
+    "SO4-2": 1.0
+   },
+   "aqueous_stoich": {
+    "Ca+2": 1.0,
+    "SO4-2": 1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": -4.362,
+   "analytic": {
+    "coeffs": [
+     5.009,
+     -0.0221,
+     -796.4
+    ]
+   },
+   "Vm": {
+    "coeffs": [
+     46.1
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Anthophyllite",
+   "formula": "Mg7Si8O22(OH)2",
+   "reaction": {
+    "Mg7Si8O22(OH)2": 1.0,
+    "H+": 14.0
+   },
+   "products": {
+    "Mg+2": 7.0,
+    "H2O": 8.0,
+    "H4SiO4": 8.0
+   },
+   "aqueous_stoich": {
+    "Mg+2": 7.0,
+    "H2O": 8.0,
+    "H4SiO4": 8.0,
+    "H+": -14.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 66.8,
+   "delta_h": {
+    "value": -2020.872,
+    "unit": "kJ"
+   },
+   "Vm": {
+    "coeffs": [
+     269.0
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Antigorite",
+   "formula": "Mg48Si34O85(OH)62",
+   "reaction": {
+    "Mg48Si34O85(OH)62": 1.0,
+    "H+": 96.0
+   },
+   "products": {
+    "H4SiO4": 34.0,
+    "Mg+2": 48.0,
+    "H2O": 11.0
+   },
+   "aqueous_stoich": {
+    "H4SiO4": 34.0,
+    "Mg+2": 48.0,
+    "H2O": 11.0,
+    "H+": -96.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 477.19,
+   "delta_h": {
+    "value": -14074.976,
+    "unit": "kJ"
+   },
+   "Vm": {
+    "coeffs": [
+     1745.0
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Aragonite",
+   "formula": "CaCO3",
+   "reaction": {
+    "CaCO3": 1.0
+   },
+   "products": {
+    "CO3-2": 1.0,
+    "Ca+2": 1.0
+   },
+   "aqueous_stoich": {
+    "CO3-2": 1.0,
+    "Ca+2": 1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": -8.336,
+   "delta_h": {
+    "value": -10.832376,
+    "unit": "kJ"
+   },
+   "analytic": {
+    "coeffs": [
+     -171.8607,
+     -0.077993,
+     2903.293,
+     71.595
+    ]
+   },
+   "Vm": {
+    "coeffs": [
+     34.04
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Arcanite",
+   "formula": "K2SO4",
+   "reaction": {
+    "K2SO4": 1.0
+   },
+   "products": {
+    "SO4-2": 1.0,
+    "K+": 2.0
+   },
+   "aqueous_stoich": {
+    "SO4-2": 1.0,
+    "K+": 2.0
+   },
+   "charge": 0.0,
+   "log_k_25C": -1.776,
+   "delta_h": {
+    "value": 20.92,
+    "unit": "kJ"
+   },
+   "analytic": {
+    "coeffs": [
+     674.142,
+     0.30423,
+     -18037.0,
+     -280.236,
+     0.0,
+     -0.000144055
+    ]
+   },
+   "Vm": {
+    "coeffs": [
+     65.5
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Artinite",
+   "formula": "Mg2CO3(OH)2:3H2O",
+   "reaction": {
+    "Mg2CO3(OH)2:3H2O": 1.0,
+    "H+": 3.0
+   },
+   "products": {
+    "HCO3-": 1.0,
+    "Mg+2": 2.0,
+    "H2O": 5.0
+   },
+   "aqueous_stoich": {
+    "HCO3-": 1.0,
+    "Mg+2": 2.0,
+    "H2O": 5.0,
+    "H+": -3.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 19.66,
+   "delta_h": {
+    "value": -543.9200000000001,
+    "unit": "kJ"
+   },
+   "Vm": {
+    "coeffs": [
+     97.4
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Barite",
+   "formula": "BaSO4",
+   "reaction": {
+    "BaSO4": 1.0
+   },
+   "products": {
+    "Ba+2": 1.0,
+    "SO4-2": 1.0
+   },
+   "aqueous_stoich": {
+    "Ba+2": 1.0,
+    "SO4-2": 1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": -9.97,
+   "delta_h": {
+    "value": 26.5684,
+    "unit": "kJ"
+   },
+   "analytic": {
+    "coeffs": [
+     -282.43,
+     -0.08972,
+     5822.0,
+     113.08
+    ]
+   },
+   "Vm": {
+    "coeffs": [
+     52.9
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Bischofite",
+   "formula": "MgCl2:6H2O",
+   "reaction": {
+    "MgCl2:6H2O": 1.0
+   },
+   "products": {
+    "Mg+2": 1.0,
+    "Cl-": 2.0,
+    "H2O": 6.0
+   },
+   "aqueous_stoich": {
+    "Mg+2": 1.0,
+    "Cl-": 2.0,
+    "H2O": 6.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 4.455,
+   "analytic": {
+    "coeffs": [
+     7.526,
+     -0.01114,
+     115.7
+    ]
+   },
+   "Vm": {
+    "coeffs": [
+     127.1
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Bloedite",
+   "formula": "Na2Mg(SO4)2:4H2O",
+   "reaction": {
+    "Na2Mg(SO4)2:4H2O": 1.0
+   },
+   "products": {
+    "Mg+2": 1.0,
+    "Na+": 2.0,
+    "SO4-2": 2.0,
+    "H2O": 4.0
+   },
+   "aqueous_stoich": {
+    "Mg+2": 1.0,
+    "Na+": 2.0,
+    "SO4-2": 2.0,
+    "H2O": 4.0
+   },
+   "charge": 0.0,
+   "log_k_25C": -2.347,
+   "delta_h": {
+    "value": 0.0,
+    "unit": "kJ"
+   },
+   "Vm": {
+    "coeffs": [
+     147.0
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Brucite",
+   "formula": "Mg(OH)2",
+   "reaction": {
+    "Mg(OH)2": 1.0
+   },
+   "products": {
+    "Mg+2": 1.0,
+    "OH-": 2.0
+   },
+   "aqueous_stoich": {
+    "Mg+2": 1.0,
+    "OH-": 2.0
+   },
+   "charge": 0.0,
+   "log_k_25C": -10.88,
+   "delta_h": {
+    "value": 20.2924,
+    "unit": "kJ"
+   },
+   "Vm": {
+    "coeffs": [
+     24.6
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Burkeite",
+   "formula": "Na6CO3(SO4)2",
+   "reaction": {
+    "Na6CO3(SO4)2": 1.0
+   },
+   "products": {
+    "CO3-2": 1.0,
+    "SO4-2": 2.0,
+    "Na+": 6.0
+   },
+   "aqueous_stoich": {
+    "CO3-2": 1.0,
+    "SO4-2": 2.0,
+    "Na+": 6.0
+   },
+   "charge": 0.0,
+   "log_k_25C": -0.772,
+   "Vm": {
+    "coeffs": [
+     152.0
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Calcite",
+   "formula": "CaCO3",
+   "reaction": {
+    "CaCO3": 1.0
+   },
+   "products": {
+    "CO3-2": 1.0,
+    "Ca+2": 1.0
+   },
+   "aqueous_stoich": {
+    "CO3-2": 1.0,
+    "Ca+2": 1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": -8.406,
+   "delta_h": {
+    "value": -9.610648000000001,
+    "unit": "kJ"
+   },
+   "analytic": {
+    "coeffs": [
+     8.481,
+     -0.032644,
+     -2133.0
+    ]
+   },
+   "Vm": {
+    "coeffs": [
+     36.9
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Carnallite",
+   "formula": "KMgCl3:6H2O",
+   "reaction": {
+    "KMgCl3:6H2O": 1.0
+   },
+   "products": {
+    "K+": 1.0,
+    "Mg+2": 1.0,
+    "Cl-": 3.0,
+    "H2O": 6.0
+   },
+   "aqueous_stoich": {
+    "K+": 1.0,
+    "Mg+2": 1.0,
+    "Cl-": 3.0,
+    "H2O": 6.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 4.35,
+   "delta_h": {
+    "value": 4.89528,
+    "unit": "kJ"
+   },
+   "analytic": {
+    "coeffs": [
+     24.06,
+     -0.0311,
+     -3090.0
+    ]
+   },
+   "Vm": {
+    "coeffs": [
+     173.7
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Celestite",
+   "formula": "SrSO4",
+   "reaction": {
+    "SrSO4": 1.0
+   },
+   "products": {
+    "Sr+2": 1.0,
+    "SO4-2": 1.0
+   },
+   "aqueous_stoich": {
+    "Sr+2": 1.0,
+    "SO4-2": 1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": -6.63,
+   "analytic": {
+    "coeffs": [
+     -7.14,
+     0.00611,
+     75.0,
+     0.0,
+     0.0,
+     -1.79e-05
+    ]
+   },
+   "Vm": {
+    "coeffs": [
+     46.4
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Chalcedony",
+   "formula": "SiO2",
+   "reaction": {
+    "SiO2": 1.0,
+    "H2O": 2.0
+   },
+   "products": {
+    "H4SiO4": 1.0
+   },
+   "aqueous_stoich": {
+    "H4SiO4": 1.0,
+    "H2O": -2.0
+   },
+   "charge": 0.0,
+   "log_k_25C": -3.55,
+   "delta_h": {
+    "value": 19.74848,
+    "unit": "kJ"
+   },
+   "Vm": {
+    "coeffs": [
+     23.1
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Chrysotile",
+   "formula": "Mg3Si2O5(OH)4",
+   "reaction": {
+    "Mg3Si2O5(OH)4": 1.0,
+    "H+": 6.0
+   },
+   "products": {
+    "H2O": 1.0,
+    "H4SiO4": 2.0,
+    "Mg+2": 3.0
+   },
+   "aqueous_stoich": {
+    "H2O": 1.0,
+    "H4SiO4": 2.0,
+    "Mg+2": 3.0,
+    "H+": -6.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 32.2,
+   "delta_h": {
+    "value": -195.81119999999999,
+    "unit": "kJ"
+   },
+   "analytic": {
+    "coeffs": [
+     13.248,
+     0.0,
+     10217.1,
+     -6.1894
+    ]
+   },
+   "Vm": {
+    "coeffs": [
+     110.0
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Diopside",
+   "formula": "CaMgSi2O6",
+   "reaction": {
+    "CaMgSi2O6": 1.0,
+    "H+": 4.0
+   },
+   "products": {
+    "Ca+2": 1.0,
+    "Mg+2": 1.0,
+    "H2O": 2.0,
+    "H4SiO4": 2.0
+   },
+   "aqueous_stoich": {
+    "Ca+2": 1.0,
+    "Mg+2": 1.0,
+    "H2O": 2.0,
+    "H4SiO4": 2.0,
+    "H+": -4.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 20.96,
+   "delta_h": {
+    "value": -560.6560000000001,
+    "unit": "kJ"
+   },
+   "Vm": {
+    "coeffs": [
+     67.2
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Dolomite",
+   "formula": "CaMg(CO3)2",
+   "reaction": {
+    "CaMg(CO3)2": 1.0
+   },
+   "products": {
+    "Ca+2": 1.0,
+    "Mg+2": 1.0,
+    "CO3-2": 2.0
+   },
+   "aqueous_stoich": {
+    "Ca+2": 1.0,
+    "Mg+2": 1.0,
+    "CO3-2": 2.0
+   },
+   "charge": 0.0,
+   "log_k_25C": -17.09,
+   "delta_h": {
+    "value": -39.480224,
+    "unit": "kJ"
+   },
+   "analytic": {
+    "coeffs": [
+     -120.63,
+     -0.1051,
+     0.0,
+     54.509
+    ]
+   },
+   "Vm": {
+    "coeffs": [
+     64.5
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Enstatite",
+   "formula": "MgSiO3",
+   "reaction": {
+    "MgSiO3": 1.0,
+    "H+": 2.0
+   },
+   "products": {
+    "H2O": 1.0,
+    "Mg+2": 1.0,
+    "H4SiO4": 1.0
+   },
+   "aqueous_stoich": {
+    "H2O": 1.0,
+    "Mg+2": 1.0,
+    "H4SiO4": 1.0,
+    "H+": -2.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 11.33,
+   "delta_h": {
+    "value": -347.272,
+    "unit": "kJ"
+   },
+   "Vm": {
+    "coeffs": [
+     31.3
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Epsomite",
+   "formula": "MgSO4:7H2O",
+   "reaction": {
+    "MgSO4:7H2O": 1.0
+   },
+   "products": {
+    "Mg+2": 1.0,
+    "SO4-2": 1.0,
+    "H2O": 7.0
+   },
+   "aqueous_stoich": {
+    "Mg+2": 1.0,
+    "SO4-2": 1.0,
+    "H2O": 7.0
+   },
+   "charge": 0.0,
+   "log_k_25C": -1.881,
+   "analytic": {
+    "coeffs": [
+     4.479,
+     -0.00699,
+     -1265.0
+    ]
+   },
+   "Vm": {
+    "coeffs": [
+     147.0
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Forsterite",
+   "formula": "Mg2SiO4",
+   "reaction": {
+    "Mg2SiO4": 1.0,
+    "H+": 4.0
+   },
+   "products": {
+    "H4SiO4": 1.0,
+    "Mg+2": 2.0
+   },
+   "aqueous_stoich": {
+    "H4SiO4": 1.0,
+    "Mg+2": 2.0,
+    "H+": -4.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 27.86,
+   "delta_h": {
+    "value": -861.904,
+    "unit": "kJ"
+   },
+   "Vm": {
+    "coeffs": [
+     43.7
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Gaylussite",
+   "formula": "CaNa2(CO3)2:5H2O",
+   "reaction": {
+    "CaNa2(CO3)2:5H2O": 1.0
+   },
+   "products": {
+    "Ca+2": 1.0,
+    "CO3-2": 2.0,
+    "Na+": 2.0,
+    "H2O": 5.0
+   },
+   "aqueous_stoich": {
+    "Ca+2": 1.0,
+    "CO3-2": 2.0,
+    "Na+": 2.0,
+    "H2O": 5.0
+   },
+   "charge": 0.0,
+   "log_k_25C": -9.421
+  },
+  {
+   "name": "Glaserite",
+   "formula": "NaK3(SO4)2",
+   "reaction": {
+    "NaK3(SO4)2": 1.0
+   },
+   "products": {
+    "Na+": 1.0,
+    "K+": 3.0,
+    "SO4-2": 2.0
+   },
+   "aqueous_stoich": {
+    "Na+": 1.0,
+    "K+": 3.0,
+    "SO4-2": 2.0
+   },
+   "charge": 0.0,
+   "log_k_25C": -3.803,
+   "delta_h": {
+    "value": 104.60000000000001,
+    "unit": "kJ"
+   },
+   "Vm": {
+    "coeffs": [
+     123.0
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Glauberite",
+   "formula": "Na2Ca(SO4)2",
+   "reaction": {
+    "Na2Ca(SO4)2": 1.0
+   },
+   "products": {
+    "Ca+2": 1.0,
+    "Na+": 2.0,
+    "SO4-2": 2.0
+   },
+   "aqueous_stoich": {
+    "Ca+2": 1.0,
+    "Na+": 2.0,
+    "SO4-2": 2.0
+   },
+   "charge": 0.0,
+   "log_k_25C": -5.31,
+   "analytic": {
+    "coeffs": [
+     218.142,
+     0.0,
+     -9285.0,
+     -77.735
+    ]
+   },
+   "Vm": {
+    "coeffs": [
+     100.4
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Goergeyite",
+   "formula": "K2Ca5(SO4)6H2O",
+   "reaction": {
+    "K2Ca5(SO4)6H2O": 1.0
+   },
+   "products": {
+    "K+": 2.0,
+    "Ca+2": 5.0,
+    "SO4-2": 6.0,
+    "H2O": 1.0
+   },
+   "aqueous_stoich": {
+    "K+": 2.0,
+    "Ca+2": 5.0,
+    "SO4-2": 6.0,
+    "H2O": 1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": -29.5,
+   "analytic": {
+    "coeffs": [
+     1056.787,
+     0.0,
+     -52300.0,
+     -368.06
+    ]
+   },
+   "Vm": {
+    "coeffs": [
+     295.9
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Gypsum",
+   "formula": "CaSO4:2H2O",
+   "reaction": {
+    "CaSO4:2H2O": 1.0
+   },
+   "products": {
+    "Ca+2": 1.0,
+    "SO4-2": 1.0,
+    "H2O": 2.0
+   },
+   "aqueous_stoich": {
+    "Ca+2": 1.0,
+    "SO4-2": 1.0,
+    "H2O": 2.0
+   },
+   "charge": 0.0,
+   "log_k_25C": -4.58,
+   "delta_h": {
+    "value": -0.456056,
+    "unit": "kJ"
+   },
+   "analytic": {
+    "coeffs": [
+     82.381,
+     0.0,
+     -3804.5,
+     -29.9952
+    ]
+   },
+   "Vm": {
+    "coeffs": [
+     73.9
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Halite",
+   "formula": "NaCl",
+   "reaction": {
+    "NaCl": 1.0
+   },
+   "products": {
+    "Cl-": 1.0,
+    "Na+": 1.0
+   },
+   "aqueous_stoich": {
+    "Cl-": 1.0,
+    "Na+": 1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 1.57,
+   "analytic": {
+    "coeffs": [
+     159.605,
+     0.084294,
+     -3975.6,
+     -66.857,
+     0.0,
+     -4.9364e-05
+    ]
+   },
+   "Vm": {
+    "coeffs": [
+     27.1
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Hexahydrite",
+   "formula": "MgSO4:6H2O",
+   "reaction": {
+    "MgSO4:6H2O": 1.0
+   },
+   "products": {
+    "Mg+2": 1.0,
+    "SO4-2": 1.0,
+    "H2O": 6.0
+   },
+   "aqueous_stoich": {
+    "Mg+2": 1.0,
+    "SO4-2": 1.0,
+    "H2O": 6.0
+   },
+   "charge": 0.0,
+   "log_k_25C": -1.635,
+   "analytic": {
+    "coeffs": [
+     -0.733,
+     -0.0028,
+     -0.00857
+    ]
+   },
+   "Vm": {
+    "coeffs": [
+     132.0
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Huntite",
+   "formula": "CaMg3(CO3)4",
+   "reaction": {
+    "CaMg3(CO3)4": 1.0,
+    "H+": 4.0
+   },
+   "products": {
+    "Ca+2": 1.0,
+    "Mg+2": 3.0,
+    "HCO3-": 4.0
+   },
+   "aqueous_stoich": {
+    "Ca+2": 1.0,
+    "Mg+2": 3.0,
+    "HCO3-": 4.0,
+    "H+": -4.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 10.3,
+   "analytic": {
+    "coeffs": [
+     -1145.0,
+     -0.3249,
+     39410.0,
+     452.6
+    ]
+   },
+   "Vm": {
+    "coeffs": [
+     130.8
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Kainite",
+   "formula": "KMgClSO4:3H2O",
+   "reaction": {
+    "KMgClSO4:3H2O": 1.0
+   },
+   "products": {
+    "Cl-": 1.0,
+    "K+": 1.0,
+    "Mg+2": 1.0,
+    "SO4-2": 1.0,
+    "H2O": 3.0
+   },
+   "aqueous_stoich": {
+    "Cl-": 1.0,
+    "K+": 1.0,
+    "Mg+2": 1.0,
+    "SO4-2": 1.0,
+    "H2O": 3.0
+   },
+   "charge": 0.0,
+   "log_k_25C": -0.193
+  },
+  {
+   "name": "Kalicinite",
+   "formula": "KHCO3",
+   "reaction": {
+    "KHCO3": 1.0
+   },
+   "products": {
+    "K+": 1.0,
+    "H+": 1.0,
+    "CO3-2": 1.0
+   },
+   "aqueous_stoich": {
+    "K+": 1.0,
+    "H+": 1.0,
+    "CO3-2": 1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": -9.94
+  },
+  {
+   "name": "Kieserite",
+   "formula": "MgSO4:H2O",
+   "reaction": {
+    "MgSO4:H2O": 1.0
+   },
+   "products": {
+    "Mg+2": 1.0,
+    "SO4-2": 1.0,
+    "H2O": 1.0
+   },
+   "aqueous_stoich": {
+    "Mg+2": 1.0,
+    "SO4-2": 1.0,
+    "H2O": 1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": -0.123,
+   "analytic": {
+    "coeffs": [
+     47.24,
+     -0.12077,
+     -5356.0,
+     0.0,
+     0.0,
+     7.272e-05
+    ]
+   },
+   "Vm": {
+    "coeffs": [
+     53.8
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Labile_S",
+   "formula": "Na4Ca(SO4)3:2H2O",
+   "reaction": {
+    "Na4Ca(SO4)3:2H2O": 1.0
+   },
+   "products": {
+    "Na+": 4.0,
+    "Ca+2": 1.0,
+    "SO4-2": 3.0,
+    "H2O": 2.0
+   },
+   "aqueous_stoich": {
+    "Na+": 4.0,
+    "Ca+2": 1.0,
+    "SO4-2": 3.0,
+    "H2O": 2.0
+   },
+   "charge": 0.0,
+   "log_k_25C": -5.672
+  },
+  {
+   "name": "Leonhardite",
+   "formula": "MgSO4:4H2O",
+   "reaction": {
+    "MgSO4:4H2O": 1.0
+   },
+   "products": {
+    "Mg+2": 1.0,
+    "SO4-2": 1.0,
+    "H2O": 4.0
+   },
+   "aqueous_stoich": {
+    "Mg+2": 1.0,
+    "SO4-2": 1.0,
+    "H2O": 4.0
+   },
+   "charge": 0.0,
+   "log_k_25C": -0.887
+  },
+  {
+   "name": "Leonite",
+   "formula": "K2Mg(SO4)2:4H2O",
+   "reaction": {
+    "K2Mg(SO4)2:4H2O": 1.0
+   },
+   "products": {
+    "Mg+2": 1.0,
+    "K+": 2.0,
+    "SO4-2": 2.0,
+    "H2O": 4.0
+   },
+   "aqueous_stoich": {
+    "Mg+2": 1.0,
+    "K+": 2.0,
+    "SO4-2": 2.0,
+    "H2O": 4.0
+   },
+   "charge": 0.0,
+   "log_k_25C": -3.979
+  },
+  {
+   "name": "Magnesite",
+   "formula": "MgCO3",
+   "reaction": {
+    "MgCO3": 1.0
+   },
+   "products": {
+    "CO3-2": 1.0,
+    "Mg+2": 1.0
+   },
+   "aqueous_stoich": {
+    "CO3-2": 1.0,
+    "Mg+2": 1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": -7.834,
+   "delta_h": {
+    "value": -25.811096,
+    "unit": "kJ"
+   },
+   "Vm": {
+    "coeffs": [
+     28.3
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "MgCl2_2H2O",
+   "formula": "MgCl2:2H2O",
+   "reaction": {
+    "MgCl2:2H2O": 1.0
+   },
+   "products": {
+    "Mg+2": 1.0,
+    "Cl-": 2.0,
+    "H2O": 2.0
+   },
+   "aqueous_stoich": {
+    "Mg+2": 1.0,
+    "Cl-": 2.0,
+    "H2O": 2.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 0.0,
+   "analytic": {
+    "coeffs": [
+     -10.273,
+     0.0,
+     7403.0
+    ]
+   }
+  },
+  {
+   "name": "MgCl2_4H2O",
+   "formula": "MgCl2:4H2O",
+   "reaction": {
+    "MgCl2:4H2O": 1.0
+   },
+   "products": {
+    "Mg+2": 1.0,
+    "Cl-": 2.0,
+    "H2O": 4.0
+   },
+   "aqueous_stoich": {
+    "Mg+2": 1.0,
+    "Cl-": 2.0,
+    "H2O": 4.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 0.0,
+   "analytic": {
+    "coeffs": [
+     12.98,
+     -0.02013
+    ]
+   }
+  },
+  {
+   "name": "Mirabilite",
+   "formula": "Na2SO4:10H2O",
+   "reaction": {
+    "Na2SO4:10H2O": 1.0
+   },
+   "products": {
+    "SO4-2": 1.0,
+    "Na+": 2.0,
+    "H2O": 10.0
+   },
+   "aqueous_stoich": {
+    "SO4-2": 1.0,
+    "Na+": 2.0,
+    "H2O": 10.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 0.0,
+   "analytic": {
+    "coeffs": [
+     -301.9326,
+     -0.16232,
+     0.0,
+     141.078
+    ]
+   },
+   "Vm": {
+    "coeffs": [
+     216.0
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Misenite",
+   "formula": "K8H6(SO4)7",
+   "reaction": {
+    "K8H6(SO4)7": 1.0
+   },
+   "products": {
+    "H+": 6.0,
+    "SO4-2": 7.0,
+    "K+": 8.0
+   },
+   "aqueous_stoich": {
+    "H+": 6.0,
+    "SO4-2": 7.0,
+    "K+": 8.0
+   },
+   "charge": 0.0,
+   "log_k_25C": -10.806
+  },
+  {
+   "name": "Nahcolite",
+   "formula": "NaHCO3",
+   "reaction": {
+    "NaHCO3": 1.0
+   },
+   "products": {
+    "CO3-2": 1.0,
+    "H+": 1.0,
+    "Na+": 1.0
+   },
+   "aqueous_stoich": {
+    "CO3-2": 1.0,
+    "H+": 1.0,
+    "Na+": 1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": -10.742,
+   "Vm": {
+    "coeffs": [
+     38.0
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Natron",
+   "formula": "Na2CO3:10H2O",
+   "reaction": {
+    "Na2CO3:10H2O": 1.0
+   },
+   "products": {
+    "CO3-2": 1.0,
+    "Na+": 2.0,
+    "H2O": 10.0
+   },
+   "aqueous_stoich": {
+    "CO3-2": 1.0,
+    "Na+": 2.0,
+    "H2O": 10.0
+   },
+   "charge": 0.0,
+   "log_k_25C": -0.825
+  },
+  {
+   "name": "Nesquehonite",
+   "formula": "MgCO3:3H2O",
+   "reaction": {
+    "MgCO3:3H2O": 1.0
+   },
+   "products": {
+    "CO3-2": 1.0,
+    "Mg+2": 1.0,
+    "H2O": 3.0
+   },
+   "aqueous_stoich": {
+    "CO3-2": 1.0,
+    "Mg+2": 1.0,
+    "H2O": 3.0
+   },
+   "charge": 0.0,
+   "log_k_25C": -5.167
+  },
+  {
+   "name": "Pentahydrite",
+   "formula": "MgSO4:5H2O",
+   "reaction": {
+    "MgSO4:5H2O": 1.0
+   },
+   "products": {
+    "Mg+2": 1.0,
+    "SO4-2": 1.0,
+    "H2O": 5.0
+   },
+   "aqueous_stoich": {
+    "Mg+2": 1.0,
+    "SO4-2": 1.0,
+    "H2O": 5.0
+   },
+   "charge": 0.0,
+   "log_k_25C": -1.285
+  },
+  {
+   "name": "Pirssonite",
+   "formula": "Na2Ca(CO3)2:2H2O",
+   "reaction": {
+    "Na2Ca(CO3)2:2H2O": 1.0
+   },
+   "products": {
+    "Na+": 2.0,
+    "Ca+2": 1.0,
+    "CO3-2": 2.0,
+    "H2O": 2.0
+   },
+   "aqueous_stoich": {
+    "Na+": 2.0,
+    "Ca+2": 1.0,
+    "CO3-2": 2.0,
+    "H2O": 2.0
+   },
+   "charge": 0.0,
+   "log_k_25C": -9.234
+  },
+  {
+   "name": "Polyhalite",
+   "formula": "K2MgCa2(SO4)4:2H2O",
+   "reaction": {
+    "K2MgCa2(SO4)4:2H2O": 1.0
+   },
+   "products": {
+    "K+": 2.0,
+    "Mg+2": 1.0,
+    "Ca+2": 2.0,
+    "SO4-2": 4.0,
+    "H2O": 2.0
+   },
+   "aqueous_stoich": {
+    "K+": 2.0,
+    "Mg+2": 1.0,
+    "Ca+2": 2.0,
+    "SO4-2": 4.0,
+    "H2O": 2.0
+   },
+   "charge": 0.0,
+   "log_k_25C": -13.744,
+   "Vm": {
+    "coeffs": [
+     218.0
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Portlandite",
+   "formula": "Ca(OH)2",
+   "reaction": {
+    "Ca(OH)2": 1.0
+   },
+   "products": {
+    "Ca+2": 1.0,
+    "OH-": 2.0
+   },
+   "aqueous_stoich": {
+    "Ca+2": 1.0,
+    "OH-": 2.0
+   },
+   "charge": 0.0,
+   "log_k_25C": -5.19
+  },
+  {
+   "name": "Quartz",
+   "formula": "SiO2",
+   "reaction": {
+    "SiO2": 1.0,
+    "H2O": 2.0
+   },
+   "products": {
+    "H4SiO4": 1.0
+   },
+   "aqueous_stoich": {
+    "H4SiO4": 1.0,
+    "H2O": -2.0
+   },
+   "charge": 0.0,
+   "log_k_25C": -3.98,
+   "delta_h": {
+    "value": 25.062160000000002,
+    "unit": "kJ"
+   },
+   "Vm": {
+    "coeffs": [
+     22.67
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Schoenite",
+   "formula": "K2Mg(SO4)2:6H2O",
+   "reaction": {
+    "K2Mg(SO4)2:6H2O": 1.0
+   },
+   "products": {
+    "K+": 2.0,
+    "Mg+2": 1.0,
+    "SO4-2": 2.0,
+    "H2O": 6.0
+   },
+   "aqueous_stoich": {
+    "K+": 2.0,
+    "Mg+2": 1.0,
+    "SO4-2": 2.0,
+    "H2O": 6.0
+   },
+   "charge": 0.0,
+   "log_k_25C": -4.328
+  },
+  {
+   "name": "Sepiolite(d)",
+   "formula": "Mg2Si3O7.5OH:3H2O",
+   "reaction": {
+    "Mg2Si3O7.5OH:3H2O": 1.0,
+    "H+": 4.0,
+    "H2O": 0.5
+   },
+   "products": {
+    "Mg+2": 2.0,
+    "H4SiO4": 3.0
+   },
+   "aqueous_stoich": {
+    "Mg+2": 2.0,
+    "H4SiO4": 3.0,
+    "H+": -4.0,
+    "H2O": -0.5
+   },
+   "charge": 0.0,
+   "log_k_25C": 18.66,
+   "Vm": {
+    "coeffs": [
+     162.0
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Sepiolite",
+   "formula": "Mg2Si3O7.5OH:3H2O",
+   "reaction": {
+    "Mg2Si3O7.5OH:3H2O": 1.0,
+    "H+": 4.0,
+    "H2O": 0.5
+   },
+   "products": {
+    "Mg+2": 2.0,
+    "H4SiO4": 3.0
+   },
+   "aqueous_stoich": {
+    "Mg+2": 2.0,
+    "H4SiO4": 3.0,
+    "H+": -4.0,
+    "H2O": -0.5
+   },
+   "charge": 0.0,
+   "log_k_25C": 15.76,
+   "delta_h": {
+    "value": -44.7688,
+    "unit": "kJ"
+   },
+   "Vm": {
+    "coeffs": [
+     154.0
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "SiO2(a)",
+   "formula": "SiO2",
+   "reaction": {
+    "SiO2": 1.0,
+    "H2O": 2.0
+   },
+   "products": {
+    "H4SiO4": 1.0
+   },
+   "aqueous_stoich": {
+    "H4SiO4": 1.0,
+    "H2O": -2.0
+   },
+   "charge": 0.0,
+   "log_k_25C": -2.71,
+   "delta_h": {
+    "value": 13.97456,
+    "unit": "kJ"
+   },
+   "analytic": {
+    "coeffs": [
+     20.42,
+     0.003107,
+     -1492.0,
+     -7.68
+    ]
+   },
+   "Vm": {
+    "coeffs": [
+     25.7
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Sylvite",
+   "formula": "KCl",
+   "reaction": {
+    "KCl": 1.0
+   },
+   "products": {
+    "K+": 1.0,
+    "Cl-": 1.0
+   },
+   "aqueous_stoich": {
+    "K+": 1.0,
+    "Cl-": 1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 0.9,
+   "delta_h": {
+    "value": 33.472,
+    "unit": "kJ"
+   },
+   "analytic": {
+    "coeffs": [
+     -50.571,
+     0.098815,
+     13135.0,
+     0.0,
+     -1375400.0,
+     -7.393e-05
+    ]
+   },
+   "Vm": {
+    "coeffs": [
+     37.5
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Syngenite",
+   "formula": "K2Ca(SO4)2:H2O",
+   "reaction": {
+    "K2Ca(SO4)2:H2O": 1.0
+   },
+   "products": {
+    "K+": 2.0,
+    "Ca+2": 1.0,
+    "SO4-2": 2.0,
+    "H2O": 1.0
+   },
+   "aqueous_stoich": {
+    "K+": 2.0,
+    "Ca+2": 1.0,
+    "SO4-2": 2.0,
+    "H2O": 1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": -6.43,
+   "delta_h": {
+    "value": -136.6076,
+    "unit": "kJ"
+   },
+   "Vm": {
+    "coeffs": [
+     127.3
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Talc",
+   "formula": "Mg3Si4O10(OH)2",
+   "reaction": {
+    "Mg3Si4O10(OH)2": 1.0,
+    "H2O": 4.0,
+    "H+": 6.0
+   },
+   "products": {
+    "Mg+2": 3.0,
+    "H4SiO4": 4.0
+   },
+   "aqueous_stoich": {
+    "Mg+2": 3.0,
+    "H4SiO4": 4.0,
+    "H2O": -4.0,
+    "H+": -6.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 21.399,
+   "delta_h": {
+    "value": -193.936768,
+    "unit": "kJ"
+   },
+   "Vm": {
+    "coeffs": [
+     140.0
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Thenardite",
+   "formula": "Na2SO4",
+   "reaction": {
+    "Na2SO4": 1.0
+   },
+   "products": {
+    "Na+": 2.0,
+    "SO4-2": 1.0
+   },
+   "aqueous_stoich": {
+    "Na+": 2.0,
+    "SO4-2": 1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 0.0,
+   "analytic": {
+    "coeffs": [
+     57.185,
+     0.086024,
+     0.0,
+     -30.8341,
+     0.0,
+     -7.6905e-05
+    ]
+   },
+   "Vm": {
+    "coeffs": [
+     52.9
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Trona",
+   "formula": "Na3H(CO3)2:2H2O",
+   "reaction": {
+    "Na3H(CO3)2:2H2O": 1.0
+   },
+   "products": {
+    "Na+": 3.0,
+    "H+": 1.0,
+    "CO3-2": 2.0,
+    "H2O": 2.0
+   },
+   "aqueous_stoich": {
+    "Na+": 3.0,
+    "H+": 1.0,
+    "CO3-2": 2.0,
+    "H2O": 2.0
+   },
+   "charge": 0.0,
+   "log_k_25C": -11.384,
+   "Vm": {
+    "coeffs": [
+     106.0
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Borax",
+   "formula": "Na2(B4O5(OH)4):8H2O",
+   "reaction": {
+    "Na2(B4O5(OH)4):8H2O": 1.0,
+    "H+": 2.0
+   },
+   "products": {
+    "B(OH)3": 4.0,
+    "Na+": 2.0,
+    "H2O": 5.0
+   },
+   "aqueous_stoich": {
+    "B(OH)3": 4.0,
+    "Na+": 2.0,
+    "H2O": 5.0,
+    "H+": -2.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 12.464,
+   "Vm": {
+    "coeffs": [
+     223.0
+    ],
+    "units": "cm3/mol"
+   }
+  },
+  {
+   "name": "Boric_acid,s",
+   "formula": "B(OH)3",
+   "reaction": {
+    "B(OH)3": 1.0
+   },
+   "products": {
+    "B(OH)3": 1.0
+   },
+   "aqueous_stoich": {
+    "B(OH)3": 1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": -0.03
+  },
+  {
+   "name": "KB5O8:4H2O",
+   "formula": "KB5O8:4H2O",
+   "reaction": {
+    "KB5O8:4H2O": 1.0,
+    "H2O": 3.0,
+    "H+": 1.0
+   },
+   "products": {
+    "B(OH)3": 5.0,
+    "K+": 1.0
+   },
+   "aqueous_stoich": {
+    "B(OH)3": 5.0,
+    "K+": 1.0,
+    "H2O": -3.0,
+    "H+": -1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 4.671
+  },
+  {
+   "name": "K2B4O7:4H2O",
+   "formula": "K2B4O7:4H2O",
+   "reaction": {
+    "K2B4O7:4H2O": 1.0,
+    "H2O": 1.0,
+    "H+": 2.0
+   },
+   "products": {
+    "B(OH)3": 4.0,
+    "K+": 2.0
+   },
+   "aqueous_stoich": {
+    "B(OH)3": 4.0,
+    "K+": 2.0,
+    "H2O": -1.0,
+    "H+": -2.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 13.906
+  },
+  {
+   "name": "NaBO2:4H2O",
+   "formula": "NaBO2:4H2O",
+   "reaction": {
+    "NaBO2:4H2O": 1.0,
+    "H+": 1.0
+   },
+   "products": {
+    "B(OH)3": 1.0,
+    "Na+": 1.0,
+    "H2O": 3.0
+   },
+   "aqueous_stoich": {
+    "B(OH)3": 1.0,
+    "Na+": 1.0,
+    "H2O": 3.0,
+    "H+": -1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 9.568
+  },
+  {
+   "name": "NaB5O8:5H2O",
+   "formula": "NaB5O8:5H2O",
+   "reaction": {
+    "NaB5O8:5H2O": 1.0,
+    "H2O": 2.0,
+    "H+": 1.0
+   },
+   "products": {
+    "B(OH)3": 5.0,
+    "Na+": 1.0
+   },
+   "aqueous_stoich": {
+    "B(OH)3": 5.0,
+    "Na+": 1.0,
+    "H2O": -2.0,
+    "H+": -1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 5.895
+  },
+  {
+   "name": "Teepleite",
+   "formula": "Na2B(OH)4Cl",
+   "reaction": {
+    "Na2B(OH)4Cl": 1.0,
+    "H+": 1.0
+   },
+   "products": {
+    "B(OH)3": 1.0,
+    "Na+": 2.0,
+    "Cl-": 1.0,
+    "H2O": 1.0
+   },
+   "aqueous_stoich": {
+    "B(OH)3": 1.0,
+    "Na+": 2.0,
+    "Cl-": 1.0,
+    "H2O": 1.0,
+    "H+": -1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 10.84
+  },
+  {
+   "name": "CO2(g)",
+   "formula": "CO2",
+   "reaction": {
+    "CO2": 1.0
+   },
+   "products": {
+    "CO2": 1.0
+   },
+   "aqueous_stoich": {
+    "CO2": 1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": -1.468,
+   "delta_h": {
+    "value": -19.982784,
+    "unit": "kJ"
+   },
+   "analytic": {
+    "coeffs": [
+     10.5624,
+     -0.023547,
+     -3972.8,
+     0.0,
+     587460.0,
+     1.9194e-05
+    ]
+   },
+   "pr_eos": {
+    "T_c": 304.2,
+    "P_c": 72.8,
+    "Omega": 0.225
+   }
+  },
+  {
+   "name": "H2O(g)",
+   "formula": "H2O",
+   "reaction": {
+    "H2O": 1.0
+   },
+   "products": {
+    "H2O": 1.0
+   },
+   "aqueous_stoich": {
+    "H2O": 1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 1.506,
+   "delta_h": {
+    "value": -44.03,
+    "unit": "kJ"
+   },
+   "analytic": {
+    "coeffs": [
+     -16.5066,
+     -0.0020013,
+     2710.7,
+     3.7646,
+     0.0,
+     2.24e-06
+    ]
+   },
+   "pr_eos": {
+    "T_c": 647.3,
+    "P_c": 217.6,
+    "Omega": 0.344
+   }
+  },
+  {
+   "name": "Oxg(g)",
+   "formula": "Oxg",
+   "reaction": {
+    "Oxg": 1.0
+   },
+   "products": {
+    "Oxg": 1.0
+   },
+   "aqueous_stoich": {
+    "Oxg": 1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 0.0,
+   "analytic": {
+    "coeffs": [
+     -7.5001,
+     0.0078981,
+     0.0,
+     0.0,
+     200270.0
+    ]
+   },
+   "pr_eos": {
+    "T_c": 154.6,
+    "P_c": 49.8,
+    "Omega": 0.021
+   }
+  },
+  {
+   "name": "Hdg(g)",
+   "formula": "Hdg",
+   "reaction": {
+    "Hdg": 1.0
+   },
+   "products": {
+    "Hdg": 1.0
+   },
+   "aqueous_stoich": {
+    "Hdg": 1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 0.0,
+   "analytic": {
+    "coeffs": [
+     -9.3114,
+     0.0046473,
+     -49.335,
+     1.4341,
+     128150.0
+    ]
+   },
+   "pr_eos": {
+    "T_c": 33.2,
+    "P_c": 12.8,
+    "Omega": -0.225
+   }
+  },
+  {
+   "name": "Ntg(g)",
+   "formula": "Ntg",
+   "reaction": {
+    "Ntg": 1.0
+   },
+   "products": {
+    "Ntg": 1.0
+   },
+   "aqueous_stoich": {
+    "Ntg": 1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 0.0,
+   "analytic": {
+    "coeffs": [
+     -58.453,
+     0.001818,
+     3199.0,
+     17.909,
+     -27460.0
+    ]
+   },
+   "pr_eos": {
+    "T_c": 126.2,
+    "P_c": 33.5,
+    "Omega": 0.039
+   }
+  },
+  {
+   "name": "Mtg(g)",
+   "formula": "Mtg",
+   "reaction": {
+    "Mtg": 1.0
+   },
+   "products": {
+    "Mtg": 1.0
+   },
+   "aqueous_stoich": {
+    "Mtg": 1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 0.0,
+   "analytic": {
+    "coeffs": [
+     10.44,
+     -0.00765,
+     -6669.0,
+     0.0,
+     1014000.0
+    ]
+   },
+   "pr_eos": {
+    "T_c": 190.6,
+    "P_c": 45.4,
+    "Omega": 0.008
+   }
+  },
+  {
+   "name": "H2Sg(g)",
+   "formula": "H2Sg",
+   "reaction": {
+    "H2Sg": 1.0
+   },
+   "products": {
+    "H+": 1.0,
+    "HSg-": 1.0
+   },
+   "aqueous_stoich": {
+    "H+": 1.0,
+    "HSg-": 1.0
+   },
+   "charge": 0.0,
+   "log_k_25C": 0.0,
+   "analytic": {
+    "coeffs": [
+     -45.07,
+     -0.02418,
+     0.0,
+     17.9205
+    ]
+   },
+   "pr_eos": {
+    "T_c": 373.2,
+    "P_c": 88.2,
+    "Omega": 0.1
+   }
+  }
+ ],
+ "pitzer_params": [
+  {
+   "type": "b0",
+   "species": [
+    "B(OH)4-",
+    "K+"
+   ],
+   "a": [
+    0.035
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "B(OH)4-",
+    "Na+"
+   ],
+   "a": [
+    -0.0427
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "B3O3(OH)4-",
+    "K+"
+   ],
+   "a": [
+    -0.13
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "B3O3(OH)4-",
+    "Na+"
+   ],
+   "a": [
+    -0.056
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "B4O5(OH)4-2",
+    "K+"
+   ],
+   "a": [
+    -0.022
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "B4O5(OH)4-2",
+    "Na+"
+   ],
+   "a": [
+    -0.11
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "Ba+2",
+    "Br-"
+   ],
+   "a": [
+    0.31455,
+    0.0,
+    0.0,
+    -0.00033825
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "Ba+2",
+    "Cl-"
+   ],
+   "a": [
+    0.5268,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    47500.0
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "Ba+2",
+    "OH-"
+   ],
+   "a": [
+    0.17175
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "Br-",
+    "H+"
+   ],
+   "a": [
+    0.196,
+    0.0,
+    0.0,
+    -0.0002049
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "Br-",
+    "K+"
+   ],
+   "a": [
+    0.0569,
+    0.0,
+    0.0,
+    0.000739
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "Br-",
+    "Li+"
+   ],
+   "a": [
+    0.1748,
+    0.0,
+    0.0,
+    -0.0001819
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "Br-",
+    "Mg+2"
+   ],
+   "a": [
+    0.4327,
+    0.0,
+    0.0,
+    -5.625e-05
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "Br-",
+    "Na+"
+   ],
+   "a": [
+    0.0973,
+    0.0,
+    0.0,
+    0.0007692
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "Br-",
+    "Sr+2"
+   ],
+   "a": [
+    0.331125,
+    0.0,
+    0.0,
+    -0.00032775
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "Ca+2",
+    "Br-"
+   ],
+   "a": [
+    0.3816,
+    0.0,
+    0.0,
+    -0.00052275
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "Ca+2",
+    "Cl-"
+   ],
+   "a": [
+    0.3159,
+    0.0,
+    0.0,
+    -0.000327,
+    1.4e-07
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "Ca+2",
+    "HCO3-"
+   ],
+   "a": [
+    0.4
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "Ca+2",
+    "HSO4-"
+   ],
+   "a": [
+    0.2145
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "Ca+2",
+    "OH-"
+   ],
+   "a": [
+    -0.1747
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "Ca+2",
+    "SO4-2"
+   ],
+   "a": [
+    0.0
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "CaB(OH)4+",
+    "Cl-"
+   ],
+   "a": [
+    0.12
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "Cl-",
+    "Fe+2"
+   ],
+   "a": [
+    0.335925
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "Cl-",
+    "H+"
+   ],
+   "a": [
+    0.1775,
+    0.0,
+    0.0,
+    -0.0003081
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "Cl-",
+    "K+"
+   ],
+   "a": [
+    0.04808,
+    -758.48,
+    -4.7062,
+    0.010072,
+    -3.7599e-06
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "Cl-",
+    "Li+"
+   ],
+   "a": [
+    0.1494,
+    0.0,
+    0.0,
+    -0.0001685
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "Cl-",
+    "Mg+2"
+   ],
+   "a": [
+    0.351,
+    0.0,
+    0.0,
+    -0.000932,
+    5.94e-07
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "Cl-",
+    "MgB(OH)4+"
+   ],
+   "a": [
+    0.16
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "Cl-",
+    "MgOH+"
+   ],
+   "a": [
+    -0.1
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "Cl-",
+    "Mn+2"
+   ],
+   "a": [
+    0.327225
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "Cl-",
+    "Na+"
+   ],
+   "a": [
+    0.07534,
+    9598.4,
+    35.48,
+    -0.058731,
+    1.798e-05,
+    -500000.0
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "Cl-",
+    "Sr+2"
+   ],
+   "a": [
+    0.2858,
+    0.0,
+    0.0,
+    0.000717
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "CO3-2",
+    "K+"
+   ],
+   "a": [
+    0.1488,
+    0.0,
+    0.0,
+    0.001788
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "CO3-2",
+    "Na+"
+   ],
+   "a": [
+    0.0399,
+    0.0,
+    0.0,
+    0.00179
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "Fe+2",
+    "HSO4-"
+   ],
+   "a": [
+    0.4273
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "Fe+2",
+    "SO4-2"
+   ],
+   "a": [
+    0.2568
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "H+",
+    "HSO4-"
+   ],
+   "a": [
+    0.2065
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "H+",
+    "SO4-2"
+   ],
+   "a": [
+    0.0298
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "HCO3-",
+    "K+"
+   ],
+   "a": [
+    0.0296,
+    0.0,
+    0.0,
+    0.000996
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "HCO3-",
+    "Mg+2"
+   ],
+   "a": [
+    0.329
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "HCO3-",
+    "Na+"
+   ],
+   "a": [
+    -0.018
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "HCO3-",
+    "Sr+2"
+   ],
+   "a": [
+    0.12
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "HSO4-",
+    "K+"
+   ],
+   "a": [
+    -0.0003
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "HSO4-",
+    "Mg+2"
+   ],
+   "a": [
+    0.4746
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "HSO4-",
+    "Na+"
+   ],
+   "a": [
+    0.0454
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "K+",
+    "OH-"
+   ],
+   "a": [
+    0.1298
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "K+",
+    "SO4-2"
+   ],
+   "a": [
+    0.0317,
+    0.0,
+    0.0,
+    0.000928
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "Li+",
+    "OH-"
+   ],
+   "a": [
+    0.015
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "Li+",
+    "SO4-2"
+   ],
+   "a": [
+    0.136275,
+    0.0,
+    0.0,
+    0.0005055
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "Mg+2",
+    "SO4-2"
+   ],
+   "a": [
+    0.2135,
+    -951.0,
+    0.0,
+    -0.0234,
+    2.28e-05
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "Mn+2",
+    "SO4-2"
+   ],
+   "a": [
+    0.2065
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "Na+",
+    "OH-"
+   ],
+   "a": [
+    0.0864,
+    0.0,
+    0.0,
+    0.0007
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "Na+",
+    "SO4-2"
+   ],
+   "a": [
+    0.0273,
+    0.0,
+    -5.8,
+    0.00989,
+    0.0,
+    -156300.0
+   ]
+  },
+  {
+   "type": "b0",
+   "species": [
+    "SO4-2",
+    "Sr+2"
+   ],
+   "a": [
+    0.2,
+    0.0,
+    0.0,
+    -0.0029
+   ]
+  },
+  {
+   "type": "b1",
+   "species": [
+    "B(OH)4-",
+    "K+"
+   ],
+   "a": [
+    0.14
+   ]
+  },
+  {
+   "type": "b1",
+   "species": [
+    "B(OH)4-",
+    "Na+"
+   ],
+   "a": [
+    0.089
+   ]
+  },
+  {
+   "type": "b1",
+   "species": [
+    "B3O3(OH)4-",
+    "Na+"
+   ],
+   "a": [
+    -0.91
+   ]
+  },
+  {
+   "type": "b1",
+   "species": [
+    "B4O5(OH)4-2",
+    "Na+"
+   ],
+   "a": [
+    -0.4
+   ]
+  },
+  {
+   "type": "b1",
+   "species": [
+    "Ba+2",
+    "Br-"
+   ],
+   "a": [
+    1.56975,
+    0.0,
+    0.0,
+    0.00678
+   ]
+  },
+  {
+   "type": "b1",
+   "species": [
+    "Ba+2",
+    "Cl-"
+   ],
+   "a": [
+    0.687,
+    0.0,
+    0.0,
+    0.01417
+   ]
+  },
+  {
+   "type": "b1",
+   "species": [
+    "Ba+2",
+    "OH-"
+   ],
+   "a": [
+    1.2
+   ]
+  },
+  {
+   "type": "b1",
+   "species": [
+    "Br-",
+    "H+"
+   ],
+   "a": [
+    0.3564,
+    0.0,
+    0.0,
+    0.0004467
+   ]
+  },
+  {
+   "type": "b1",
+   "species": [
+    "Br-",
+    "K+"
+   ],
+   "a": [
+    0.2212,
+    0.0,
+    0.0,
+    0.00174
+   ]
+  },
+  {
+   "type": "b1",
+   "species": [
+    "Br-",
+    "Li+"
+   ],
+   "a": [
+    0.2547,
+    0.0,
+    0.0,
+    0.0006636
+   ]
+  },
+  {
+   "type": "b1",
+   "species": [
+    "Br-",
+    "Mg+2"
+   ],
+   "a": [
+    1.753,
+    0.0,
+    0.0,
+    0.0038625
+   ]
+  },
+  {
+   "type": "b1",
+   "species": [
+    "Br-",
+    "Na+"
+   ],
+   "a": [
+    0.2791,
+    0.0,
+    0.0,
+    0.001079
+   ]
+  },
+  {
+   "type": "b1",
+   "species": [
+    "Br-",
+    "Sr+2"
+   ],
+   "a": [
+    1.7115,
+    0.0,
+    0.0,
+    0.0065325
+   ]
+  },
+  {
+   "type": "b1",
+   "species": [
+    "Ca+2",
+    "Br-"
+   ],
+   "a": [
+    1.613,
+    0.0,
+    0.0,
+    0.0060375
+   ]
+  },
+  {
+   "type": "b1",
+   "species": [
+    "Ca+2",
+    "Cl-"
+   ],
+   "a": [
+    1.614,
+    0.0,
+    0.0,
+    0.00763,
+    -8.19e-07
+   ]
+  },
+  {
+   "type": "b1",
+   "species": [
+    "Ca+2",
+    "HCO3-"
+   ],
+   "a": [
+    2.977
+   ]
+  },
+  {
+   "type": "b1",
+   "species": [
+    "Ca+2",
+    "HSO4-"
+   ],
+   "a": [
+    2.53
+   ]
+  },
+  {
+   "type": "b1",
+   "species": [
+    "Ca+2",
+    "OH-"
+   ],
+   "a": [
+    -0.2303
+   ]
+  },
+  {
+   "type": "b1",
+   "species": [
+    "Ca+2",
+    "SO4-2"
+   ],
+   "a": [
+    3.546,
+    0.0,
+    0.0,
+    0.00577
+   ]
+  },
+  {
+   "type": "b1",
+   "species": [
+    "Cl-",
+    "Fe+2"
+   ],
+   "a": [
+    1.53225
+   ]
+  },
+  {
+   "type": "b1",
+   "species": [
+    "Cl-",
+    "H+"
+   ],
+   "a": [
+    0.2945,
+    0.0,
+    0.0,
+    0.0001419
+   ]
+  },
+  {
+   "type": "b1",
+   "species": [
+    "Cl-",
+    "K+"
+   ],
+   "a": [
+    0.2168,
+    0.0,
+    -6.895,
+    0.02262,
+    -9.293e-06,
+    -100000.0
+   ]
+  },
+  {
+   "type": "b1",
+   "species": [
+    "Cl-",
+    "Li+"
+   ],
+   "a": [
+    0.3074,
+    0.0,
+    0.0,
+    0.0005366
+   ]
+  },
+  {
+   "type": "b1",
+   "species": [
+    "Cl-",
+    "Mg+2"
+   ],
+   "a": [
+    1.65,
+    0.0,
+    0.0,
+    -0.0109,
+    2.6e-05
+   ]
+  },
+  {
+   "type": "b1",
+   "species": [
+    "Cl-",
+    "MgOH+"
+   ],
+   "a": [
+    1.658
+   ]
+  },
+  {
+   "type": "b1",
+   "species": [
+    "Cl-",
+    "Mn+2"
+   ],
+   "a": [
+    1.55025
+   ]
+  },
+  {
+   "type": "b1",
+   "species": [
+    "Cl-",
+    "Na+"
+   ],
+   "a": [
+    0.2769,
+    13770.0,
+    46.8,
+    -0.069512,
+    2e-05,
+    -748230.0
+   ]
+  },
+  {
+   "type": "b1",
+   "species": [
+    "Cl-",
+    "Sr+2"
+   ],
+   "a": [
+    1.667,
+    0.0,
+    0.0,
+    0.0028425
+   ]
+  },
+  {
+   "type": "b1",
+   "species": [
+    "CO3-2",
+    "K+"
+   ],
+   "a": [
+    1.43,
+    0.0,
+    0.0,
+    0.002051
+   ]
+  },
+  {
+   "type": "b1",
+   "species": [
+    "CO3-2",
+    "Na+"
+   ],
+   "a": [
+    1.389,
+    0.0,
+    0.0,
+    0.00205
+   ]
+  },
+  {
+   "type": "b1",
+   "species": [
+    "Fe+2",
+    "HSO4-"
+   ],
+   "a": [
+    3.48
+   ]
+  },
+  {
+   "type": "b1",
+   "species": [
+    "Fe+2",
+    "SO4-2"
+   ],
+   "a": [
+    3.063
+   ]
+  },
+  {
+   "type": "b1",
+   "species": [
+    "H+",
+    "HSO4-"
+   ],
+   "a": [
+    0.5556
+   ]
+  },
+  {
+   "type": "b1",
+   "species": [
+    "HCO3-",
+    "K+"
+   ],
+   "a": [
+    0.25,
+    0.0,
+    0.0,
+    0.001104
+   ]
+  },
+  {
+   "type": "b1",
+   "species": [
+    "HCO3-",
+    "Mg+2"
+   ],
+   "a": [
+    0.6072
+   ]
+  },
+  {
+   "type": "b1",
+   "species": [
+    "HCO3-",
+    "Na+"
+   ],
+   "a": [
+    0.0
+   ]
+  },
+  {
+   "type": "b1",
+   "species": [
+    "HSO4-",
+    "K+"
+   ],
+   "a": [
+    0.1735
+   ]
+  },
+  {
+   "type": "b1",
+   "species": [
+    "HSO4-",
+    "Mg+2"
+   ],
+   "a": [
+    1.729
+   ]
+  },
+  {
+   "type": "b1",
+   "species": [
+    "HSO4-",
+    "Na+"
+   ],
+   "a": [
+    0.398
+   ]
+  },
+  {
+   "type": "b1",
+   "species": [
+    "K+",
+    "OH-"
+   ],
+   "a": [
+    0.32
+   ]
+  },
+  {
+   "type": "b1",
+   "species": [
+    "K+",
+    "SO4-2"
+   ],
+   "a": [
+    0.756,
+    -15140.0,
+    -80.3,
+    0.1091
+   ]
+  },
+  {
+   "type": "b1",
+   "species": [
+    "Li+",
+    "OH-"
+   ],
+   "a": [
+    0.14
+   ]
+  },
+  {
+   "type": "b1",
+   "species": [
+    "Li+",
+    "SO4-2"
+   ],
+   "a": [
+    1.2705,
+    0.0,
+    0.0,
+    0.00141
+   ]
+  },
+  {
+   "type": "b1",
+   "species": [
+    "Mg+2",
+    "SO4-2"
+   ],
+   "a": [
+    3.367,
+    -5780.0,
+    0.0,
+    -0.148,
+    0.0001576
+   ]
+  },
+  {
+   "type": "b1",
+   "species": [
+    "Mn+2",
+    "SO4-2"
+   ],
+   "a": [
+    2.9511
+   ]
+  },
+  {
+   "type": "b1",
+   "species": [
+    "Na+",
+    "OH-"
+   ],
+   "a": [
+    0.253,
+    0.0,
+    0.0,
+    0.000134
+   ]
+  },
+  {
+   "type": "b1",
+   "species": [
+    "Na+",
+    "SO4-2"
+   ],
+   "a": [
+    0.956,
+    2663.0,
+    0.0,
+    0.01158,
+    0.0,
+    -319400.0
+   ]
+  },
+  {
+   "type": "b1",
+   "species": [
+    "SO4-2",
+    "Sr+2"
+   ],
+   "a": [
+    3.1973,
+    0.0,
+    0.0,
+    0.027
+   ]
+  },
+  {
+   "type": "b2",
+   "species": [
+    "Ca+2",
+    "Cl-"
+   ],
+   "a": [
+    -1.13,
+    0.0,
+    0.0,
+    -0.0476
+   ]
+  },
+  {
+   "type": "b2",
+   "species": [
+    "Ca+2",
+    "OH-"
+   ],
+   "a": [
+    -5.72
+   ]
+  },
+  {
+   "type": "b2",
+   "species": [
+    "Ca+2",
+    "SO4-2"
+   ],
+   "a": [
+    -59.3,
+    0.0,
+    0.0,
+    -0.443,
+    -3.96e-06
+   ]
+  },
+  {
+   "type": "b2",
+   "species": [
+    "Fe+2",
+    "SO4-2"
+   ],
+   "a": [
+    -42.0
+   ]
+  },
+  {
+   "type": "b2",
+   "species": [
+    "HCO3-",
+    "Na+"
+   ],
+   "a": [
+    8.22,
+    0.0,
+    0.0,
+    -0.049
+   ]
+  },
+  {
+   "type": "b2",
+   "species": [
+    "Mg+2",
+    "SO4-2"
+   ],
+   "a": [
+    -32.45,
+    0.0,
+    -3236.0,
+    21.812,
+    -0.018859
+   ]
+  },
+  {
+   "type": "b2",
+   "species": [
+    "Mn+2",
+    "SO4-2"
+   ],
+   "a": [
+    -40.0
+   ]
+  },
+  {
+   "type": "b2",
+   "species": [
+    "SO4-2",
+    "Sr+2"
+   ],
+   "a": [
+    -54.24,
+    0.0,
+    0.0,
+    -0.42
+   ]
+  },
+  {
+   "type": "c0",
+   "species": [
+    "B(OH)4-",
+    "Na+"
+   ],
+   "a": [
+    0.0114
+   ]
+  },
+  {
+   "type": "c0",
+   "species": [
+    "Ba+2",
+    "Br-"
+   ],
+   "a": [
+    -0.0159576
+   ]
+  },
+  {
+   "type": "c0",
+   "species": [
+    "Ba+2",
+    "Cl-"
+   ],
+   "a": [
+    -0.143,
+    -114.5
+   ]
+  },
+  {
+   "type": "c0",
+   "species": [
+    "Br-",
+    "Ca+2"
+   ],
+   "a": [
+    -0.00257
+   ]
+  },
+  {
+   "type": "c0",
+   "species": [
+    "Br-",
+    "H+"
+   ],
+   "a": [
+    0.00827,
+    0.0,
+    0.0,
+    -5.685e-05
+   ]
+  },
+  {
+   "type": "c0",
+   "species": [
+    "Br-",
+    "K+"
+   ],
+   "a": [
+    -0.0018,
+    0.0,
+    0.0,
+    -7.004e-05
+   ]
+  },
+  {
+   "type": "c0",
+   "species": [
+    "Br-",
+    "Li+"
+   ],
+   "a": [
+    0.0053,
+    0.0,
+    0.0,
+    -2.813e-05
+   ]
+  },
+  {
+   "type": "c0",
+   "species": [
+    "Br-",
+    "Mg+2"
+   ],
+   "a": [
+    0.00312
+   ]
+  },
+  {
+   "type": "c0",
+   "species": [
+    "Br-",
+    "Na+"
+   ],
+   "a": [
+    0.00116,
+    0.0,
+    0.0,
+    -9.3e-05
+   ]
+  },
+  {
+   "type": "c0",
+   "species": [
+    "Br-",
+    "Sr+2"
+   ],
+   "a": [
+    0.00122506
+   ]
+  },
+  {
+   "type": "c0",
+   "species": [
+    "Ca+2",
+    "Cl-"
+   ],
+   "a": [
+    0.00014,
+    -57.0,
+    -0.098,
+    -0.000783,
+    7.18e-07
+   ]
+  },
+  {
+   "type": "c0",
+   "species": [
+    "Ca+2",
+    "SO4-2"
+   ],
+   "a": [
+    0.114
+   ]
+  },
+  {
+   "type": "c0",
+   "species": [
+    "Cl-",
+    "Fe+2"
+   ],
+   "a": [
+    -0.00860725
+   ]
+  },
+  {
+   "type": "c0",
+   "species": [
+    "Cl-",
+    "H+"
+   ],
+   "a": [
+    0.0008,
+    0.0,
+    0.0,
+    6.213e-05
+   ]
+  },
+  {
+   "type": "c0",
+   "species": [
+    "Cl-",
+    "K+"
+   ],
+   "a": [
+    -0.000788,
+    91.27,
+    0.58643,
+    -0.001298,
+    4.9567e-07
+   ]
+  },
+  {
+   "type": "c0",
+   "species": [
+    "Cl-",
+    "Li+"
+   ],
+   "a": [
+    0.00359,
+    0.0,
+    0.0,
+    -4.52e-05
+   ]
+  },
+  {
+   "type": "c0",
+   "species": [
+    "Cl-",
+    "Mg+2"
+   ],
+   "a": [
+    0.00651,
+    0.0,
+    0.0,
+    -0.00025,
+    2.418e-07
+   ]
+  },
+  {
+   "type": "c0",
+   "species": [
+    "Cl-",
+    "Mn+2"
+   ],
+   "a": [
+    -0.0204972
+   ]
+  },
+  {
+   "type": "c0",
+   "species": [
+    "Cl-",
+    "Na+"
+   ],
+   "a": [
+    0.00148,
+    -120.5,
+    -0.2081,
+    0.0,
+    1.166e-07,
+    11121.0
+   ]
+  },
+  {
+   "type": "c0",
+   "species": [
+    "Cl-",
+    "Sr+2"
+   ],
+   "a": [
+    -0.0013
+   ]
+  },
+  {
+   "type": "c0",
+   "species": [
+    "CO3-2",
+    "K+"
+   ],
+   "a": [
+    -0.0015
+   ]
+  },
+  {
+   "type": "c0",
+   "species": [
+    "CO3-2",
+    "Na+"
+   ],
+   "a": [
+    0.0044
+   ]
+  },
+  {
+   "type": "c0",
+   "species": [
+    "Fe+2",
+    "SO4-2"
+   ],
+   "a": [
+    0.0209
+   ]
+  },
+  {
+   "type": "c0",
+   "species": [
+    "H+",
+    "SO4-2"
+   ],
+   "a": [
+    0.0438
+   ]
+  },
+  {
+   "type": "c0",
+   "species": [
+    "HCO3-",
+    "K+"
+   ],
+   "a": [
+    -0.008
+   ]
+  },
+  {
+   "type": "c0",
+   "species": [
+    "K+",
+    "OH-"
+   ],
+   "a": [
+    0.0041
+   ]
+  },
+  {
+   "type": "c0",
+   "species": [
+    "K+",
+    "SO4-2"
+   ],
+   "a": [
+    0.00818,
+    -625.0,
+    -3.3,
+    0.00406
+   ]
+  },
+  {
+   "type": "c0",
+   "species": [
+    "Li+",
+    "SO4-2"
+   ],
+   "a": [
+    -0.00399338,
+    0.0,
+    0.0,
+    -0.000233345
+   ]
+  },
+  {
+   "type": "c0",
+   "species": [
+    "Mg+2",
+    "SO4-2"
+   ],
+   "a": [
+    0.02875,
+    0.0,
+    -2.084,
+    0.011428,
+    -8.228e-06
+   ]
+  },
+  {
+   "type": "c0",
+   "species": [
+    "Mn+2",
+    "SO4-2"
+   ],
+   "a": [
+    0.01636
+   ]
+  },
+  {
+   "type": "c0",
+   "species": [
+    "Na+",
+    "OH-"
+   ],
+   "a": [
+    0.0044,
+    0.0,
+    0.0,
+    -0.0001894
+   ]
+  },
+  {
+   "type": "c0",
+   "species": [
+    "Na+",
+    "SO4-2"
+   ],
+   "a": [
+    0.003418,
+    -384.0,
+    0.0,
+    -0.0008451,
+    0.0,
+    51770.0
+   ]
+  },
+  {
+   "type": "theta",
+   "species": [
+    "B(OH)4-",
+    "Cl-"
+   ],
+   "a": [
+    -0.065
+   ]
+  },
+  {
+   "type": "theta",
+   "species": [
+    "B(OH)4-",
+    "SO4-2"
+   ],
+   "a": [
+    -0.012
+   ]
+  },
+  {
+   "type": "theta",
+   "species": [
+    "B3O3(OH)4-",
+    "Cl-"
+   ],
+   "a": [
+    0.12
+   ]
+  },
+  {
+   "type": "theta",
+   "species": [
+    "B3O3(OH)4-",
+    "HCO3-"
+   ],
+   "a": [
+    -0.1
+   ]
+  },
+  {
+   "type": "theta",
+   "species": [
+    "B3O3(OH)4-",
+    "SO4-2"
+   ],
+   "a": [
+    0.1
+   ]
+  },
+  {
+   "type": "theta",
+   "species": [
+    "B4O5(OH)4-2",
+    "Cl-"
+   ],
+   "a": [
+    0.074
+   ]
+  },
+  {
+   "type": "theta",
+   "species": [
+    "B4O5(OH)4-2",
+    "HCO3-"
+   ],
+   "a": [
+    -0.087
+   ]
+  },
+  {
+   "type": "theta",
+   "species": [
+    "B4O5(OH)4-2",
+    "SO4-2"
+   ],
+   "a": [
+    0.12
+   ]
+  },
+  {
+   "type": "theta",
+   "species": [
+    "Ba+2",
+    "Na+"
+   ],
+   "a": [
+    0.07
+   ]
+  },
+  {
+   "type": "theta",
+   "species": [
+    "Br-",
+    "OH-"
+   ],
+   "a": [
+    -0.065
+   ]
+  },
+  {
+   "type": "theta",
+   "species": [
+    "Ca+2",
+    "H+"
+   ],
+   "a": [
+    0.092
+   ]
+  },
+  {
+   "type": "theta",
+   "species": [
+    "Ca+2",
+    "K+"
+   ],
+   "a": [
+    -0.00535,
+    0.0,
+    0.0,
+    0.000308
+   ]
+  },
+  {
+   "type": "theta",
+   "species": [
+    "Ca+2",
+    "Mg+2"
+   ],
+   "a": [
+    0.007
+   ]
+  },
+  {
+   "type": "theta",
+   "species": [
+    "Ca+2",
+    "Na+"
+   ],
+   "a": [
+    0.0922,
+    0.0,
+    0.0,
+    -0.000429,
+    1.21e-06
+   ]
+  },
+  {
+   "type": "theta",
+   "species": [
+    "Cl-",
+    "CO3-2"
+   ],
+   "a": [
+    -0.02
+   ]
+  },
+  {
+   "type": "theta",
+   "species": [
+    "Cl-",
+    "HCO3-"
+   ],
+   "a": [
+    0.03
+   ]
+  },
+  {
+   "type": "theta",
+   "species": [
+    "Cl-",
+    "HSO4-"
+   ],
+   "a": [
+    -0.006
+   ]
+  },
+  {
+   "type": "theta",
+   "species": [
+    "Cl-",
+    "OH-"
+   ],
+   "a": [
+    -0.05
+   ]
+  },
+  {
+   "type": "theta",
+   "species": [
+    "Cl-",
+    "SO4-2"
+   ],
+   "a": [
+    0.03
+   ]
+  },
+  {
+   "type": "theta",
+   "species": [
+    "CO3-2",
+    "OH-"
+   ],
+   "a": [
+    0.1
+   ]
+  },
+  {
+   "type": "theta",
+   "species": [
+    "CO3-2",
+    "SO4-2"
+   ],
+   "a": [
+    0.02
+   ]
+  },
+  {
+   "type": "theta",
+   "species": [
+    "H+",
+    "K+"
+   ],
+   "a": [
+    0.005
+   ]
+  },
+  {
+   "type": "theta",
+   "species": [
+    "H+",
+    "Mg+2"
+   ],
+   "a": [
+    0.1
+   ]
+  },
+  {
+   "type": "theta",
+   "species": [
+    "H+",
+    "Na+"
+   ],
+   "a": [
+    0.036
+   ]
+  },
+  {
+   "type": "theta",
+   "species": [
+    "HCO3-",
+    "CO3-2"
+   ],
+   "a": [
+    -0.04
+   ]
+  },
+  {
+   "type": "theta",
+   "species": [
+    "HCO3-",
+    "SO4-2"
+   ],
+   "a": [
+    0.01
+   ]
+  },
+  {
+   "type": "theta",
+   "species": [
+    "K+",
+    "Na+"
+   ],
+   "a": [
+    -0.012
+   ]
+  },
+  {
+   "type": "theta",
+   "species": [
+    "Mg+2",
+    "Na+"
+   ],
+   "a": [
+    0.07
+   ]
+  },
+  {
+   "type": "theta",
+   "species": [
+    "Na+",
+    "Sr+2"
+   ],
+   "a": [
+    0.051
+   ]
+  },
+  {
+   "type": "theta",
+   "species": [
+    "OH-",
+    "SO4-2"
+   ],
+   "a": [
+    -0.013
+   ]
+  },
+  {
+   "type": "lambda",
+   "species": [
+    "B(OH)3",
+    "Cl-"
+   ],
+   "a": [
+    0.091
+   ]
+  },
+  {
+   "type": "lambda",
+   "species": [
+    "B(OH)3",
+    "K+"
+   ],
+   "a": [
+    -0.14
+   ]
+  },
+  {
+   "type": "lambda",
+   "species": [
+    "B(OH)3",
+    "Na+"
+   ],
+   "a": [
+    -0.097
+   ]
+  },
+  {
+   "type": "lambda",
+   "species": [
+    "B(OH)3",
+    "SO4-2"
+   ],
+   "a": [
+    0.018
+   ]
+  },
+  {
+   "type": "lambda",
+   "species": [
+    "B3O3(OH)4-",
+    "B(OH)3"
+   ],
+   "a": [
+    -0.2
+   ]
+  },
+  {
+   "type": "lambda",
+   "species": [
+    "Ca+2",
+    "CO2"
+   ],
+   "a": [
+    0.183
+   ]
+  },
+  {
+   "type": "lambda",
+   "species": [
+    "Ca+2",
+    "H4SiO4"
+   ],
+   "a": [
+    0.238
+   ]
+  },
+  {
+   "type": "lambda",
+   "species": [
+    "Cl-",
+    "CO2"
+   ],
+   "a": [
+    -0.005
+   ]
+  },
+  {
+   "type": "lambda",
+   "species": [
+    "Cl-",
+    "H2Sg"
+   ],
+   "a": [
+    -0.005
+   ]
+  },
+  {
+   "type": "lambda",
+   "species": [
+    "Cl-",
+    "(H2Sg)2"
+   ],
+   "a": [
+    -0.005
+   ]
+  },
+  {
+   "type": "lambda",
+   "species": [
+    "CO2",
+    "CO2"
+   ],
+   "a": [
+    -0.0134,
+    348.0,
+    0.803
+   ]
+  },
+  {
+   "type": "lambda",
+   "species": [
+    "CO2",
+    "HSO4-"
+   ],
+   "a": [
+    -0.003
+   ]
+  },
+  {
+   "type": "lambda",
+   "species": [
+    "CO2",
+    "K+"
+   ],
+   "a": [
+    0.051
+   ]
+  },
+  {
+   "type": "lambda",
+   "species": [
+    "CO2",
+    "Mg+2"
+   ],
+   "a": [
+    0.183
+   ]
+  },
+  {
+   "type": "lambda",
+   "species": [
+    "CO2",
+    "Na+"
+   ],
+   "a": [
+    0.085
+   ]
+  },
+  {
+   "type": "lambda",
+   "species": [
+    "CO2",
+    "SO4-2"
+   ],
+   "a": [
+    0.075
+   ]
+  },
+  {
+   "type": "lambda",
+   "species": [
+    "H2Sg",
+    "Na+"
+   ],
+   "a": [
+    0.1047,
+    0.0,
+    -0.0413
+   ]
+  },
+  {
+   "type": "lambda",
+   "species": [
+    "H2Sg",
+    "SO4-2"
+   ],
+   "a": [
+    0.0,
+    0.0,
+    0.679
+   ]
+  },
+  {
+   "type": "lambda",
+   "species": [
+    "(H2Sg)2",
+    "Na+"
+   ],
+   "a": [
+    0.0123,
+    0.0,
+    0.256
+   ]
+  },
+  {
+   "type": "lambda",
+   "species": [
+    "H4SiO4",
+    "K+"
+   ],
+   "a": [
+    0.0298
+   ]
+  },
+  {
+   "type": "lambda",
+   "species": [
+    "H4SiO4",
+    "Li+"
+   ],
+   "a": [
+    0.143
+   ]
+  },
+  {
+   "type": "lambda",
+   "species": [
+    "H4SiO4",
+    "Mg+2"
+   ],
+   "a": [
+    0.238,
+    -1788.0,
+    -9.023,
+    0.0103
+   ]
+  },
+  {
+   "type": "lambda",
+   "species": [
+    "H4SiO4",
+    "Na+"
+   ],
+   "a": [
+    0.0566,
+    75.3,
+    0.115
+   ]
+  },
+  {
+   "type": "lambda",
+   "species": [
+    "H4SiO4",
+    "SO4-2"
+   ],
+   "a": [
+    -0.085,
+    0.0,
+    0.28,
+    -0.000825
+   ]
+  },
+  {
+   "type": "zeta",
+   "species": [
+    "B(OH)3",
+    "Cl-",
+    "H+"
+   ],
+   "a": [
+    -0.0102
+   ]
+  },
+  {
+   "type": "zeta",
+   "species": [
+    "B(OH)3",
+    "Na+",
+    "SO4-2"
+   ],
+   "a": [
+    0.046
+   ]
+  },
+  {
+   "type": "zeta",
+   "species": [
+    "Cl-",
+    "H4SiO4",
+    "K+"
+   ],
+   "a": [
+    -0.0153
+   ]
+  },
+  {
+   "type": "zeta",
+   "species": [
+    "Cl-",
+    "H4SiO4",
+    "Li+"
+   ],
+   "a": [
+    -0.0196
+   ]
+  },
+  {
+   "type": "zeta",
+   "species": [
+    "CO2",
+    "Na+",
+    "SO4-2"
+   ],
+   "a": [
+    -0.015
+   ]
+  },
+  {
+   "type": "zeta",
+   "species": [
+    "H2Sg",
+    "Cl-",
+    "Na+"
+   ],
+   "a": [
+    -0.0123
+   ]
+  },
+  {
+   "type": "zeta",
+   "species": [
+    "H2Sg",
+    "Na+",
+    "SO4-2"
+   ],
+   "a": [
+    0.157
+   ]
+  },
+  {
+   "type": "zeta",
+   "species": [
+    "(H2Sg)2",
+    "Cl-",
+    "Na+"
+   ],
+   "a": [
+    0.0119
+   ]
+  },
+  {
+   "type": "zeta",
+   "species": [
+    "(H2Sg)2",
+    "Na+",
+    "SO4-2"
+   ],
+   "a": [
+    -0.167
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "B(OH)4-",
+    "Cl-",
+    "Na+"
+   ],
+   "a": [
+    -0.0073
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "B3O3(OH)4-",
+    "Cl-",
+    "Na+"
+   ],
+   "a": [
+    -0.024
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "B4O5(OH)4-2",
+    "Cl-",
+    "Na+"
+   ],
+   "a": [
+    0.026
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "Br-",
+    "K+",
+    "Na+"
+   ],
+   "a": [
+    -0.0022
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "Br-",
+    "K+",
+    "OH-"
+   ],
+   "a": [
+    -0.014
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "Br-",
+    "Na+",
+    "H+"
+   ],
+   "a": [
+    -0.012
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "Br-",
+    "Na+",
+    "OH-"
+   ],
+   "a": [
+    -0.018
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "Ca+2",
+    "Cl-",
+    "H+"
+   ],
+   "a": [
+    -0.015
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "Ca+2",
+    "Cl-",
+    "K+"
+   ],
+   "a": [
+    -0.025
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "Ca+2",
+    "Cl-",
+    "Mg+2"
+   ],
+   "a": [
+    -0.012
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "Ca+2",
+    "Cl-",
+    "Na+"
+   ],
+   "a": [
+    -0.0148,
+    0.0,
+    0.0,
+    -5.2e-06
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "Ca+2",
+    "Cl-",
+    "OH-"
+   ],
+   "a": [
+    -0.025
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "Ca+2",
+    "Cl-",
+    "SO4-2"
+   ],
+   "a": [
+    -0.122,
+    0.0,
+    0.0,
+    -0.00121
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "Ca+2",
+    "K+",
+    "SO4-2"
+   ],
+   "a": [
+    -0.0365
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "Ca+2",
+    "Mg+2",
+    "SO4-2"
+   ],
+   "a": [
+    0.024
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "Ca+2",
+    "Na+",
+    "SO4-2"
+   ],
+   "a": [
+    -0.055,
+    17.2
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "Cl-",
+    "Br-",
+    "K+"
+   ],
+   "a": [
+    0.0
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "Cl-",
+    "CO3-2",
+    "K+"
+   ],
+   "a": [
+    0.004
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "Cl-",
+    "CO3-2",
+    "Na+"
+   ],
+   "a": [
+    0.0085
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "Cl-",
+    "H+",
+    "K+"
+   ],
+   "a": [
+    -0.011
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "Cl-",
+    "H+",
+    "Mg+2"
+   ],
+   "a": [
+    -0.011
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "Cl-",
+    "H+",
+    "Na+"
+   ],
+   "a": [
+    -0.004
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "Cl-",
+    "HCO3-",
+    "Mg+2"
+   ],
+   "a": [
+    -0.096
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "Cl-",
+    "HCO3-",
+    "Na+"
+   ],
+   "a": [
+    0.0
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "Cl-",
+    "HSO4-",
+    "H+"
+   ],
+   "a": [
+    0.013
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "Cl-",
+    "HSO4-",
+    "Na+"
+   ],
+   "a": [
+    -0.006
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "Cl-",
+    "K+",
+    "Mg+2"
+   ],
+   "a": [
+    -0.022,
+    -14.27
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "Cl-",
+    "K+",
+    "Na+"
+   ],
+   "a": [
+    -0.0015,
+    0.0,
+    0.0,
+    1.8e-05
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "Cl-",
+    "K+",
+    "OH-"
+   ],
+   "a": [
+    -0.006
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "Cl-",
+    "K+",
+    "SO4-2"
+   ],
+   "a": [
+    -0.001
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "Cl-",
+    "Mg+2",
+    "MgOH+"
+   ],
+   "a": [
+    0.028
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "Cl-",
+    "Mg+2",
+    "Na+"
+   ],
+   "a": [
+    -0.012,
+    -9.51
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "Cl-",
+    "Mg+2",
+    "SO4-2"
+   ],
+   "a": [
+    -0.008,
+    32.63
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "Cl-",
+    "Na+",
+    "OH-"
+   ],
+   "a": [
+    -0.006
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "Cl-",
+    "Na+",
+    "SO4-2"
+   ],
+   "a": [
+    0.0
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "Cl-",
+    "Na+",
+    "Sr+2"
+   ],
+   "a": [
+    -0.0021
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "CO3-2",
+    "HCO3-",
+    "K+"
+   ],
+   "a": [
+    0.012
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "CO3-2",
+    "HCO3-",
+    "Na+"
+   ],
+   "a": [
+    0.002
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "CO3-2",
+    "K+",
+    "Na+"
+   ],
+   "a": [
+    0.003
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "CO3-2",
+    "K+",
+    "OH-"
+   ],
+   "a": [
+    -0.01
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "CO3-2",
+    "K+",
+    "SO4-2"
+   ],
+   "a": [
+    -0.009
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "CO3-2",
+    "Na+",
+    "OH-"
+   ],
+   "a": [
+    -0.017
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "CO3-2",
+    "Na+",
+    "SO4-2"
+   ],
+   "a": [
+    -0.005
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "H+",
+    "HSO4-",
+    "K+"
+   ],
+   "a": [
+    -0.0265
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "H+",
+    "HSO4-",
+    "Mg+2"
+   ],
+   "a": [
+    -0.0178
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "H+",
+    "HSO4-",
+    "Na+"
+   ],
+   "a": [
+    -0.0129
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "H+",
+    "K+",
+    "Br-"
+   ],
+   "a": [
+    -0.021
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "H+",
+    "K+",
+    "SO4-2"
+   ],
+   "a": [
+    0.197
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "HCO3-",
+    "K+",
+    "Na+"
+   ],
+   "a": [
+    -0.003
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "HCO3-",
+    "Mg+2",
+    "SO4-2"
+   ],
+   "a": [
+    -0.161
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "HCO3-",
+    "Na+",
+    "SO4-2"
+   ],
+   "a": [
+    -0.005
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "HSO4-",
+    "K+",
+    "SO4-2"
+   ],
+   "a": [
+    -0.0677
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "HSO4-",
+    "Mg+2",
+    "SO4-2"
+   ],
+   "a": [
+    -0.0425
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "HSO4-",
+    "Na+",
+    "SO4-2"
+   ],
+   "a": [
+    -0.0094
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "K+",
+    "Mg+2",
+    "SO4-2"
+   ],
+   "a": [
+    -0.048
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "K+",
+    "Na+",
+    "SO4-2"
+   ],
+   "a": [
+    -0.01
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "K+",
+    "OH-",
+    "SO4-2"
+   ],
+   "a": [
+    -0.05
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "Mg+2",
+    "Na+",
+    "SO4-2"
+   ],
+   "a": [
+    -0.015
+   ]
+  },
+  {
+   "type": "psi",
+   "species": [
+    "Na+",
+    "OH-",
+    "SO4-2"
+   ],
+   "a": [
+    -0.009
+   ]
+  }
+ ],
+ "rates": {},
+ "named_expressions": {},
+ "llnl": {},
+ "gas_phase": []
+}

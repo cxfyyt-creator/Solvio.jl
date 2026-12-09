@@ -1,0 +1,25 @@
+using Test
+using JSON3
+
+@testset "GeoChem 模块加载" begin
+    @test_logs min_level=Base.CoreLogging.Warn @eval using GeoChem
+    @test nameof(GeoChem) === :GeoChem
+end
+
+@testset "四套数据库快照" begin
+    database_dir = joinpath(@__DIR__, "..", "database")
+    expected_counts = (
+        ("phreeqc", (50, 291, 77)),
+        ("pitzer", (28, 75, 72)),
+        ("wateq4f", (66, 432, 319)),
+        ("llnl", (225, 1378, 1215)),
+    )
+    for (name, counts) in expected_counts
+        @testset "$name" begin
+            database = JSON3.read(read(joinpath(database_dir, name * ".json"), String))
+            @test database.schema_version == "0.2"
+            @test (length(database.master_species), length(database.species),
+                   length(database.phases)) == counts
+        end
+    end
+end

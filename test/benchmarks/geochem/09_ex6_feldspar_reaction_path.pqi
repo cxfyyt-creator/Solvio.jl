@@ -1,0 +1,17 @@
+# USGS PHREEQC example 6B, table 21: one point on the K-feldspar reaction path.
+# Source: https://water.usgs.gov/water-resources/software/PHREEQC/documentation/phreeqc3-html/phreeqc3-68.htm
+# Selects the official 100 umol addition step. KAlSi3O8 is the stoichiometric
+# formula of the official K-feldspar reactant. Mineral data come from phreeqc.dat;
+# the official example's local PHASES overrides are not reproduced here.
+SOLUTION 1
+    pH 7.0 charge
+    temp 25.0
+EQUILIBRIUM_PHASES 1
+    Gibbsite 0.0 0.0
+    Kaolinite 0.0 0.0
+    K-mica 0.0 0.0
+    K-feldspar 0.0 0.0
+REACTION 1
+    KAlSi3O8 1.0
+    0.0001
+END

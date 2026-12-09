@@ -1,0 +1,18 @@
+# USGS PHREEQC example 3B, table 15: seawater initial solution.
+# Source: https://water.usgs.gov/water-resources/software/PHREEQC/documentation/phreeqc3-html/phreeqc3-65.htm
+# Concentrations are converted from the official ex3.out to mol/kgw.
+# C is the official calculated total carbon in place of Alkalinity.
+SOLUTION 2
+    units mol/kgw
+    pH 8.22
+    pe 8.451
+    temp 25.0
+    Ca 1.066e-2
+    Mg 5.507e-2
+    Na 4.854e-1
+    K 1.058e-2
+    Si 7.382e-5
+    Cl 5.657e-1
+    C 2.257e-3
+    S(6) 2.926e-2
+END
