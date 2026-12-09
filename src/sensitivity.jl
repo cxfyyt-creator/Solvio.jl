@@ -263,7 +263,8 @@ function implicit_sensitivity(sys::CompiledSystem, res::EquilibriumResult;
             (!iszero(map.Q_target)) == include_Q_target && map.include_si_targets == include_si_targets ||
             throw(ArgumentError("灵敏度工作区的拓扑或参数选项不匹配"))
     end
-    if !res.converged || res.infeasible
+    if !res.converged || res.infeasible || !_water_activity_feasible(res.water_activity) ||
+       !_water_activity_feasible(_positive_power10(res.x[res.layout.ah2o]))
         cert = _certificate(res,:not_converged,Inf,fill(:unclassified,nphases(sys)),
                             fill((NaN,NaN),nphases(sys)))
         return _unavailable_sensitivity(sys,res,map,cert)

@@ -89,8 +89,12 @@ struct PitzerScratch{T<:Real}
     ln_gamma::Vector{T}
 end
 
+@inline _pitzer_parameter_count(sys) = length(sys.pitzer_params) + length(sys.macinnes_virtual_params)
+@inline _pitzer_reference_chloride(sys) =
+    sys.macinnes !== nothing && iszero(sys.chloride_index) ? nspecies(sys) + 1 : sys.chloride_index
+
 PitzerScratch{T}(sys::CompiledSystem) where {T<:Real} =
-    PitzerScratch(zeros(T, length(sys.pitzer_params)), zeros(T, nspecies(sys)))
+    PitzerScratch(zeros(T, _pitzer_parameter_count(sys)), zeros(T, max(nspecies(sys), _pitzer_reference_chloride(sys))))
 PitzerScratch(sys::CompiledSystem, ::Type{T}=Float64) where {T<:Real} = PitzerScratch{T}(sys)
 
 @inline function _pitzer_temperature(coeffs, tk)
@@ -199,14 +203,20 @@ end
            1.5 * strength^2 * _pitzer_temperature(c0, tk)
 end
 
+# A Pitzer index past the aqueous array is the zero-molality Cl⁻ reference.
+@inline _pitzer_molality(m, i) = i <= length(m) ? @inbounds(m[i]) : zero(eltype(m))
+@inline _pitzer_charge(z, i) = i <= length(z) ? @inbounds(z[i]) : -1.0
+
 function _pitzer_parameter_sums!(gamma, vals, sys, m, tk, strength, root, big_z)
     f = csum = osmotic = zero(tk + big_z)
     charges = sys.species_charge
     positive_strength = _primal_value(strength) > 0
-    @inbounds for (k, parameter) in enumerate(sys.pitzer_params)
+    k = 0
+    @inbounds for params in (sys.pitzer_params, sys.macinnes_virtual_params), parameter in params
+        k += 1
         vals[k] = p = _pitzer_temperature(parameter.coeffs, tk)
         i, j = parameter.species[1], parameter.species[2]
-        mi, mj = m[i], m[j]
+        mi, mj = _pitzer_molality(m, i), _pitzer_molality(m, j)
         product = mi * mj
         kind = parameter.kind
         if kind === :b0 || kind === :theta
@@ -221,7 +231,7 @@ function _pitzer_parameter_sums!(gamma, vals, sys, m, tk, strength, root, big_z)
             osmotic += p * product * exp(-y)
             positive_strength && (f += (mi / strength) * mj * p * gp)
         elseif kind === :c0
-            c = p / (2sqrt(abs(charges[i] * charges[j])))
+            c = p / (2sqrt(abs(_pitzer_charge(charges, i) * _pitzer_charge(charges, j))))
             gamma[i] += big_z * c * mj
             gamma[j] += big_z * c * mi
             csum += product * c
@@ -234,7 +244,7 @@ function _pitzer_parameter_sums!(gamma, vals, sys, m, tk, strength, root, big_z)
             osmotic += (multiplicity / 2) * p * product
         else # ψ or ζ
             l = parameter.species[3]
-            ml = m[l]
+            ml = _pitzer_molality(m, l)
             gamma[i] += p * mj * ml
             gamma[j] += p * mi * ml
             gamma[l] += p * product
@@ -249,15 +259,15 @@ function _pitzer_etheta_sums!(gamma, sys, m, aphi, strength, root)
     _primal_value(strength) > 0 || return f, osmotic
     scale = 6aphi * root
     charges = sys.species_charge
-    @inbounds for (i, j) in sys.etheta_pairs
-        zi, zj = charges[i], charges[j]
+    @inbounds for pairs in (sys.etheta_pairs, sys.macinnes_virtual_etheta), (i, j) in pairs
+        zi, zj = _pitzer_charge(charges, i), _pitzer_charge(charges, j)
         zz = zi * zj
         ji, qi = _pitzer_j(scale * zi^2)
         jj, qj = _pitzer_j(scale * zj^2)
         jij, qij = _pitzer_j(scale * zz)
         jdiff = zz * (jij - (ji + jj) / 2)
         qdiff = zz * (qij - (qi + qj) / 2)
-        mi, mj = m[i], m[j]
+        mi, mj = _pitzer_molality(m, i), _pitzer_molality(m, j)
         ri, rj = mi / strength, mj / strength
         gamma[i] += rj * jdiff / 2
         gamma[j] += ri * jdiff / 2
@@ -279,9 +289,12 @@ function calc_pitzer_activity!(out::AbstractVector{T}, sys::CompiledSystem,
                                scratch::PitzerScratch{T}) where {T<:Real}
     validate_tp(tc, patm)
     Base.require_one_based_indexing(out, molality)
-    length(out) == length(molality) == length(scratch.ln_gamma) == nspecies(sys) ||
+    length(out) == length(molality) == nspecies(sys) ||
         throw(DimensionMismatch("Pitzer 物种数组长度不匹配"))
-    length(scratch.param_vals) == length(sys.pitzer_params) ||
+    cl = _pitzer_reference_chloride(sys)
+    length(scratch.ln_gamma) == max(nspecies(sys), cl) ||
+        throw(DimensionMismatch("Pitzer 活度暂存长度不匹配"))
+    length(scratch.param_vals) == _pitzer_parameter_count(sys) ||
         throw(DimensionMismatch("Pitzer 参数暂存长度不匹配"))
     gamma = scratch.ln_gamma
     fill!(gamma, zero(T))
@@ -309,10 +322,12 @@ function calc_pitzer_activity!(out::AbstractVector{T}, sys::CompiledSystem,
     end
     reference = sys.macinnes
     if reference !== nothing
-        shift = @inbounds gamma[sys.chloride_index] -
-                _pitzer_macinnes_reference(reference, d1, root, strength, water.tk)
-        @inbounds for i in sys.solutes
-            gamma[i] += charges[i] * shift
+        @inbounds begin
+            cl > nspecies(sys) && (gamma[cl] += d1 + f + csum)
+            shift = gamma[cl] - _pitzer_macinnes_reference(reference, d1, root, strength, water.tk)
+            for i in sys.solutes
+                gamma[i] += charges[i] * shift
+            end
         end
     end
     @inbounds for i in 1:nspecies(sys)

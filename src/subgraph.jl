@@ -174,7 +174,9 @@ struct CompiledSystem
     llnl_gflags::Vector{UInt8}
     etheta_pairs::Vector{NTuple{2,Int}}
     chloride_index::Int
-    macinnes::Union{Nothing,NTuple{3,Vector{Float64}}}
+    macinnes_virtual_params::Vector{CompiledPitzerParam}
+    macinnes_virtual_etheta::Vector{NTuple{2,Int}}
+    macinnes::Union{Nothing,NTuple{3,NTuple{6,Float64}}}
     phase_pr::Vector{NTuple{3,Float64}}
     gas_phases::Vector{Bool}
     database::Database
@@ -506,7 +508,9 @@ end
 function _compile_pitzer(db, indices, charges, solutes)
     params = CompiledPitzerParam[]
     etheta = NTuple{2,Int}[]
-    db.pitzer_mode || return params, etheta, 0, nothing
+    virtual_params = CompiledPitzerParam[]
+    virtual_etheta = NTuple{2,Int}[]
+    db.pitzer_mode || return params, etheta, 0, virtual_params, virtual_etheta, nothing
     alphas = Dict{NTuple{2,String},Vector{Float64}}()
     reference = Dict{Symbol,Vector{Float64}}()
     for parameter in db.pitzer_params
@@ -519,21 +523,33 @@ function _compile_pitzer(db, indices, charges, solutes)
         if kind === :alphas
             alphas[key] = parameter.coeffs
         elseif key == ("Cl-", "K+") && kind in (:b0, :b1, :c0)
-            reference[kind] = copy(parameter.coeffs)
+            reference[kind] = parameter.coeffs
         end
     end
+    macinnes = isempty(reference) ? nothing : ntuple(3) do i
+        coeffs = get(reference, (:b0, :b1, :c0)[i], ())
+        ntuple(j -> j <= length(coeffs) ? coeffs[j] : 0.0, 6)
+    end
+    cl = get(indices, "Cl-", 0)
+    # The reference chloride participates at zero molality when absent from
+    # the compiled aqueous species. The extra index is only in Pitzer scratch.
+    virtual_cl = iszero(cl) && macinnes !== nothing
+    reference_cl = virtual_cl ? length(charges) + 1 : cl
+    pitzer_index(name) = name == "Cl-" ? reference_cl : get(indices, name, 0)
+    charge(i) = i == reference_cl && virtual_cl ? -1.0 : charges[i]
     for parameter in db.pitzer_params
         kind = Symbol(lowercase(parameter.typ))
         kind === :alphas && continue
-        all(name -> haskey(indices, name), parameter.species) || continue
+        all(name -> !iszero(pitzer_index(name)), parameter.species) || continue
         kind === :lamda && (kind = :lambda)
         binary = kind in (:b0, :b1, :b2, :c0, :theta, :lambda)
         ternary = kind in (:psi, :zeta)
         (binary || ternary) && length(parameter.species) == (binary ? 2 : 3) ||
             throw(ArgumentError("不支持的 Pitzer 参数 $(parameter.typ) 或物种个数"))
-        ids = [indices[name] for name in parameter.species]
-        all(i -> i in solutes, ids) || throw(ArgumentError("Pitzer 参数不能引用溶剂或电子"))
-        z1, z2 = charges[ids[1]], charges[ids[2]]
+        ids = pitzer_index.(parameter.species)
+        all(i -> (virtual_cl && i == reference_cl) || i in solutes, ids) ||
+            throw(ArgumentError("Pitzer 参数不能引用溶剂或电子"))
+        z1, z2 = charge(ids[1]), charge(ids[2])
         kind === :c0 && iszero(z1 * z2) && throw(ArgumentError("Pitzer C0 需要两个带电物种"))
         alpha = _pitzer_alpha(kind, z1, z2)
         if kind in (:b1, :b2)
@@ -545,7 +561,8 @@ function _compile_pitzer(db, indices, charges, solutes)
                 alpha = custom[which]
             end
         end
-        push!(params, CompiledPitzerParam(parameter.typ, ids, copy(parameter.coeffs), kind, alpha))
+        target = virtual_cl && reference_cl in ids ? virtual_params : params
+        push!(target, CompiledPitzerParam(parameter.typ, ids, copy(parameter.coeffs), kind, alpha))
     end
     for i in eachindex(solutes), j in (i+1):length(solutes)
         a, b = solutes[i], solutes[j]
@@ -553,10 +570,12 @@ function _compile_pitzer(db, indices, charges, solutes)
             push!(etheta, (a, b))
         end
     end
-    cl = get(indices, "Cl-", 0)
-    macinnes = iszero(cl) || isempty(reference) ? nothing :
-               (get(reference, :b0, Float64[]), get(reference, :b1, Float64[]), get(reference, :c0, Float64[]))
-    return params, etheta, cl, macinnes
+    if virtual_cl
+        for i in solutes
+            charges[i] < 0 && charges[i] != -1 && push!(virtual_etheta, (i, reference_cl))
+        end
+    end
+    return params, etheta, cl, virtual_params, virtual_etheta, macinnes
 end
 
 function _compile_named_logk(records, definitions)
@@ -615,7 +634,7 @@ function compile_system(db::Database;
     ph, po = _atom_vector(phase_atoms, "H"), _atom_vector(phase_atoms, "O")
     solutes = findall(sp -> sp.kind === :aqueous, records)
     charges = [sp.charge for sp in records]
-    params, etheta, cl, macinnes = _compile_pitzer(db, indices, charges, solutes)
+    params, etheta, cl, virtual_params, virtual_etheta, macinnes = _compile_pitzer(db, indices, charges, solutes)
     phase_logk = [LogKExpression(phase.logk_25C, phase.delta_h, copy(phase.analytic_coeffs))
                   for phase in phase_records]
     return CompiledSystem(
@@ -628,7 +647,8 @@ function compile_system(db::Database;
         [sp.gflag for sp in records], [copy(sp.vm) for sp in records], [sp.vm_units for sp in records],
         [copy(sp.add_logk) for sp in records],
         phase_logk, [phase.vm for phase in phase_records], _compile_named_logk(records, db.named_expressions),
-        solutes, db.pitzer_mode, db.llnl_mode, [sp.llnl_gflag for sp in records], etheta, cl, macinnes,
+        solutes, db.pitzer_mode, db.llnl_mode, [sp.llnl_gflag for sp in records],
+        etheta, cl, virtual_params, virtual_etheta, macinnes,
         [(phase.t_c, phase.p_c, phase.omega) for phase in phase_records],
         [endswith(phase.name, "(g)") for phase in phase_records], db,
     )

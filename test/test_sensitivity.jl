@@ -15,7 +15,9 @@
     @test all(isnan,sen.dx_du) && all(isnan,sen.dmoles_du)
 end
 
-function compare_phase4a_derivatives(label,sys,res; include_Q_target=false, include_si_targets=false)
+function compare_phase4a_derivatives(label,sys,res;
+                                     include_Q_target=false, include_si_targets=false,
+                                     pressure_sensitive=true)
     @test res.converged
     map = SensitivityParamMap(sys;include_Q_target,include_si_targets)
     work = SensitivityWorkspace(sys,res.layout,map)
@@ -28,7 +30,11 @@ function compare_phase4a_derivatives(label,sys,res; include_Q_target=false, incl
     largest = maximum(errors)
     @test all(isfinite,analytic)
     @test largest < 1e-6
-    @test maximum(abs,analytic[:,2]) > 1e-9
+    if pressure_sensitive
+        @test maximum(abs,analytic[:,2]) > 1e-9
+    else
+        @test all(iszero,analytic[:,2]) && all(iszero,reference[:,2])
+    end
     if identified
         @test maximum(abs,sen.dpe_du-reference[5,:]) < 1e-6
     end
@@ -175,7 +181,7 @@ end
                           phases=["Calcite","Dolomite","Coffinite","Uraninite"])
     # Avoid the slope kink at the installed table's 25 °C node.
     sea = speciate(llnl,ocean;tc=75.,patm=50.,pH=8.22,pe=8.451)
-    compare_phase4a_derivatives("LLNL 海水 75 °C",llnl,sea)
+    compare_phase4a_derivatives("LLNL 海水 75 °C",llnl,sea; pressure_sensitive=false)
 
     sys, prob = ext_pyrite_problem(0.05)
     at_one = equilibrate(sys,prob)
@@ -189,4 +195,18 @@ end
     base = speciate(co2,Dict{String,Float64}(); tc=25.,patm=500.)
     high = equilibrate(co2,with_phases(base,co2,Dict("CO2(g)"=>(log10(500.),10.))))
     compare_phase4a_derivatives("CO₂ 500 atm",co2,high)
+end
+@testset "非物理水活度禁止发放可微证书" begin
+    sys=compile_system(load_database(:phreeqc);elements=["Na","Cl"])
+    r=speciate(sys,Dict("Na"=>.01,"Cl"=>.01))
+    coordinates=copy(r.x)
+    coordinates[r.layout.ah2o]=log10(1.05)
+    step=(;x=coordinates,success=true,infeasible=false,iterations=0,norm=0.,reason="")
+    corrupt=GeoChem._make_result(sys,r.problem,r.layout,step,r.pe_status)
+    @test corrupt.converged && corrupt.water_activity ≈ 1.05
+    sen=implicit_sensitivity(sys,corrupt)
+    @test sen.certificate.status === :not_converged && !sen.certificate.smooth
+    @test all(isnan,sen.dx_du) && all(isnan,sen.dmoles_du)
+    ws=EquilibriumWorkspace(sys)
+    @test !GeoChem._physical_check(zeros(length(coordinates)),coordinates,r.problem,r.layout,ws)
 end

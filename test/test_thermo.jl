@@ -134,3 +134,21 @@ end
     @test bytes == (0, 0)
     println("THERMO_ALLOC_BYTES=", bytes)
 end
+@testset "无 Vm 固相与气相压力修正门控" begin
+    for (db,mode,elem,phases,tc,p,depends) in (
+        (:llnl,:nonredox,["Na","Al","Si"],["Kaolinite","Albite"],225.,50.,false),
+        (:phreeqc,:nonredox,["Ca","S(6)"],["Gypsum","Anhydrite"],200.,600.,true),
+        (:phreeqc,:nonredox,["C(4)"],["CO2(g)"],200.,580.,true),
+    )
+        sys=compile_system(load_database(db);redox_mode=mode,elements=elem,phases)
+        function thermal(u)
+            return calc_phase_logk!(zeros(eltype(u),nphases(sys)),sys,u[1],u[2];I=.6)
+        end
+        x=[tc,p]
+        delta=thermal(x)-thermal([tc,1.])
+        jac=ForwardDiff.jacobian(thermal,x)
+        @test (maximum(abs,delta)>1e-6) == depends
+        @test (maximum(abs,jac[:,2])>1e-9) == depends
+        @test maximum(abs,jac-thermo_central_jacobian(thermal,x,[1e-3,1e-2]))<1e-8
+    end
+end

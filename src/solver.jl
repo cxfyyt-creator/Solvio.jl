@@ -352,7 +352,7 @@ function _line_search!(x, r, trial, trial_r, dx, weights, prob, sys, layout, ws,
     step = _step_limit(dx, layout)
     for _ in 1:30
         @. trial = x + step*dx
-        if _valid_coordinates(trial, layout)
+        if _valid_coordinates(trial, layout) && (!sys.pitzer_mode || trial[layout.ah2o] <= log10(1.05))
             residual!(trial_r, trial, prob, sys, layout, ws)
             value = 0.0
             for j in eachindex(r)
@@ -404,7 +404,7 @@ function _reduced_hydrogen_polished(x, prob, sys, open, workspace)
     return abs(defect) <= _inventory_accuracy(prob.B_H2O)
 end
 
-function _newton(sys, prob, layout, initial, solver, workspace=nothing)
+function _newton_attempt(sys, prob, layout, initial, solver, workspace)
     cache = _constant_logk(sys, prob)
     ws = workspace === nothing ? EquilibriumWorkspace(sys; thermo_cache=cache) :
          _with_thermo_cache(workspace, cache)
@@ -445,8 +445,13 @@ function _newton(sys, prob, layout, initial, solver, workspace=nothing)
         rhs = weights .* r
         norm_r = maximum(abs, rhs)
         accepted = _physical_check(r, x, prob, layout, ws) && _inventory_polished(r, prob, layout)
-        if accepted && norm_r <= solver.tol
-            return (; x, success=true, infeasible=false, iterations=iteration, norm=norm_r, reason="")
+        if norm_r <= solver.tol
+            if !_water_activity_feasible(_positive_power10(x[layout.ah2o]))
+                return (; x, success=false, infeasible=false, iterations=iteration, norm=norm_r,
+                         reason="水活度超出热力学可行域")
+            elseif accepted
+                return (; x, success=true, infeasible=false, iterations=iteration, norm=norm_r, reason="")
+            end
         end
         iteration == solver.max_iter && break
         solver.verbose && @info "LMA–NCP" iteration norm_r
@@ -486,6 +491,22 @@ function _newton(sys, prob, layout, initial, solver, workspace=nothing)
     end
     return (; x, success=false, infeasible=false, iterations=solver.max_iter,
             norm=norm_r, reason="超过迭代上限")
+end
+
+function _newton(sys, prob, layout, initial, solver, workspace=nothing; restart_budget=nothing)
+    step = _newton_attempt(sys, prob, layout, initial, solver, workspace)
+    if step.success || step.infeasible || !sys.pitzer_mode || prob.tc <= 0 ||
+       _water_activity_feasible(_positive_power10(step.x[layout.ah2o])) ||
+       (restart_budget !== nothing && !restart_budget[])
+        return step
+    end
+    restart_budget !== nothing && (restart_budget[] = false)
+    # Keep every inventory and boundary condition except temperature.
+    # A cooler liquid equilibrium supplies a physically admissible phase seed.
+    anchor = _rebuild_problem(sys, prob; tc=max(0.0, prob.tc - 50.0))
+    seed = _newton_attempt(sys, anchor, layout, nothing, solver, workspace)
+    seed.success || return step
+    return _newton_attempt(sys, prob, layout, seed.x, solver, workspace)
 end
 
 function _pe_error_bound(sys, prob, layout, x)
@@ -619,12 +640,13 @@ function equilibrate(solver::LMANCPSolver, sys::CompiledSystem, input::Extensive
     tried = Vector{Float64}[]
     reduced = Tuple{Float64,NamedTuple}[]
     best = nothing
+    restart_budget = sys.pitzer_mode ? Ref(true) : nothing
     for allow_short in (true, false)
         ranked, complete = _joint_starting_points(sys, prob, open, x0; allow_short)
         for (_, start) in Iterators.take(ranked, 8)
             start in tried && continue
             push!(tried, start)
-            step = _newton(sys, prob, open, start, solver, ws)
+            step = _newton(sys, prob, open, start, solver, ws; restart_budget)
             if step.success
                 bound = _pe_error_bound(sys, prob, open, step.x)
                 if bound <= solver.pe_error_tol
@@ -642,7 +664,7 @@ function equilibrate(solver::LMANCPSolver, sys::CompiledSystem, input::Extensive
             sort!(reduced; by=entry -> (!entry[2].success, entry[1], entry[2].norm))
             for (bound, step) in reduced
                 frozen_prob = _rebuild_problem(sys, prob; pe_prescribed=-step.x[open.mh])
-                frozen = _newton(sys, frozen_prob, layout, step.x, solver, ws)
+                frozen = _newton(sys, frozen_prob, layout, step.x, solver, ws; restart_budget)
                 if frozen.success && _reduced_hydrogen_polished(frozen.x, frozen_prob, sys, open, ws)
                     return _make_result(sys, frozen_prob, layout, frozen, :unresolved; seed=guess,
                                         bound, input_pe=prob.pe_prescribed, workspace=ws)

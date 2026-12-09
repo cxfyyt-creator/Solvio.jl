@@ -192,3 +192,36 @@ end
                 (gammas,standard,salted,thermo...,resid))
     end
 end
+function freeze_high_pitzer_case()
+    db=load_database(:pitzer)
+    names=["Gypsum","Anhydrite","Mirabilite","Glauberite","Thenardite","Halite"]
+    amounts=Dict("Na"=>10.0,"S(6)"=>3.5,"Cl"=>3.0)
+    sys=compile_system(db;elements=collect(keys(amounts)),phases=names,redox_mode=:nonredox)
+    water=speciate(sys,amounts;tc=200.,patm=20.,pH=7.)
+    phases=Dict(name=>(0.,name=="Gypsum" ? 5. : 0.) for name in names)
+    return sys,with_phases(water,sys,phases)
+end
+
+@testset "高温高盐冷启动必须返回物理解" begin
+    sys,p=freeze_high_pitzer_case()
+    r=equilibrate(sys,p)
+    @test r.converged
+    @test 0 < r.water_activity < 1
+    @test r.water_activity ≈ 0.9060575888452 atol=1e-5
+    @test r.ionic_strength ≈ 4.000989482393 atol=2e-3
+    @test r.phase_moles[phase_index(sys,"Glauberite")] ≈ 2.929677661306 atol=1e-3
+    @test maximum(abs,sys.elem_matrix*r.moles+sys.phase_elem*r.phase_moles-p.b_elements)<1e-12
+    @test abs(dot(sys.species_o,r.moles)+dot(sys.phase_o,r.phase_moles)-p.B_O)<1e-12
+    @test physical_convergence_check(r.x,r.problem,sys,r.layout,EquilibriumWorkspace(sys))
+end
+
+@testset "无氯 Pitzer 残差零分配" begin
+    sys=compile_system(load_database(:pitzer);elements=["Na","S(6)"])
+    r=speciate(sys,Dict("Na"=>1.,"S(6)"=>.5);tc=150.,patm=20.)
+    dual=ForwardDiff.Dual.(r.x,.3)
+    a=solver_residual_allocation(similar(r.x),r.x,r.problem,sys,r.layout,EquilibriumWorkspace(sys))
+    b=solver_residual_allocation(similar(dual),dual,r.problem,sys,r.layout,EquilibriumWorkspace(sys,eltype(dual)))
+    @test r.converged
+    @test a==b==0
+    println("FREEZE_NO_CHLORIDE_RESIDUAL Float64/Dual=", (a,b))
+end

@@ -319,9 +319,14 @@ function _row_tolerance(i, W, prob, layout)
     return 1e-10
 end
 
+const _AW_UPPER_TOL = 1e-6
+
+@inline _water_activity_feasible(aw) = 0 < _primal_value(aw) <= 1 + _AW_UPPER_TOL
+
 function _physical_check(r, x, prob, layout, ws)
     W = _positive_power10(x[layout.mh2o])
-    _primal_value(W) >= MIN_WATER_MASS && _primal_value(x[layout.mu]) > 0 &&
+    isfinite(W) && _primal_value(W) >= MIN_WATER_MASS &&
+        _water_activity_feasible(_positive_power10(x[layout.ah2o])) && _primal_value(x[layout.mu]) > 0 &&
         all(isfinite, r) && all(isfinite, x) || return false
     for i in eachindex(r)
         i in layout.pp && continue

@@ -186,3 +186,13 @@ end
     end
     @test sys.master_dep[species_index(sys,"Ca(OH)2"), :] == [2., -2., 0., 1.]
 end
+@testset "WATEQ4F 铀络合物与多硫化物可达性" begin
+    db=load_database(:wateq4f)
+    sys=compile_system(db;elements=["Al","Ca","Cl","C(4)","Cu(2)","Fe(2)","Fe(3)",
+                                   "Mn(2)","Na","S(6)","U(6)","Zn"],redox_mode=:free)
+    names=["(UO2)2(OH)2+2","(UO2)2OH+3","(UO2)3(CO3)6-6","(UO2)3(OH)4+2",
+           "(UO2)3(OH)5+","(UO2)3(OH)7-","(UO2)4(OH)7+","S2-2","S3-2","S4-2","S5-2","S6-2"]
+    for name in names
+        @test species_index(sys,name) !== nothing
+    end
+end

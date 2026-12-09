@@ -188,3 +188,34 @@ end
     upper_ad = ForwardDiff.jacobian(u -> llnl_test_gamma(sys,u), [I,25.])
     @test maximum(abs, upper_ad[:,2]-upper_fd) < 1e-8
 end
+@testset "无氯 Pitzer 的 MacInnes 活度、AD 与零分配" begin
+    db = load_database(:pitzer)
+    sys = compile_system(db; elements=["Na", "S(6)"])
+    control = compile_system(db; elements=["Na", "Cl", "S(6)"])
+    @test species_index(sys, "Cl-") === nothing && sys.chloride_index == 0
+    @test all(p -> all(i -> 1 <= i <= nspecies(sys), p.species), sys.pitzer_params)
+    function obs(sys, u, p)
+        T = eltype(u)
+        m = zeros(T, nspecies(sys))
+        m[species_index(sys,"Na+")] = 2u[1]
+        m[species_index(sys,"SO4-2")] = u[1]
+        state = pitzer_test_output(sys,m,u[2],p)
+        return [state[species_index(sys,"Na+")], state[species_index(sys,"SO4-2")], last(state)]
+    end
+    for (tc,p) in ((25.,1.), (150.,20.))
+        u = [0.5,tc]
+        @test obs(sys,u,p) ≈ obs(control,u,p) atol=1e-13 rtol=0
+        ad = ForwardDiff.jacobian(x -> obs(sys,x,p),u)
+        @test ad ≈ ForwardDiff.jacobian(x -> obs(control,x,p),u) atol=1e-12 rtol=0
+        @test maximum(abs, ad-thermo_central_jacobian(x -> obs(sys,x,p),u,[1e-5,1e-3])) < 1e-8
+    end
+    normal = thermo_test_system()
+    m = pitzer_inputs(sys, ("Na+"=>1., "SO4-2"=>0.5))
+    for (t,p,I) in ((150.,20.,1.5), (ForwardDiff.Dual(150.,.3), ForwardDiff.Dual(20.,.2), ForwardDiff.Dual(1.5,.4)))
+        T=typeof(t)
+        bytes=phase2_activity_allocations(normal, zeros(T,nspecies(normal)),sys,zeros(T,nspecies(sys)),
+                                           T.(m),PitzerScratch(sys,T),t,p,I)
+        println("FREEZE_NO_CHLORIDE_ACTIVITY ",T," standard/Pitzer=",bytes)
+        @test bytes==(0,0)
+    end
+end

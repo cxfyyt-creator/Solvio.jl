@@ -212,7 +212,7 @@ function calc_species_logk!(out::AbstractVector{T}, sys::CompiledSystem, tc::Rea
         end
         out[i] = value
     end
-    if _primal_value(patm) > 1
+    if _primal_value(patm) > 1 && !sys.llnl_mode
         state = _volume_state(tc, patm, I)
         factor = (patm - 1) / (LN10 * R_ATM_CM3_MOL_K * tk)
         @inbounds for i in (size(sys.master_dep, 2) + 1):nspecies(sys)
@@ -236,10 +236,13 @@ function calc_phase_logk!(out::AbstractVector{T}, sys::CompiledSystem, tc::Real,
     @inbounds for i in 1:nphases(sys)
         out[i] = _temperature_logk(sys.phase_logk[i], tk)
     end
-    if _primal_value(patm) > 1
+    if _primal_value(patm) > 1 && !sys.llnl_mode
         state = _volume_state(tc, patm, I)
         factor = (patm - 1) / (LN10 * R_ATM_CM3_MOL_K * tk)
         @inbounds for i in 1:nphases(sys)
+            tc_gas, pc_gas, _ = sys.phase_pr[i]
+            pr_gas = sys.gas_phases[i] && tc_gas > 0 && pc_gas > 0
+            iszero(sys.phase_vm[i]) && !pr_gas && continue
             delta_volume = -sys.phase_vm[i] + zero(factor)
             for k in sys.phase_offsets[i]:(sys.phase_offsets[i+1]-1)
                 delta_volume += sys.phase_coeffs[k] * _aqueous_volume(sys, sys.phase_indices[k], state)

@@ -4824,9 +4824,7 @@
    },
    "products": {
     "S2-2": 1.0,
-    "H+": 1.0,
-    "lhs)": 1.0,
-    "S": 1.0
+    "H+": 1.0
    },
    "charge": -2.0,
    "log_k_25C": -14.528,
@@ -4851,9 +4849,7 @@
    },
    "products": {
     "S3-2": 1.0,
-    "H+": 1.0,
-    "lhs)": 1.0,
-    "S": 2.0
+    "H+": 1.0
    },
    "charge": -2.0,
    "log_k_25C": -13.282,
@@ -4878,9 +4874,7 @@
    },
    "products": {
     "S4-2": 1.0,
-    "H+": 1.0,
-    "lhs)": 1.0,
-    "S": 3.0
+    "H+": 1.0
    },
    "charge": -2.0,
    "log_k_25C": -9.829,
@@ -4905,9 +4899,7 @@
    },
    "products": {
     "S5-2": 1.0,
-    "H+": 1.0,
-    "lhs)": 1.0,
-    "S": 4.0
+    "H+": 1.0
    },
    "charge": -2.0,
    "log_k_25C": -9.595,
@@ -4932,9 +4924,7 @@
    },
    "products": {
     "S6-2": 1.0,
-    "H+": 1.0,
-    "lhs)": 1.0,
-    "S": 5.0
+    "H+": 1.0
    },
    "charge": -2.0,
    "log_k_25C": -9.881,
@@ -4956,9 +4946,7 @@
    },
    "products": {
     "Ag(S4)2-3": 1.0,
-    "H+": 2.0,
-    "lhs)": 1.0,
-    "S": 6.0
+    "H+": 2.0
    },
    "charge": -3.0,
    "log_k_25C": 0.991,
@@ -4980,9 +4968,7 @@
    },
    "products": {
     "Ag(S4)S5-3": 1.0,
-    "H+": 2.0,
-    "lhs)": 1.0,
-    "S": 7.0
+    "H+": 2.0
    },
    "charge": -3.0,
    "log_k_25C": 0.68,
@@ -5860,7 +5846,7 @@
     "H2O": 2.0
    },
    "products": {
-    "UO2)2(OH)2+2": 1.0,
+    "(UO2)2(OH)2+2": 1.0,
     "H+": 2.0
    },
    "charge": 2.0,
@@ -5877,7 +5863,7 @@
     "H2O": 5.0
    },
    "products": {
-    "UO2)3(OH)5+": 1.0,
+    "(UO2)3(OH)5+": 1.0,
     "H+": 5.0
    },
    "charge": 1.0,
@@ -6213,7 +6199,7 @@
     "H2O": 1.0
    },
    "products": {
-    "UO2)2OH+3": 1.0,
+    "(UO2)2OH+3": 1.0,
     "H+": 1.0
    },
    "charge": 3.0,
@@ -6226,7 +6212,7 @@
     "H2O": 4.0
    },
    "products": {
-    "UO2)3(OH)4+2": 1.0,
+    "(UO2)3(OH)4+2": 1.0,
     "H+": 4.0
    },
    "charge": 2.0,
@@ -6239,7 +6225,7 @@
     "H2O": 7.0
    },
    "products": {
-    "UO2)3(OH)7-": 1.0,
+    "(UO2)3(OH)7-": 1.0,
     "H+": 7.0
    },
    "charge": -1.0,
@@ -6252,7 +6238,7 @@
     "H2O": 7.0
    },
    "products": {
-    "UO2)4(OH)7+": 1.0,
+    "(UO2)4(OH)7+": 1.0,
     "H+": 7.0
    },
    "charge": 1.0,
@@ -6318,7 +6304,7 @@
     "CO3-2": 6.0
    },
    "products": {
-    "UO2)3(CO3)6-6": 1.0
+    "(UO2)3(CO3)6-6": 1.0
    },
    "charge": -6.0,
    "log_k_25C": 54.0
@@ -7929,9 +7915,9 @@
   },
   {
    "name": "Beidellite",
-   "formula": "NaKMg0.5)0.11Al2.33Si3.67O10(OH)2",
+   "formula": "(NaKMg0.5)0.11Al2.33Si3.67O10(OH)2",
    "reaction": {
-    "NaKMg0.5)0.11Al2.33Si3.67O10(OH)2": 1.0,
+    "(NaKMg0.5)0.11Al2.33Si3.67O10(OH)2": 1.0,
     "H2O": 12.0
    },
    "products": {
@@ -8734,9 +8720,9 @@
   },
   {
    "name": "Montmorillonite-BelleFourche",
-   "formula": "HNaK)0.09Mg0.29Fe0.24Al1.57Si3.93O10(OH)2",
+   "formula": "(HNaK)0.09Mg0.29Fe0.24Al1.57Si3.93O10(OH)2",
    "reaction": {
-    "HNaK)0.09Mg0.29Fe0.24Al1.57Si3.93O10(OH)2": 1.0,
+    "(HNaK)0.09Mg0.29Fe0.24Al1.57Si3.93O10(OH)2": 1.0,
     "H2O": 10.0
    },
    "products": {
@@ -8763,9 +8749,9 @@
   },
   {
    "name": "Montmorillonite-Aberdeen",
-   "formula": "HNaK)0.14Mg0.45Fe0.33Al1.47Si3.82O10(OH)2",
+   "formula": "(HNaK)0.14Mg0.45Fe0.33Al1.47Si3.82O10(OH)2",
    "reaction": {
-    "HNaK)0.14Mg0.45Fe0.33Al1.47Si3.82O10(OH)2": 1.0,
+    "(HNaK)0.14Mg0.45Fe0.33Al1.47Si3.82O10(OH)2": 1.0,
     "H2O": 9.16,
     "H+": 0.84
    },
@@ -8908,9 +8894,9 @@
   },
   {
    "name": "Jarosite(ss)",
-   "formula": "K0.77Na0.03H0.2)Fe3(SO4)2(OH)6",
+   "formula": "(K0.77Na0.03H0.2)Fe3(SO4)2(OH)6",
    "reaction": {
-    "K0.77Na0.03H0.2)Fe3(SO4)2(OH)6": 1.0,
+    "(K0.77Na0.03H0.2)Fe3(SO4)2(OH)6": 1.0,
     "H+": 5.8
    },
    "products": {
@@ -11345,9 +11331,9 @@
   },
   {
    "name": "JarositeH",
-   "formula": "H3O)Fe3(SO4)2(OH)6",
+   "formula": "(H3O)Fe3(SO4)2(OH)6",
    "reaction": {
-    "H3O)Fe3(SO4)2(OH)6": 1.0,
+    "(H3O)Fe3(SO4)2(OH)6": 1.0,
     "H+": 5.0
    },
    "products": {
@@ -14054,9 +14040,9 @@
   },
   {
    "name": "(UO2)3(PO4)2:4w",
-   "formula": "UO2)3(PO4)2:4H2O",
+   "formula": "(UO2)3(PO4)2:4H2O",
    "reaction": {
-    "UO2)3(PO4)2:4H2O": 1.0
+    "(UO2)3(PO4)2:4H2O": 1.0
    },
    "products": {
     "UO2+2": 3.0,
@@ -14146,9 +14132,9 @@
   },
   {
    "name": "Uramphite",
-   "formula": "NH4)2(UO2)2(PO4)2",
+   "formula": "(NH4)2(UO2)2(PO4)2",
    "reaction": {
-    "NH4)2(UO2)2(PO4)2": 1.0
+    "(NH4)2(UO2)2(PO4)2": 1.0
    },
    "products": {
     "NH4+": 2.0,
