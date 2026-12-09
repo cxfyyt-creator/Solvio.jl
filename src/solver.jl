@@ -434,7 +434,7 @@ function _reduced_hydrogen_polished(x, prob, sys, open, workspace)
     return abs(defect) <= _inventory_accuracy(prob.B_H2O)
 end
 
-function _newton_attempt(sys, prob, layout, initial, solver::LMANCPSolver, workspace)
+function _newton_attempt(sys, prob, layout, initial, solver::LMANCPSolver, workspace; stop=nothing)
     cache = _constant_logk(sys, prob)
     ws = workspace === nothing ? EquilibriumWorkspace(sys; thermo_cache=cache) :
          _with_thermo_cache(workspace, cache)
@@ -487,6 +487,10 @@ function _newton_attempt(sys, prob, layout, initial, solver::LMANCPSolver, works
                 return (; x, success=true, infeasible=false, iterations=iteration, norm=norm_r, last_step=last_step[], phase_switches, reason="")
             end
         end
+        if stop !== nothing && stop(iteration,norm_r,last_step[],x[layout.ah2o])
+            return (; x, success=false, infeasible=false, iterations=iteration, norm=norm_r,
+                    last_step=last_step[], phase_switches, reason="自适应早停")
+        end
         iteration == solver.max_iter && break
         solver.verbose && @info "LMA–NCP" iteration norm_r
         merit = sum(abs2, rhs)
@@ -528,8 +532,11 @@ function _newton_attempt(sys, prob, layout, initial, solver::LMANCPSolver, works
             norm=norm_r, last_step=last_step[], phase_switches, reason="超过迭代上限")
 end
 
-function _newton(sys, prob, layout, initial, solver, workspace=nothing; restart_budget=nothing)
-    step = _newton_attempt(sys, prob, layout, initial, solver, workspace)
+function _newton(sys, prob, layout, initial, solver, workspace=nothing;
+                 restart_budget=nothing, attempt=nothing)
+    solve_at(p, x0) = attempt === nothing ? _newton_attempt(sys,p,layout,x0,solver,workspace) :
+                      attempt(sys,p,layout,x0,solver,workspace)
+    step = solve_at(prob,initial)
     if step.success || step.infeasible || !sys.pitzer_mode || prob.tc <= 0 ||
        _water_activity_feasible(_positive_power10(step.x[layout.ah2o])) ||
        (restart_budget !== nothing && !restart_budget[])
@@ -539,9 +546,9 @@ function _newton(sys, prob, layout, initial, solver, workspace=nothing; restart_
     # Keep every inventory and boundary condition except temperature.
     # A cooler liquid equilibrium supplies a physically admissible phase seed.
     anchor = _rebuild_problem(sys, prob; tc=max(0.0, prob.tc - 50.0))
-    seed = _newton_attempt(sys, anchor, layout, nothing, solver, workspace)
+    seed = solve_at(anchor,nothing)
     seed.success || return step
-    return _newton_attempt(sys, prob, layout, seed.x, solver, workspace)
+    return solve_at(prob,seed.x)
 end
 
 function _pe_error_bound(sys, prob, layout, x)
@@ -631,7 +638,10 @@ end
 
 """求解广延平衡问题，可在同一接口下替换求解算法。"""
 function equilibrate(sys::CompiledSystem, prob::ExtensiveProblem; x0=nothing, solver=LMANCPSolver(),
-                     ws=nothing)
+                     ws=nothing, diagnostics=nothing)
+    if diagnostics !== nothing
+        return equilibrate(solver, sys, prob; x0, ws, diagnostics)
+    end
     return ws === nothing ? equilibrate(solver, sys, prob; x0) : equilibrate(solver, sys, prob; x0, ws)
 end
 
@@ -951,6 +961,7 @@ function _run_equilibrium_chunks(f, n, threaded, ntasks)
     return nothing
 end
 
+_retry_inherited(::AbstractEquilibriumSolver) = true
 _solver_workspace(::AbstractEquilibriumSolver, sys) = nothing
 _solver_workspace(::LMANCPSolver, sys) = EquilibriumWorkspace(sys)
 
@@ -962,7 +973,7 @@ _solver_workspace(::LMANCPSolver, sys) = EquilibriumWorkspace(sys)
 """
 function batch_solve!(results::AbstractVector{EquilibriumResult}, sys::CompiledSystem,
                       problems::AbstractVector{<:ExtensiveProblem};
-                      x0s::Union{Nothing,AbstractVector}=nothing,
+                      x0s::Union{Nothing,AbstractVector}=nothing, diagnostics::Union{Nothing,AbstractVector}=nothing,
                       solver::AbstractEquilibriumSolver=LMANCPSolver(), threaded::Bool=true,
                       ntasks::Int=Threads.nthreads(), warm_start_in_chunk::Bool=false)
     Base.require_one_based_indexing(results, problems)
@@ -972,6 +983,18 @@ function batch_solve!(results::AbstractVector{EquilibriumResult}, sys::CompiledS
         Base.require_one_based_indexing(x0s)
         length(x0s) == n || throw(DimensionMismatch("初值数与问题数不匹配"))
     end
+    if diagnostics !== nothing
+        Base.require_one_based_indexing(diagnostics)
+        length(diagnostics) == n || throw(DimensionMismatch("诊断数与问题数不匹配"))
+        if threaded
+            owned = IdDict{Any,Nothing}()
+            for info in diagnostics
+                info === nothing && continue
+                haskey(owned,info) && throw(ArgumentError("并行任务不能共享同一诊断对象"))
+                owned[info] = nothing
+            end
+        end
+    end
     _run_equilibrium_chunks(n, threaded, ntasks) do interval
         workspace = _solver_workspace(solver, sys)
         previous = nothing
@@ -979,9 +1002,10 @@ function batch_solve!(results::AbstractVector{EquilibriumResult}, sys::CompiledS
             explicit = x0s === nothing ? nothing : x0s[i]
             inherited = warm_start_in_chunk && explicit === nothing && previous !== nothing
             start = inherited ? previous : explicit
-            result = equilibrate(sys, problems[i]; solver, x0=start, ws=workspace)
-            if inherited && !result.converged
-                result = equilibrate(sys, problems[i]; solver, ws=workspace)
+            info = diagnostics === nothing ? nothing : diagnostics[i]
+            result = equilibrate(sys, problems[i]; solver, x0=start, ws=workspace, diagnostics=info)
+            if inherited && !result.converged && _retry_inherited(solver)
+                result = equilibrate(sys, problems[i]; solver, ws=workspace, diagnostics=info)
             end
             results[i] = result
             previous = warm_start_in_chunk && result.converged ? result.x : nothing
