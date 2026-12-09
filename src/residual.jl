@@ -40,8 +40,8 @@ function pr_pure_fugacity_coeff(tc::Real, pc::Real, omega::Real, tk::Real, patm:
     reduced = tk / tc
     kappa = 0.37464 + omega * (1.54226 - 0.26992omega)
     alpha = (1 + kappa * (1 - sqrt(reduced)))^2
-    A = 0.45724 * alpha * (patm / pc) / reduced^2
-    B = 0.07780 * (patm / pc) / reduced
+    A = 0.457235 * alpha * (patm / pc) / reduced^2
+    B = 0.077796 * (patm / pc) / reduced
     a = B - 1
     b = A - 2B - 3B^2
     c = -A*B + B^2 + B^3
@@ -58,9 +58,10 @@ function pr_pure_fugacity_coeff(tc::Real, pc::Real, omega::Real, tk::Real, patm:
     else
         Z = -a/3
     end
-    root2 = sqrt(2.0)
-    quotient = 2root2 * B / (Z + (1 - root2)*B)
-    return exp(Z - 1 - log(Z - B) - A/(2root2*B) * log1p(quotient))
+    # Match the rounded √2 combinations in PHREEQC prep.cpp.
+    quotient = 2.82842712 * B / (Z - 0.41421356*B)
+    log_phi = Z - 1 - log(Z - B) - A/(2.828427*B) * log1p(quotient)
+    return exp(clamp(log_phi, -4.6, 4.44))
 end
 
 """把纯气相目标分压的十进对数换算成目标逸度，其余相目标直接返回。"""
@@ -167,8 +168,7 @@ function evaluate_state!(ws::EquilibriumWorkspace{T}, x::AbstractVector{<:Real},
                 ws.log10_gamma[i] = x[layout.lg[k]]
             end
         else
-            params = debye_huckel_params(prob.tc, prob.patm)
-            calc_standard_activity!(ws.log10_gamma, sys, strength, params.A, params.B)
+            _calc_nonpitzer_activity!(ws.log10_gamma, sys, strength, prob.tc, prob.patm)
         end
 
         ws.log10_a[1] = x[layout.ah2o]

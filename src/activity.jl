@@ -39,6 +39,50 @@ function calc_standard_activity!(out::AbstractVector{T}, sys::CompiledSystem,
     return out
 end
 
+@inline _llnl_interpolate(values, lo, f) = values[lo] + f * (values[lo+1] - values[lo])
+
+"""原地计算 PHREEQC LLNL B-dot 与 Drummond CO₂ 的 log10 γ。"""
+function calc_llnl_activity!(out::AbstractVector{T}, sys::CompiledSystem,
+                             I::Real, tc::Real, patm::Real) where {T<:Real}
+    Base.require_one_based_indexing(out)
+    length(out) == nspecies(sys) || throw(DimensionMismatch("molality 长度不匹配"))
+    validate_tp(tc, patm)
+    table = sys.database.llnl::LLNLActivityParameters
+    nodes = table.temperatures
+    t = _primal_value(tc)
+    first(nodes) <= t <= last(nodes) || throw(DomainError(t, "温度超出 LLNL 活度表范围"))
+    lo = min(searchsortedlast(nodes, t), length(nodes) - 1)
+    f = (tc - nodes[lo]) / (nodes[lo+1] - nodes[lo])
+    A = _llnl_interpolate(table.dh_a, lo, f)
+    B = _llnl_interpolate(table.dh_b, lo, f)
+    bdot = _llnl_interpolate(table.bdot, lo, f)
+    Ieff = _primal_value(I) > 0 ? I : zero(I)
+    root = _primal_value(Ieff) > 0 ? sqrt(Ieff) : zero(Ieff)
+    tk = tc + 273.15
+    p1, p2, p3, p4, p5 = table.co2_coefs
+    co2 = ((p1 + p2*tk + p3/tk)*Ieff - (p4 + p5*tk)*(Ieff/(1 + Ieff))) / LN10
+    dh = debye_huckel_params(tc, patm)
+    fill!(out, zero(T))
+    @inbounds for i in sys.solutes
+        z = sys.species_charge[i]
+        flag = sys.llnl_gflags[i]
+        out[i] = if flag == 7
+            iszero(z) ? zero(T) : -A * root * z^2 / (1 + sys.dha[i]*B*root) + bdot*Ieff
+        elseif flag == 8
+            co2
+        else
+            species_log10_gamma(z, sys.gflag[i], sys.dha[i], sys.dhb[i], I, dh.A, dh.B)
+        end
+    end
+    return out
+end
+
+@inline function _calc_nonpitzer_activity!(out, sys, I, tc, patm)
+    sys.llnl_mode && return calc_llnl_activity!(out, sys, I, tc, patm)
+    dh = debye_huckel_params(tc, patm)
+    return calc_standard_activity!(out, sys, I, dh.A, dh.B)
+end
+
 """每个计算任务独占的 Pitzer 暂存，T 与调用方的输出标量类型一致。"""
 struct PitzerScratch{T<:Real}
     param_vals::Vector{T}
@@ -287,7 +331,7 @@ end
 """
     calc_activity!(out, sys, molality, I, tc, patm; pitzer_scratch=nothing) -> aw
 
-按编译系统选择常规模型或 Pitzer。Pitzer 路径使用 molality 重新计算 I。
+按编译系统选择常规模型、LLNL B-dot 或 Pitzer。Pitzer 路径使用 molality 重新计算 I。
 """
 function calc_activity!(out::AbstractVector{T}, sys::CompiledSystem, molality::AbstractVector{<:Real},
                         I::Real, tc::Real, patm::Real; pitzer_scratch=nothing) where {T<:Real}
@@ -295,8 +339,7 @@ function calc_activity!(out::AbstractVector{T}, sys::CompiledSystem, molality::A
         scratch = pitzer_scratch === nothing ? PitzerScratch{T}(sys) : pitzer_scratch
         return calc_pitzer_activity!(out, sys, molality, tc, patm, scratch)
     end
-    dh = debye_huckel_params(tc, patm)
     aw = aqueous_water_activity(sys, molality)
-    calc_standard_activity!(out, sys, I, dh.A, dh.B)
+    _calc_nonpitzer_activity!(out, sys, I, tc, patm)
     return convert(T, aw)
 end

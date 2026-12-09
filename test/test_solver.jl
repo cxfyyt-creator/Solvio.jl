@@ -1,4 +1,5 @@
 using ForwardDiff
+using LinearAlgebra: dot
 using Serialization: serialize
 
 const _SOLVER_DB = load_database(:phreeqc)
@@ -129,5 +130,65 @@ end
     if length(certified) == 5
         @test maximum(certified) - minimum(certified) < 1e-7
         println("FREE_PE_MULTISTART=",certified)
+    end
+end
+
+include("redox_cases.jl")
+
+@testset "极端自由 pe 与相互补" begin
+    sys, prob = ext_rain_problem(52.73)
+    rain = equilibrate(sys, prob)
+    @test rain.converged
+    @test rain.pe_status === :identified
+    @test rain.mass_water ≈ 0.05001680421945 atol=1e-8
+    @test maximum(abs, sys.elem_matrix * rain.moles - prob.b_elements) < 1e-12
+    @test abs(dot(sys.species_o, rain.moles) - prob.B_O) < 1e-12
+    @test abs(dot(sys.species_q, rain.moles) - prob.B_H2O) < 1e-12
+
+    for (dose, pe, gypsum) in ((0.0, -4.942227124512, 0.0),
+                               (0.05, -3.555850161954, 0.008975545835228))
+        sys, prob = ext_pyrite_problem(dose)
+        result = equilibrate(sys, prob)
+        @test result.converged
+        @test result.pe_status === :identified
+        @test something(result.pe_final, Inf) ≈ pe atol=1e-4
+        @test result.phase_moles[phase_index(sys, "Gypsum")] ≈ gypsum atol=1e-6
+        shifted = GeoChem._rebuild_problem(sys,prob; phase_start=zeros(nphases(sys)))
+        @test result.pe_err_bound == GeoChem._pe_error_bound(sys,shifted,result.layout,result.x)
+    end
+end
+
+@testset "PHREEQC PR 高压系数" begin
+    phase = load_database(:phreeqc).phases["CO2(g)"]
+    @test pr_pure_fugacity_coeff(phase.t_c, phase.p_c, phase.omega, 373.15, 500.) ≈
+        0.4592253798382 atol=1e-11
+end
+
+
+
+function llnl_activity_allocation(out, sys, I, tc, p)
+    calc_llnl_activity!(out, sys, I, tc, p)
+    return @allocated calc_llnl_activity!(out, sys, I, tc, p)
+end
+
+@testset "活度与热力学 Dual 原地零分配" begin
+    llnl = compile_system(load_database(:llnl); elements=["Na","Cl","Ca","C(4)"], phases=["Calcite"])
+    normal = thermo_test_system()
+    pitzer = compile_system(load_database(:pitzer); elements=["Na","Cl"])
+    salt = pitzer_inputs(pitzer, ("Na+"=>3.0, "Cl-"=>3.0))
+    for (t,p,I) in ((75.,50.,0.64), (ForwardDiff.Dual(75.,0.2),ForwardDiff.Dual(50.,0.3),ForwardDiff.Dual(0.64,0.4)))
+        T = typeof(t)
+        gammas = llnl_activity_allocation(zeros(T,nspecies(llnl)), llnl, I, t, p)
+        standard, salted = phase2_activity_allocations(normal, zeros(T,nspecies(normal)),
+            pitzer, zeros(T,nspecies(pitzer)), T.(salt), PitzerScratch(pitzer,T), t, p, I)
+        thermo = phase2_thermo_allocations(llnl, zeros(T,nspecies(llnl)), zeros(T,nphases(llnl)), t, p, I)
+        r = speciate(llnl, Dict("Na"=>0.5,"Cl"=>0.5,"Ca"=>0.01,"C(4)"=>0.002);
+                     tc=75.0, patm=50.0, pH=8.22, pe=8.451)
+        x = T === Float64 ? r.x : [ForwardDiff.Dual(v,0.2) for v in r.x]
+        prob = GeoChem._rebuild_problem(llnl,r.problem; tc=t, patm=p)
+        resid = solver_residual_allocation(similar(x), x, prob, llnl, r.layout, EquilibriumWorkspace(llnl,T))
+        @test (gammas,standard,salted,thermo...,resid) == (0,0,0,0,0,0)
+        println("EXT_ALLOC_BYTES ",T," LLNL/standard/Pitzer/logK_species/logK_phase/LLNL_residual=",
+                (gammas,standard,salted,thermo...,resid))
     end
 end

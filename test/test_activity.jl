@@ -137,11 +137,11 @@ end
     end
 end
 
-function phase2_activity_allocations(sys, gamma, salt, output, m, scratch, tc, p)
+function phase2_activity_allocations(sys, gamma, salt, output, m, scratch, tc, p, I=0.23)
     dh = debye_huckel_params(tc, p)
-    calc_standard_activity!(gamma, sys, 0.23, dh.A, dh.B)
+    calc_standard_activity!(gamma, sys, I, dh.A, dh.B)
     calc_pitzer_activity!(output, salt, m, tc, p, scratch)
-    standard = @allocated calc_standard_activity!(gamma, sys, 0.23, dh.A, dh.B)
+    standard = @allocated calc_standard_activity!(gamma, sys, I, dh.A, dh.B)
     pitzer = @allocated calc_pitzer_activity!(output, salt, m, tc, p, scratch)
     return standard, pitzer
 end
@@ -154,4 +154,37 @@ end
                                         PitzerScratch(pitzer), 55., 175.)
     @test bytes == (0, 0)
     println("ACTIVITY_ALLOC_BYTES=", bytes)
+end
+
+function llnl_test_gamma(sys, inputs)
+    I, tc = inputs
+    out = zeros(eltype(inputs), nspecies(sys))
+    calc_activity!(out, sys, out, I, tc, 1.)
+    return out
+end
+
+@testset "LLNL B-dot 活度、温度 AD 与工作区" begin
+    sys = compile_system(load_database(:llnl); elements=["Na","Cl","Ca","C(4)"])
+    sodium, co2 = species_index(sys, "Na+"), species_index(sys, "CO2")
+    I = 0.64
+    for (tc, A, B, bdot) in ((25., 0.5114, 0.3288, 0.041),
+                              (75., 0.566375, 0.3374125, 0.044625))
+        out = llnl_test_gamma(sys, [I,tc])
+        want_na = -A*sqrt(I)/(1+4*B*sqrt(I)) + bdot*I
+        K = tc + 273.15
+        want_co2 = ((-1.0312 + 0.0012806*K + 255.9/K)*I - (0.4445 - 0.001606*K)*I/(1+I))/log(10)
+        @test out[sodium] ≈ want_na atol=1e-13
+        @test out[co2] ≈ want_co2 atol=1e-13
+    end
+    fd = (llnl_test_gamma(sys,[I+1e-5,75.]) - llnl_test_gamma(sys,[I-1e-5,75.])) / 2e-5
+    fdt = (llnl_test_gamma(sys,[I,75.1]) - llnl_test_gamma(sys,[I,74.9])) / 0.2
+    J = ForwardDiff.jacobian(u -> llnl_test_gamma(sys,u), [I,75.])
+    @test maximum(abs, J[:,1]-fd) < 1e-8
+    @test maximum(abs, J[:,2]-fdt) < 1e-8
+    # At the 25 °C node use a forward difference on the upper interpolation segment.
+    h = 0.01
+    f(t) = llnl_test_gamma(sys,[I,t])
+    upper_fd = (-3f(25.) + 4f(25. + h) - f(25. + 2h))/(2h)
+    upper_ad = ForwardDiff.jacobian(u -> llnl_test_gamma(sys,u), [I,25.])
+    @test maximum(abs, upper_ad[:,2]-upper_fd) < 1e-8
 end

@@ -120,6 +120,164 @@ end
            -15 < x[layout.ah2o] < 3
 end
 
+# Center the estimated aqueous pools in log space so extra valence states
+# cannot make the initial mass estimate depend on the molality clamp.
+function _center_aqueous_seed!(x, targets, prob, sys, layout, ws)
+    corrections = similar(targets)
+    for _ in 1:12
+        state = evaluate_state!(ws, x, prob, sys, layout)
+        for e in layout.mb
+            corrections[e] = 0.0
+            targets[e] > 0 || continue
+            top = -Inf
+            for i in sys.solutes
+                n = sys.elem_matrix[e,i]
+                n > 0 && (top = max(top, ws.log10_a[i] - ws.log10_gamma[i] + log10(n)))
+            end
+            total, slope = 0.0, 0.0
+            for i in sys.solutes
+                n = sys.elem_matrix[e,i]
+                n > 0 || continue
+                share = exp10(ws.log10_a[i] - ws.log10_gamma[i] + log10(n) - top)
+                total += share
+                slope += share * sys.master_dep[i, e+3]
+            end
+            if slope > 0 && total > 0
+                delta = log10(targets[e]) - top - log10(total)
+                corrections[e] = clamp(delta * total / slope, -60., 12.)
+            end
+        end
+        @views x[layout.mb] .+= corrections
+        _seed_activity_coordinates!(x, sys, layout, ws, state)
+        maximum(abs, corrections; init=0.) < 1e-4 && break
+    end
+    return x
+end
+
+function _seed_activity_coordinates!(x, sys, layout, ws, state)
+    actual_i = sum(i -> 0.5sys.species_charge[i]^2 * ws.molality[i], sys.solutes)
+    x[layout.mu] = clamp(actual_i, 1e-12, 20.)
+    x[layout.ah2o] = log10(clamp(state.aw_calc, 0.01, 1.0))
+    if sys.pitzer_mode
+        for (j, i) in enumerate(sys.solutes)
+            x[layout.lg[j]] = clamp(ws.pitzer_lg_calc[i], -5., 5.)
+        end
+    end
+    return nothing
+end
+
+function _phase_seed_projection(sys, prob, layout)
+    stocked = findall(p -> prob.phase_active_mask[p] && prob.phase_start[p] > 0, eachindex(layout.pp))
+    derivatives = zeros(length(stocked), length(layout.mb))
+    for (row, p) in pairs(stocked), e in layout.mb
+        for j in sys.phase_offsets[p]:(sys.phase_offsets[p+1]-1)
+            derivatives[row,e] += sys.phase_coeffs[j] * sys.master_dep[sys.phase_indices[j], e+3]
+        end
+    end
+    return stocked, pinv(derivatives)
+end
+
+function _joint_starting_points(sys, prob, layout, initial; allow_short=true)
+    ws = EquilibriumWorkspace(sys; thermo_cache=_constant_logk(sys, prob))
+    reference = _initial_coordinates(sys, prob, layout, ws)
+    if !prob.fixed_water_mass
+        solid_o = _phase_dot(sys.phase_o, reference, prob, layout.pp)
+        water = (prob.B_O - solid_o)*GFW_WATER
+        water >= MIN_WATER_MASS && (reference[layout.mh2o] = log10(water))
+    end
+    W = exp10(reference[layout.mh2o])
+    targets = zeros(length(layout.mb))
+    for e in layout.mb
+        solid = _phase_dot(view(sys.phase_elem,e,:), reference, prob, layout.pp)
+        aqueous = max(prob.b_elements[e] - solid, 0.)
+        targets[e] = max(aqueous, min(0.001W, 0.01solid)) / W
+        reference[e] = log10(max(targets[e] / sys.elem_matrix[e,e+3], 1e-75))
+    end
+    r = zeros(length(reference))
+    function score(x)
+        residual!(r, x, prob, sys, layout, ws)
+        maximum(i -> ws.log10_a[i] - ws.log10_gamma[i], sys.solutes) > 2 && return Inf
+        water = exp10(x[layout.mh2o])
+        solutes = max(water * sum(targets), 1e-6)
+        value = max(abs(r[layout.mh])/solutes, abs(r[layout.cb])/solutes,
+                    abs(r[layout.mu]), abs(r[layout.ah2o]),
+                    abs(r[layout.mh2o])/max(prob.B_O, 1e-6))
+        for e in layout.mb
+            value = max(value, abs(r[e]) / max(water*targets[e], 1e-10))
+        end
+        return max(value, maximum(abs, view(r, layout.pp); init=0.))
+    end
+    ranked = Tuple{Float64,Vector{Float64}}[]
+    function add_candidate(x)
+        value = score(x)
+        isfinite(value) && push!(ranked, (value, x))
+        return value
+    end
+    if initial !== nothing
+        user = Float64.(initial)
+        _set_fixed_coordinates!(user, prob, layout)
+        _valid_coordinates(user, layout) && add_candidate(user)
+        if allow_short && !isempty(ranked) && first(ranked)[1] < 1e-3 &&
+           abs(r[layout.mh]) <= _row_tolerance(layout.mh, exp10(user[layout.mh2o]), prob, layout)
+            return ranked, false
+        end
+    end
+    _center_aqueous_seed!(reference, targets, prob, sys, layout, ws)
+    first_score = add_candidate(reference)
+    if allow_short && first_score <= 1e-3 && abs(r[layout.mh]) <= _row_tolerance(layout.mh, W, prob, layout)
+        return sort!(ranked; by=first), false
+    end
+    stocked, projection = _phase_seed_projection(sys, prob, layout)
+    pe_candidates = unique(vcat(-reference[layout.mh], collect(-10.:2.:18.)))
+    ph_offsets = isempty(stocked) || prob.fixed_pH ? (0.,) : (0., -1., 1.)
+    refine_aqueous = prob.fixed_pH && prob.fixed_water_mass && isempty(stocked)
+    samples = Tuple{Float64,Float64,Vector{Float64}}[]
+    for dpH in ph_offsets, pe in pe_candidates
+        candidate = copy(reference)
+        candidate[layout.cb] -= dpH
+        candidate[layout.mh] = -pe
+        _center_aqueous_seed!(candidate, targets, prob, sys, layout, ws)
+        value = add_candidate(candidate)
+        if refine_aqueous && isfinite(value)
+            push!(samples, (pe, r[layout.mh], candidate))
+        end
+        isempty(stocked) && continue
+        projected = copy(candidate)
+        evaluate_state!(ws, projected, prob, sys, layout)
+        @views projected[layout.mb] .+= projection * (prob.si_targets[stocked] - ws.phase_si[stocked])
+        for _ in 1:3
+            state = evaluate_state!(ws, projected, prob, sys, layout)
+            _seed_activity_coordinates!(projected, sys, layout, ws, state)
+        end
+        add_candidate(projected)
+    end
+    # At prescribed pH and water mass, a sign change in the calibrated
+    # aqueous hydrogen balance brackets a joint seed even at trace inventory.
+    sort!(samples; by=first)
+    for i in 2:length(samples)
+        a, fa, lower = samples[i-1]
+        b, fb, _ = samples[i]
+        signbit(fa) == signbit(fb) && continue
+        midpoint = copy(lower)
+        for _ in 1:30
+            pe = (a + b)/2
+            midpoint[layout.mh] = -pe
+            _center_aqueous_seed!(midpoint, targets, prob, sys, layout, ws)
+            isfinite(score(midpoint)) || break
+            fm = r[layout.mh]
+            abs(fm) <= 1e-15 && break
+            if signbit(fm) == signbit(fa)
+                a, fa = pe, fm
+            else
+                b = pe
+            end
+        end
+        add_candidate(midpoint)
+    end
+    isempty(ranked) && push!(ranked, (Inf, reference))
+    return sort!(ranked; by=first), true
+end
+
 function _set_fixed_coordinates!(x, prob, layout)
     prob.fixed_pH && (x[layout.cb] = -prob.pH_prescribed)
     prob.fixed_water_mass && (x[layout.mh2o] = log10(prob.mass_water_prescribed))
@@ -170,7 +328,9 @@ end
 function _step_limit(dx, layout)
     scale = 1.0
     for i in eachindex(dx)
-        limit = if i == layout.cb || i == layout.mh
+        limit = if i == layout.mh && !layout.fixed[i]
+            2.5
+        elseif i == layout.cb || i == layout.mh
             2.
         elseif i == layout.mh2o
             0.25
@@ -198,7 +358,8 @@ function _line_search!(x, r, trial, trial_r, dx, weights, prob, sys, layout, ws,
             for j in eachindex(r)
                 value += (weights[j]*trial_r[j])^2
             end
-            if isfinite(value) && value < merit*(1 - 1e-4*step)
+            finite_state = all(i -> ws.log10_m[i] < 45, sys.solutes)
+            if finite_state && isfinite(value) && value < merit*(1 - 1e-4*step)
                 copyto!(x, trial)
                 copyto!(r, trial_r)
                 return true
@@ -214,6 +375,33 @@ function _with_thermo_cache(ws::EquilibriumWorkspace, cache)
     return EquilibriumWorkspace(ws.species_logk, ws.log10_gamma, ws.log10_a, ws.log10_m,
                                 ws.molality, ws.phase_logk, ws.phase_si, ws.pitzer_scratch,
                                 ws.pitzer_lg_calc, cache)
+end
+
+# Solve material rows to an absolute accuracy close to roundoff, even if
+# Jacobian scaling makes those rows look small ahead of the other equations.
+@inline _inventory_accuracy(target) = max(2e-13, 16eps(max(abs(target), 1.)))
+
+function _inventory_polished(r, prob, layout)
+    for e in layout.mb
+        target = e == layout.charge_element_idx ? prob.Q_target : prob.b_elements[e]
+        abs(r[e]) <= _inventory_accuracy(target) || return false
+    end
+    if !layout.fixed[layout.cb] && abs(r[layout.cb]) > _inventory_accuracy(prob.Q_target)
+        return false
+    end
+    if !layout.fixed[layout.mh2o] && abs(r[layout.mh2o]) > _inventory_accuracy(prob.B_O)
+        return false
+    end
+    return layout.mh == 0 || layout.fixed[layout.mh] ||
+           abs(r[layout.mh]) <= _inventory_accuracy(prob.B_H2O)
+end
+
+function _reduced_hydrogen_polished(x, prob, sys, open, workspace)
+    ws = workspace === nothing ? EquilibriumWorkspace(sys) : workspace
+    state = evaluate_state!(ws, x, prob, sys, open)
+    defect = state.water * _aq_dot(sys.species_q, ws.molality) +
+             _phase_dot(sys.phase_q, x, prob, open.pp) - prob.B_H2O
+    return abs(defect) <= _inventory_accuracy(prob.B_H2O)
 end
 
 function _newton(sys, prob, layout, initial, solver, workspace=nothing)
@@ -239,9 +427,24 @@ function _newton(sys, prob, layout, initial, solver, workspace=nothing)
         all(isfinite, J) || return (; x, success=false, infeasible=false, iterations=iteration,
                                     norm=Inf, reason="非有限残差雅可比")
         _balance_jacobian!(A, weights, scales, J)
+        if layout.mh != 0 && !layout.fixed[layout.mh]
+            mh = layout.mh
+            if iteration == 0 && maximum(abs, view(A,:,mh)) < 1e-7 &&
+               abs(r[mh]) <= _inventory_accuracy(prob.B_H2O)
+                return (; x, success=false, infeasible=false, iterations=0,
+                         norm=maximum(abs, r), reason="初始 pe 不可观测", pe_unobservable=true)
+            end
+            # Anchor the increment of a structurally absent element only.
+            for e in layout.mb
+                if iszero(prob.b_elements[e]) && iszero(r[e]) &&
+                   all(iszero, view(A,e,:)) && all(iszero, view(A,:,e))
+                    A[e,e] = 1.
+                end
+            end
+        end
         rhs = weights .* r
         norm_r = maximum(abs, rhs)
-        accepted = _physical_check(r, x, prob, layout, ws)
+        accepted = _physical_check(r, x, prob, layout, ws) && _inventory_polished(r, prob, layout)
         if accepted && norm_r <= solver.tol
             return (; x, success=true, infeasible=false, iterations=iteration, norm=norm_r, reason="")
         end
@@ -256,10 +459,15 @@ function _newton(sys, prob, layout, initial, solver, workspace=nothing)
                                                        prob, sys, layout, ws, merit))
         end
         if !moved
-            H = A' * A
-            gradient = A' * rhs
+            # Solve the damped least-squares problem directly in balanced coordinates
+            # so that a singular direction does not get squared in normal equations.
+            augmented = [A; zeros(n,n)]
+            target = [-rhs; zeros(n)]
             for damping in (1e-12, 1e-9, 1e-6, 1e-3, 0.1, 1.0)
-                dx = scales .* ((H + damping*I) \ (-gradient))
+                for i in 1:n
+                    augmented[n+i,i] = sqrt(damping)
+                end
+                dx = scales .* (augmented \ target)
                 if all(isfinite, dx) && _line_search!(x, r, trial, trial_r, dx, weights,
                                                       prob, sys, layout, ws, merit)
                     moved = true
@@ -270,7 +478,8 @@ function _newton(sys, prob, layout, initial, solver, workspace=nothing)
         if !moved
             # 失败的试探会改变暂存，恢复当前坐标的物理状态再判定。
             residual!(r, x, prob, sys, layout, ws)
-            success = _physical_check(r, x, prob, layout, ws) && maximum(abs, r) <= 1e-12
+            success = _physical_check(r, x, prob, layout, ws) && _inventory_polished(r, prob, layout) &&
+                      maximum(abs, r) <= 1e-12
             return (; x, success, infeasible=false, iterations=iteration, norm=norm_r,
                     reason=success ? "" : "线搜索无法降低残差")
         end
@@ -298,9 +507,30 @@ function _pe_error_bound(sys, prob, layout, x)
     # 若 pe 列在其他约束的尺度化行空间中不可分辨，禁止据噪声签发证书。
     isfinite(schur) && schur > 32eps(Float64)*max(1., abs(J[mh,mh])) || return Inf
     W = _positive_power10(x[layout.mh2o])
-    envelope = _row_tolerance(mh, W, prob, layout)
+    # Use the equilibrium phase inventory in the residual scale. The
+    # starting phase amounts can be changed without changing the equations.
+    active_stock = x[layout.pp] .* prob.phase_active_mask
+    function envelope_for(row)
+        stock = 0.0
+        target = 0.0
+        if row == mh
+            stock = dot(sys.phase_q, active_stock)
+            target = prob.B_H2O
+        elseif row == layout.mh2o && !layout.fixed[row]
+            stock = dot(sys.phase_o, active_stock)
+            target = prob.B_O
+        elseif row in layout.mb && row != layout.charge_element_idx
+            stock = dot(view(sys.phase_elem,row,:), active_stock)
+            target = prob.b_elements[row]
+        end
+        iszero(stock) && return _row_tolerance(row, W, prob, layout)
+        rounding = 16eps(max(abs(target), abs(stock), 1.0))
+        return max(_balance_tolerance(target - stock, W), abs(scratch[row]) + rounding)
+    end
+    any(!iszero, active_stock) && residual!(scratch, x, prob, sys, layout, EquilibriumWorkspace(sys))
+    envelope = envelope_for(mh)
     for (j, row) in enumerate(rows)
-        envelope += abs(weights[j]) * _row_tolerance(row, W, prob, layout)
+        envelope += abs(weights[j]) * envelope_for(row)
     end
     return envelope / schur
 end
@@ -385,27 +615,46 @@ function equilibrate(solver::LMANCPSolver, sys::CompiledSystem, input::Extensive
     end
 
     guess = x0 === nothing ? prob.pe_prescribed : -Float64(x0[layout.mh])
-    frozen_prob = _rebuild_problem(sys, prob; pe_prescribed=guess)
-    frozen = _newton(sys, frozen_prob, layout, x0, solver, ws)
     open = CoordinateLayout(sys, prob; freeze_pe=false, ncp_scale=solver.ncp_scale)
-    seeds = prob.redox_supported ? unique([guess, prob.pe_prescribed, 4., 0., 8., -5., 10.]) : [guess]
-    for seed in seeds
-        reference = if seed == guess
-            frozen
-        else
-            other = _rebuild_problem(sys, prob; pe_prescribed=seed)
-            _newton(sys, other, layout, nothing, solver, ws)
+    tried = Vector{Float64}[]
+    reduced = Tuple{Float64,NamedTuple}[]
+    best = nothing
+    for allow_short in (true, false)
+        ranked, complete = _joint_starting_points(sys, prob, open, x0; allow_short)
+        for (_, start) in Iterators.take(ranked, 8)
+            start in tried && continue
+            push!(tried, start)
+            step = _newton(sys, prob, open, start, solver, ws)
+            if step.success
+                bound = _pe_error_bound(sys, prob, open, step.x)
+                if bound <= solver.pe_error_tol
+                    return _make_result(sys, prob, open, step, :identified; seed=guess, bound, workspace=ws)
+                end
+                push!(reduced, (bound, step))
+            elseif get(step, :pe_unobservable, false)
+                push!(reduced, (Inf, step))
+            end
+            if best === nothing || step.norm < best.norm
+                best = step
+            end
         end
-        reference.success || continue
-        _pe_error_bound(sys, prob, open, reference.x) <= solver.pe_error_tol || continue
-        step = _newton(sys, prob, open, reference.x, solver, ws)
-        step.success || continue
-        bound = _pe_error_bound(sys, prob, open, step.x)
-        if bound <= solver.pe_error_tol
-            return _make_result(sys, prob, open, step, :identified; seed=guess, bound, workspace=ws)
+        if complete || !prob.redox_supported
+            sort!(reduced; by=entry -> (!entry[2].success, entry[1], entry[2].norm))
+            for (bound, step) in reduced
+                frozen_prob = _rebuild_problem(sys, prob; pe_prescribed=-step.x[open.mh])
+                frozen = _newton(sys, frozen_prob, layout, step.x, solver, ws)
+                if frozen.success && _reduced_hydrogen_polished(frozen.x, frozen_prob, sys, open, ws)
+                    return _make_result(sys, frozen_prob, layout, frozen, :unresolved; seed=guess,
+                                        bound, input_pe=prob.pe_prescribed, workspace=ws)
+                end
+            end
+            complete && break
         end
     end
-    return _make_result(sys, frozen_prob, layout, frozen, :unresolved; seed=guess, input_pe=prob.pe_prescribed, workspace=ws)
+    if best.success
+        best = merge(best, (success=false, reason="约化 pe 系统未通过抛光"))
+    end
+    return _make_result(sys, prob, open, best, :unresolved; seed=guess, workspace=ws)
 end
 
 function _pool_index(sys, label)

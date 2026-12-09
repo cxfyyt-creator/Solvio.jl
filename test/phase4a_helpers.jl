@@ -80,7 +80,14 @@ function phase4a_finite_difference(sys,res,map; richardson=true, steps=nothing)
     function y(j,delta)
         v = copy(u)
         v[j] += delta
-        candidate = equilibrate(sys,phase4a_perturbation(sys,res.problem,map,v);x0=res.x,solver)
+        problem = phase4a_perturbation(sys,res.problem,map,v)
+        if res.pe_status === :unresolved
+            # Compare the certified reduced model, whose frozen gauge is fixed.
+            # An independent H−2O perturbation may identify pe in the full model.
+            problem = GeoChem._rebuild_problem(sys,problem; freeze_pe=true,
+                                               pe_prescribed=-res.x[res.layout.mh])
+        end
+        candidate = equilibrate(sys,problem;x0=res.x,solver)
         candidate.converged || error("参数 $(map.names[j]) 扰动求解失败 $(candidate.infeasible_reason)")
         candidate.pe_status == res.pe_status || error("有限差分跨越 pe 认证边界")
         candidate.phase_status == res.phase_status || error("有限差分跨越相切换边界")

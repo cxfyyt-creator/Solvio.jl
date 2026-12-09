@@ -163,3 +163,30 @@ end
     @test implicit_us < finite_us
     println("SENSITIVITY_COST_TEST ",(implicit_us,finite_us,finite_us/implicit_us,bytes))
 end
+
+
+@testset "扩展基准观测量全导数" begin
+    ocean = Dict("Ca"=>0.01066148175579, "Mg"=>0.05508202893223, "Na"=>0.4854115747279,
+        "K"=>0.01057874448261, "Cl"=>0.565730059461, "Si"=>7.383650095577e-5,
+        "S(6)"=>0.0292643420337, "C(4)"=>0.002220603827042, "N(5)"=>4.847486213628e-6,
+        "N(-3)"=>1.723597769525e-6, "Fe"=>3.711422713966e-8, "Mn"=>3.772831633966e-9,
+        "U"=>1.43679345851e-8)
+    llnl = compile_system(load_database(:llnl); elements=sort!(collect(keys(ocean))),
+                          phases=["Calcite","Dolomite","Coffinite","Uraninite"])
+    # Avoid the slope kink at the installed table's 25 °C node.
+    sea = speciate(llnl,ocean;tc=75.,patm=50.,pH=8.22,pe=8.451)
+    compare_phase4a_derivatives("LLNL 海水 75 °C",llnl,sea)
+
+    sys, prob = ext_pyrite_problem(0.05)
+    at_one = equilibrate(sys,prob)
+    # Center pressure differences away from the 1 atm thermodynamic branch point.
+    pyrite = equilibrate(sys,with_tp(prob,sys;tc=25.,patm=50.);x0=at_one.x)
+    @test pyrite.pe_status === :identified
+    compare_phase4a_derivatives("黄铁矿 50 mmol / 50 atm",sys,pyrite)
+
+    co2 = compile_system(load_database(:phreeqc); elements=["C(4)"],
+                         phases=["CO2(g)"], redox_mode=:nonredox)
+    base = speciate(co2,Dict{String,Float64}(); tc=25.,patm=500.)
+    high = equilibrate(co2,with_phases(base,co2,Dict("CO2(g)"=>(log10(500.),10.))))
+    compare_phase4a_derivatives("CO₂ 500 atm",co2,high)
+end

@@ -622,17 +622,15 @@ def parse_llnl(entries):
         s = raw.split('#')[0].strip()
         if not s:
             continue
-        if s.startswith('-'):
+        tokens = s.split()
+        if re.fullmatch(r"-[A-Za-z_]\w*", tokens[0]):
             if cur is not None:
                 result[cur] = buf
-            cur = s[1:].strip().lower()
+            cur = tokens[0][1:].lower()
             buf = []
-        else:
-            for t in s.split():
-                try:
-                    buf.append(float(t))
-                except ValueError:
-                    pass
+            tokens = tokens[1:]
+        if cur is not None:
+            buf.extend(map(float, tokens))
     if cur is not None:
         result[cur] = buf
     return {k: v for k, v in result.items() if v}

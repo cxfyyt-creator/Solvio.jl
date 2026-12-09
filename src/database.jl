@@ -22,6 +22,13 @@ struct SpeciesRecord
     vm_units::String
     add_logk::Vector{NamedLogKTerm}
     is_master::Bool
+    llnl_gflag::UInt8
+end
+
+function SpeciesRecord(name, kind, charge, dha, dhb, gflag, logk, enthalpy, analytic,
+                       reactants, products, mole_balance, vm, vm_units, terms, is_master)
+    return SpeciesRecord(name, kind, charge, dha, dhb, gflag, logk, enthalpy, analytic,
+                         reactants, products, mole_balance, vm, vm_units, terms, is_master, 0x00)
 end
 
 """相的化学式、热力学参数和净水相计量，正号代表产物。"""
@@ -45,6 +52,15 @@ struct PitzerParamRecord
     coeffs::Vector{Float64}
 end
 
+"""PHREEQC LLNL B-dot temperature table and Drummond CO₂ coefficients."""
+struct LLNLActivityParameters
+    temperatures::Vector{Float64}
+    dh_a::Vector{Float64}
+    dh_b::Vector{Float64}
+    bdot::Vector{Float64}
+    co2_coefs::NTuple{5,Float64}
+end
+
 """热力学数据库快照。缓存可共享该快照，其容器字段按只读方式使用。"""
 struct Database
     name::String
@@ -57,6 +73,13 @@ struct Database
     redox_parents::Dict{String,String}
     pitzer_params::Vector{PitzerParamRecord}
     named_expressions::Dict{String,String}
+    llnl_mode::Bool
+    llnl::Union{Nothing,LLNLActivityParameters}
+end
+
+function Database(name, source, schema, pitzer_mode, species, masters, phases, parents, params, expressions)
+    return Database(name, source, schema, pitzer_mode, species, masters, phases, parents,
+                    params, expressions, false, nothing)
 end
 
 const _BUILTIN_DATABASES = (:phreeqc, :pitzer, :wateq4f, :llnl)
@@ -144,15 +167,16 @@ function _species_record(record, kind, is_master)
     else
         1
     end
+    llnl_gflag = get(record, :co2_llnl_gamma, false) ? 0x08 : haskey(record, :llnl_gamma) ? 0x07 : 0x00
     # PHREEQC 未声明 -gamma 的中性水相物种使用 0.1 盐析系数。
     default_b = kind === :aqueous && iszero(charge) ? 0.1 : 0.0
     return SpeciesRecord(
         String(record.name), kind, charge,
-        Float64(get(activity, :a, 0.0)), Float64(get(activity, :b, default_b)), gflag,
+        Float64(get(record, :llnl_gamma, get(activity, :a, 0.0))), Float64(get(activity, :b, default_b)), gflag,
         Float64(get(record, :log_k_25C, 0.0)), _enthalpy(record), _coefficients(record, :analytic),
         _amounts(record.reaction), _amounts(record.products),
         _amounts(get(record, :mole_balance, (;))),
-        _coefficients(record, :Vm), String(get(volume, :units, "")), terms, is_master,
+        _coefficients(record, :Vm), String(get(volume, :units, "")), terms, is_master, llnl_gflag,
     )
 end
 
@@ -183,6 +207,19 @@ function _master_species_name(name, species_names)
         name
     end
     return alias in species_names ? alias : name
+end
+
+function _llnl_activity_parameters(raw)
+    table = get(raw, :llnl, (;))
+    isempty(table) && return nothing
+    nodes = _float_vector(table.temperatures)
+    a, b, bdot = _float_vector(table.dh_a), _float_vector(table.dh_b), _float_vector(table.bdot)
+    co2 = _float_vector(table.co2_coefs)
+    length(nodes) >= 2 && all(>(0), diff(nodes)) &&
+        all(v -> length(v) == length(nodes) && all(isfinite, v), (a, b, bdot)) &&
+        all(isfinite, nodes) && length(co2) == 5 && all(isfinite, co2) ||
+        throw(ArgumentError("无效的 LLNL 活度温度表或 CO₂ 系数"))
+    return LLNLActivityParameters(nodes, a, b, bdot, Tuple(co2))
 end
 
 function _read_database(path)
@@ -224,8 +261,11 @@ function _read_database(path)
     expressions = Dict{String,String}(String(k) => String(v) for (k, v) in pairs(get(raw, :named_expressions, (;))))
     name = String(raw.name)
     pitzer_mode = name == "pitzer" || !isempty(params)
+    llnl = _llnl_activity_parameters(raw)
+    (name == "llnl" || any(sp -> !iszero(sp.llnl_gflag), values(species))) && llnl === nothing &&
+        throw(ArgumentError("数据库 $name 缺少 LLNL 活度参数"))
     return Database(name, String(raw.source_file), String(version), pitzer_mode,
-                    species, masters, phases, parents, params, expressions)
+                    species, masters, phases, parents, params, expressions, llnl !== nothing, llnl)
 end
 
 """

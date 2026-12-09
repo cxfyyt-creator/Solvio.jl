@@ -170,6 +170,8 @@ struct CompiledSystem
     named_logk::Vector{Vector{CompiledLogKTerm}}
     solutes::Vector{Int}
     pitzer_mode::Bool
+    llnl_mode::Bool
+    llnl_gflags::Vector{UInt8}
     etheta_pairs::Vector{NTuple{2,Int}}
     chloride_index::Int
     macinnes::Union{Nothing,NTuple{3,Vector{Float64}}}
@@ -626,7 +628,7 @@ function compile_system(db::Database;
         [sp.gflag for sp in records], [copy(sp.vm) for sp in records], [sp.vm_units for sp in records],
         [copy(sp.add_logk) for sp in records],
         phase_logk, [phase.vm for phase in phase_records], _compile_named_logk(records, db.named_expressions),
-        solutes, db.pitzer_mode, etheta, cl, macinnes,
+        solutes, db.pitzer_mode, db.llnl_mode, [sp.llnl_gflag for sp in records], etheta, cl, macinnes,
         [(phase.t_c, phase.p_c, phase.omega) for phase in phase_records],
         [endswith(phase.name, "(g)") for phase in phase_records], db,
     )
