@@ -100,7 +100,9 @@ end
 
 """从边界配置编译稳定的坐标顺序。固定行保留为解耦恒等约束。"""
 function CoordinateLayout(sys::CompiledSystem, prob::ExtensiveProblem;
-                          freeze_pe::Bool=prob.freeze_pe || sys.redox_mode !== :free, ncp_scale::Real=1)
+                          freeze_pe::Bool=prob.freeze_pe || sys.redox_mode !== :free, ncp_scale::Real=1,
+                          ncp::Symbol=:fb)
+    ncp in (:fb, :min) || throw(ArgumentError("NCP 必须是 :fb 或 :min"))
     prob.system === sys || throw(ArgumentError("广延库存与编译拓扑不一致"))
     isfinite(ncp_scale) && ncp_scale > 0 || throw(ArgumentError("NCP 尺度必须有限且为正"))
     n = nelements(sys)
@@ -138,7 +140,7 @@ function CoordinateLayout(sys::CompiledSystem, prob::ExtensiveProblem;
         phase_scales[p] = ncp_scale / max(1e-3, inventory)
     end
     return CoordinateLayout(kinds, ids, fixed, 1:n, cb, mu, ah2o, mh2o, mh, pp, lg,
-                            prob.charge_element_idx, Float64(ncp_scale), phase_scales)
+                            prob.charge_element_idx, Float64(ncp_scale), phase_scales, ncp)
 end
 
 @inline function _positive_power10(x)
@@ -251,7 +253,9 @@ function residual!(r::AbstractVector, x::AbstractVector, prob::ExtensiveProblem,
     return _residual_from_state!(r, x, prob, sys, layout, ws, state)
 end
 
-function _residual_from_state!(r, x, prob, sys, layout, ws, state)
+@inline _min_residual(a, b) = _primal_value(a) <= _primal_value(b) ? -a : -b
+
+function _residual_from_state!(r, x, prob, sys, layout, ws, state, phase_affinity=false)
     m, W = ws.molality, state.water
     charge = W * _aq_dot(sys.species_charge, m) - prob.Q_target
     @inbounds begin
@@ -287,7 +291,9 @@ function _residual_from_state!(r, x, prob, sys, layout, ws, state)
         end
         for (p, i) in enumerate(layout.pp)
             r[i] = if prob.phase_active_mask[p]
-                _fb_residual(layout.phase_scales[p]*x[i], prob.si_targets[p]-ws.phase_si[p])
+                a = layout.phase_scales[p] * x[i]
+                b = prob.si_targets[p] - ws.phase_si[p]
+                phase_affinity ? -b : layout.ncp === :min ? _min_residual(a, b) : _fb_residual(a, b)
             else
                 x[i]
             end

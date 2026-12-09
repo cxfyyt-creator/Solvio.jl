@@ -2,13 +2,27 @@
 abstract type AbstractEquilibriumSolver end
 
 """带物理验收与阻尼回溯的 LMA–NCP 半光滑牛顿配置。"""
-Base.@kwdef struct LMANCPSolver <: AbstractEquilibriumSolver
-    max_iter::Int = 80
-    tol::Float64 = 1e-11
-    ncp_scale::Float64 = 1.0
-    pe_error_tol::Float64 = 1e-4
-    verbose::Bool = false
+struct LMANCPSolver <: AbstractEquilibriumSolver
+    max_iter::Int
+    tol::Float64
+    ncp_scale::Float64
+    pe_error_tol::Float64
+    verbose::Bool
+    ncp::Symbol
+    function LMANCPSolver(max_iter, tol, ncp_scale, pe_error_tol, verbose, ncp::Symbol)
+        ncp in (:fb, :min) || throw(ArgumentError("NCP 必须是 :fb 或 :min"))
+        return new(max_iter, tol, ncp_scale, pe_error_tol, verbose, ncp)
+    end
 end
+
+LMANCPSolver(max_iter, tol, ncp_scale, pe_error_tol, verbose) =
+    LMANCPSolver(max_iter, tol, ncp_scale, pe_error_tol, verbose, :fb)
+LMANCPSolver(; max_iter=80, tol=1e-11, ncp_scale=1.0, pe_error_tol=1e-4, verbose=false, ncp=:fb) =
+    LMANCPSolver(max_iter, tol, ncp_scale, pe_error_tol, verbose, ncp)
+LMANCPSolver(ncp::Symbol; options...) = LMANCPSolver(; ncp, options...)
+
+_solver_ncp(::AbstractEquilibriumSolver) = :fb
+_solver_ncp(solver::LMANCPSolver) = solver.ncp
 
 """平衡快照。原始坐标保留供守恒诊断和局部微分。"""
 struct EquilibriumResult
@@ -35,7 +49,11 @@ struct EquilibriumResult
     phase_si::Vector{Float64}
     phase_status::Vector{Symbol}
     system::CompiledSystem
+    last_step::Float64
+    phase_switches::Int
 end
+
+EquilibriumResult(args::Vararg{Any,23}) = EquilibriumResult(args..., NaN, 0)
 
 function _rebuild_problem(sys, prob; tc=prob.tc, patm=prob.patm, b_elements=prob.b_elements,
                           B_O=prob.B_O, B_H2O=prob.B_H2O, Q_target=prob.Q_target,
@@ -348,7 +366,18 @@ function _step_limit(dx, layout)
     return scale
 end
 
-function _line_search!(x, r, trial, trial_r, dx, weights, prob, sys, layout, ws, merit)
+# Count changes in the amount-versus-undersaturation branch of each phase.
+function _phase_switches!(previous, x, si, prob, layout)
+    changes = 0
+    for (p,i) in enumerate(layout.pp)
+        active = prob.phase_active_mask[p] && layout.phase_scales[p]*x[i] > prob.si_targets[p]-si[p]
+        changes += previous[p] != active
+        previous[p] = active
+    end
+    return changes
+end
+
+function _line_search!(x, r, trial, trial_r, dx, weights, prob, sys, layout, ws, merit, last_step)
     step = _step_limit(dx, layout)
     for _ in 1:30
         @. trial = x + step*dx
@@ -362,6 +391,7 @@ function _line_search!(x, r, trial, trial_r, dx, weights, prob, sys, layout, ws,
             if finite_state && isfinite(value) && value < merit*(1 - 1e-4*step)
                 copyto!(x, trial)
                 copyto!(r, trial_r)
+                last_step[] = step
                 return true
             end
         end
@@ -404,7 +434,7 @@ function _reduced_hydrogen_polished(x, prob, sys, open, workspace)
     return abs(defect) <= _inventory_accuracy(prob.B_H2O)
 end
 
-function _newton_attempt(sys, prob, layout, initial, solver, workspace)
+function _newton_attempt(sys, prob, layout, initial, solver::LMANCPSolver, workspace)
     cache = _constant_logk(sys, prob)
     ws = workspace === nothing ? EquilibriumWorkspace(sys; thermo_cache=cache) :
          _with_thermo_cache(workspace, cache)
@@ -422,10 +452,14 @@ function _newton_attempt(sys, prob, layout, initial, solver, workspace)
     f!, config = _jacobian_workspace(sys, prob, layout, x, work_r, cache)
     residual!(r, x, prob, sys, layout, ws)
     norm_r = Inf
+    last_step = Ref(NaN)
+    phase_branch = falses(length(layout.pp))
+    _phase_switches!(phase_branch,x,ws.phase_si,prob,layout)
+    phase_switches = 0
     for iteration in 0:solver.max_iter
         ForwardDiff.jacobian!(J, f!, work_r, x, config, Val(false))
         all(isfinite, J) || return (; x, success=false, infeasible=false, iterations=iteration,
-                                    norm=Inf, reason="非有限残差雅可比")
+                                    norm=Inf, reason="非有限残差雅可比", last_step=last_step[], phase_switches)
         _balance_jacobian!(A, weights, scales, J)
         if layout.mh != 0 && !layout.fixed[layout.mh]
             mh = layout.mh
@@ -447,10 +481,10 @@ function _newton_attempt(sys, prob, layout, initial, solver, workspace)
         accepted = _physical_check(r, x, prob, layout, ws) && _inventory_polished(r, prob, layout)
         if norm_r <= solver.tol
             if !_water_activity_feasible(_positive_power10(x[layout.ah2o]))
-                return (; x, success=false, infeasible=false, iterations=iteration, norm=norm_r,
+                return (; x, success=false, infeasible=false, iterations=iteration, norm=norm_r, last_step=last_step[], phase_switches,
                          reason="水活度超出热力学可行域")
             elseif accepted
-                return (; x, success=true, infeasible=false, iterations=iteration, norm=norm_r, reason="")
+                return (; x, success=true, infeasible=false, iterations=iteration, norm=norm_r, last_step=last_step[], phase_switches, reason="")
             end
         end
         iteration == solver.max_iter && break
@@ -461,7 +495,7 @@ function _newton_attempt(sys, prob, layout, initial, solver, workspace)
         if issuccess(jac)
             dx = scales .* (jac \ (-rhs))
             all(isfinite, dx) && (moved = _line_search!(x, r, trial, trial_r, dx, weights,
-                                                       prob, sys, layout, ws, merit))
+                                                       prob, sys, layout, ws, merit, last_step))
         end
         if !moved
             # Solve the damped least-squares problem directly in balanced coordinates
@@ -474,7 +508,7 @@ function _newton_attempt(sys, prob, layout, initial, solver, workspace)
                 end
                 dx = scales .* (augmented \ target)
                 if all(isfinite, dx) && _line_search!(x, r, trial, trial_r, dx, weights,
-                                                      prob, sys, layout, ws, merit)
+                                                      prob, sys, layout, ws, merit, last_step)
                     moved = true
                     break
                 end
@@ -485,12 +519,13 @@ function _newton_attempt(sys, prob, layout, initial, solver, workspace)
             residual!(r, x, prob, sys, layout, ws)
             success = _physical_check(r, x, prob, layout, ws) && _inventory_polished(r, prob, layout) &&
                       maximum(abs, r) <= 1e-12
-            return (; x, success, infeasible=false, iterations=iteration, norm=norm_r,
+            return (; x, success, infeasible=false, iterations=iteration, norm=norm_r, last_step=last_step[], phase_switches,
                     reason=success ? "" : "线搜索无法降低残差")
         end
+        phase_switches += _phase_switches!(phase_branch,x,ws.phase_si,prob,layout)
     end
     return (; x, success=false, infeasible=false, iterations=solver.max_iter,
-            norm=norm_r, reason="超过迭代上限")
+            norm=norm_r, last_step=last_step[], phase_switches, reason="超过迭代上限")
 end
 
 function _newton(sys, prob, layout, initial, solver, workspace=nothing; restart_budget=nothing)
@@ -590,7 +625,8 @@ function _make_result(sys, prob, layout, step, status; seed=nothing, bound=Inf,
     return EquilibriumResult(step.success, step.infeasible, step.reason, step.iterations,
                              step.norm, layout, x, prob, W, -x[layout.cb], strength, aw,
                              status, input_pe, seed, pe_final, bound, molality,
-                             W .* molality, amounts, phase_si, pstatus, sys)
+                             W .* molality, amounts, phase_si, pstatus, sys, get(step, :last_step, NaN),
+                             get(step, :phase_switches, 0))
 end
 
 """求解广延平衡问题，可在同一接口下替换求解算法。"""
@@ -599,8 +635,7 @@ function equilibrate(sys::CompiledSystem, prob::ExtensiveProblem; x0=nothing, so
     return ws === nothing ? equilibrate(solver, sys, prob; x0) : equilibrate(solver, sys, prob; x0, ws)
 end
 
-function equilibrate(solver::LMANCPSolver, sys::CompiledSystem, input::ExtensiveProblem;
-                     x0=nothing, ws::Union{Nothing,EquilibriumWorkspace{Float64}}=nothing)
+function _solve_equilibrium(stepper, solver, sys, input, x0, ws)
     if ws !== nothing
         length(ws.molality) == nspecies(sys) && length(ws.phase_si) == nphases(sys) &&
             (ws.pitzer_scratch !== nothing) == sys.pitzer_mode ||
@@ -615,7 +650,7 @@ function equilibrate(solver::LMANCPSolver, sys::CompiledSystem, input::Extensive
                Q_target=Float64(input.Q_target), si_targets=Float64.(input.si_inputs),
                pH_prescribed=Float64(input.pH_prescribed), mass_water_prescribed=Float64(input.mass_water_prescribed),
                pe_prescribed=Float64(input.pe_prescribed), phase_start=Float64.(input.phase_start))
-    layout = CoordinateLayout(sys, prob; freeze_pe=true, ncp_scale=solver.ncp_scale)
+    layout = CoordinateLayout(sys, prob; freeze_pe=true, ncp_scale=solver.ncp_scale, ncp=_solver_ncp(solver))
     mode = sys.redox_mode
     fallback = mode === :fixed ? :prescribed : mode === :free ? :unresolved : :not_applicable
     invalid_water = !isfinite(prob.mass_water_prescribed) || prob.mass_water_prescribed < MIN_WATER_MASS ||
@@ -630,13 +665,13 @@ function equilibrate(solver::LMANCPSolver, sys::CompiledSystem, input::Extensive
     end
     x0 === nothing || length(x0) == length(layout) || throw(DimensionMismatch("x0 坐标长度不匹配"))
     if mode !== :free || prob.freeze_pe
-        step = _newton(sys, prob, layout, x0, solver, ws)
+        step = stepper(sys, prob, layout, x0, solver, ws, nothing)
         return _make_result(sys, prob, layout, step, fallback;
                             seed=mode === :free ? prob.pe_prescribed : nothing, workspace=ws)
     end
 
     guess = x0 === nothing ? prob.pe_prescribed : -Float64(x0[layout.mh])
-    open = CoordinateLayout(sys, prob; freeze_pe=false, ncp_scale=solver.ncp_scale)
+    open = CoordinateLayout(sys, prob; freeze_pe=false, ncp_scale=solver.ncp_scale, ncp=_solver_ncp(solver))
     tried = Vector{Float64}[]
     reduced = Tuple{Float64,NamedTuple}[]
     best = nothing
@@ -646,7 +681,7 @@ function equilibrate(solver::LMANCPSolver, sys::CompiledSystem, input::Extensive
         for (_, start) in Iterators.take(ranked, 8)
             start in tried && continue
             push!(tried, start)
-            step = _newton(sys, prob, open, start, solver, ws; restart_budget)
+            step = stepper(sys, prob, open, start, solver, ws, restart_budget)
             if step.success
                 bound = _pe_error_bound(sys, prob, open, step.x)
                 if bound <= solver.pe_error_tol
@@ -664,7 +699,7 @@ function equilibrate(solver::LMANCPSolver, sys::CompiledSystem, input::Extensive
             sort!(reduced; by=entry -> (!entry[2].success, entry[1], entry[2].norm))
             for (bound, step) in reduced
                 frozen_prob = _rebuild_problem(sys, prob; pe_prescribed=-step.x[open.mh])
-                frozen = _newton(sys, frozen_prob, layout, step.x, solver, ws; restart_budget)
+                frozen = stepper(sys, frozen_prob, layout, step.x, solver, ws, restart_budget)
                 if frozen.success && _reduced_hydrogen_polished(frozen.x, frozen_prob, sys, open, ws)
                     return _make_result(sys, frozen_prob, layout, frozen, :unresolved; seed=guess,
                                         bound, input_pe=prob.pe_prescribed, workspace=ws)
@@ -677,6 +712,13 @@ function equilibrate(solver::LMANCPSolver, sys::CompiledSystem, input::Extensive
         best = merge(best, (success=false, reason="约化 pe 系统未通过抛光"))
     end
     return _make_result(sys, prob, open, best, :unresolved; seed=guess, workspace=ws)
+end
+
+function equilibrate(solver::LMANCPSolver, sys::CompiledSystem, input::ExtensiveProblem;
+                     x0=nothing, ws::Union{Nothing,EquilibriumWorkspace{Float64}}=nothing)
+    return _solve_equilibrium(solver, sys, input, x0, ws) do system, problem, layout, initial, backend, workspace, restart_budget
+        _newton(system, problem, layout, initial, backend, workspace; restart_budget)
+    end
 end
 
 function _pool_index(sys, label)
@@ -909,6 +951,9 @@ function _run_equilibrium_chunks(f, n, threaded, ntasks)
     return nothing
 end
 
+_solver_workspace(::AbstractEquilibriumSolver, sys) = nothing
+_solver_workspace(::LMANCPSolver, sys) = EquilibriumWorkspace(sys)
+
 """
     batch_solve!(results, sys, problems; x0s=nothing, solver=LMANCPSolver(),
                  threaded=true, ntasks=Threads.nthreads(), warm_start_in_chunk=false)
@@ -928,7 +973,7 @@ function batch_solve!(results::AbstractVector{EquilibriumResult}, sys::CompiledS
         length(x0s) == n || throw(DimensionMismatch("初值数与问题数不匹配"))
     end
     _run_equilibrium_chunks(n, threaded, ntasks) do interval
-        workspace = solver isa LMANCPSolver ? EquilibriumWorkspace(sys) : nothing
+        workspace = _solver_workspace(solver, sys)
         previous = nothing
         for i in interval
             explicit = x0s === nothing ? nothing : x0s[i]

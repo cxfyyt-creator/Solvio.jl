@@ -14,7 +14,7 @@ export calc_standard_activity!, calc_llnl_activity!, calc_pitzer_activity!, calc
 
 export CoordinateLayout, coordinate_index, EquilibriumWorkspace, ExtensiveProblem
 export pr_pure_fugacity_coeff, gas_equilibrium_si_target, evaluate_state!, residual!, physical_convergence_check
-export AbstractEquilibriumSolver, LMANCPSolver, EquilibriumResult, equilibrate, speciate
+export AbstractEquilibriumSolver, LMANCPSolver, XLMASolver, EquilibriumResult, equilibrate, speciate
 export with_phases, with_tp, add_reaction, mix_problems, batch_solve!, batch_solve
 export SensitivityParamMap, param_index, SensitivityWorkspace, DifferentiabilityCertificate
 export SensitivityResult, implicit_sensitivity, coupled_extensive_sensitivities, batch_sensitivity
@@ -26,6 +26,7 @@ include("activity.jl")
 include("workspace.jl")
 include("residual.jl")
 include("solver.jl")
+include("solver_xlma.jl")
 include("sensitivity.jl")
 
 end

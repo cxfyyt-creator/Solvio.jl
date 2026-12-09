@@ -14,7 +14,10 @@ struct CoordinateLayout
     charge_element_idx::Int
     ncp_scale::Float64
     phase_scales::Vector{Float64}
+    ncp::Symbol
 end
+
+CoordinateLayout(args::Vararg{Any,14}) = CoordinateLayout(args..., :fb)
 
 Base.length(layout::CoordinateLayout) = length(layout.kinds)
 
