@@ -209,9 +209,17 @@ function _line_search!(x, r, trial, trial_r, dx, weights, prob, sys, layout, ws,
     return false
 end
 
-function _newton(sys, prob, layout, initial, solver)
+function _with_thermo_cache(ws::EquilibriumWorkspace, cache)
+    ws.thermo_cache === cache && return ws
+    return EquilibriumWorkspace(ws.species_logk, ws.log10_gamma, ws.log10_a, ws.log10_m,
+                                ws.molality, ws.phase_logk, ws.phase_si, ws.pitzer_scratch,
+                                ws.pitzer_lg_calc, cache)
+end
+
+function _newton(sys, prob, layout, initial, solver, workspace=nothing)
     cache = _constant_logk(sys, prob)
-    ws = EquilibriumWorkspace(sys; thermo_cache=cache)
+    ws = workspace === nothing ? EquilibriumWorkspace(sys; thermo_cache=cache) :
+         _with_thermo_cache(workspace, cache)
     x = initial === nothing ? _initial_coordinates(sys, prob, layout, ws) : Float64.(initial)
     length(x) == length(layout) || throw(DimensionMismatch("x0 坐标长度不匹配"))
     _set_fixed_coordinates!(x, prob, layout)
@@ -298,15 +306,17 @@ function _pe_error_bound(sys, prob, layout, x)
 end
 
 function _make_result(sys, prob, layout, step, status; seed=nothing, bound=Inf,
-                      input_pe=status === :not_applicable ? nothing : prob.pe_prescribed)
+                      input_pe=status === :not_applicable ? nothing : prob.pe_prescribed,
+                      workspace=nothing)
     x = step.x
     xusable = _valid_coordinates(x, layout)
-    ws = EquilibriumWorkspace(sys)
+    ws = workspace === nothing ? EquilibriumWorkspace(sys) : _with_thermo_cache(workspace, nothing)
     if xusable
         state = evaluate_state!(ws, x, prob, sys, layout)
         W, aw, strength = state.water, state.aw, state.strength
     else
         W, aw, strength = prob.mass_water_prescribed, NaN, NaN
+        fill!(ws.molality, 0.0)
         fill!(ws.phase_si, NaN)
     end
     amounts = [prob.phase_active_mask[p] ? x[layout.pp[p]] : 0.0 for p in 1:nphases(sys)]
@@ -323,17 +333,28 @@ function _make_result(sys, prob, layout, step, status; seed=nothing, bound=Inf,
         pstatus[p] !== :active && -1e-13 < amounts[p] < 0 && (amounts[p] = 0.)
     end
     pe_final = status === :prescribed ? prob.pe_prescribed : status === :identified ? -x[layout.mh] : nothing
+    # 批量调用可继续复用同一暂存区，结果持有独立的数值快照。
+    molality = workspace === nothing ? ws.molality : copy(ws.molality)
+    phase_si = workspace === nothing ? ws.phase_si : copy(ws.phase_si)
     return EquilibriumResult(step.success, step.infeasible, step.reason, step.iterations,
                              step.norm, layout, x, prob, W, -x[layout.cb], strength, aw,
-                             status, input_pe, seed, pe_final, bound, ws.molality,
-                             W .* ws.molality, amounts, ws.phase_si, pstatus, sys)
+                             status, input_pe, seed, pe_final, bound, molality,
+                             W .* molality, amounts, phase_si, pstatus, sys)
 end
 
 """求解广延平衡问题，可在同一接口下替换求解算法。"""
-equilibrate(sys::CompiledSystem, prob::ExtensiveProblem; x0=nothing, solver=LMANCPSolver()) =
-    equilibrate(solver, sys, prob; x0)
+function equilibrate(sys::CompiledSystem, prob::ExtensiveProblem; x0=nothing, solver=LMANCPSolver(),
+                     ws=nothing)
+    return ws === nothing ? equilibrate(solver, sys, prob; x0) : equilibrate(solver, sys, prob; x0, ws)
+end
 
-function equilibrate(solver::LMANCPSolver, sys::CompiledSystem, input::ExtensiveProblem; x0=nothing)
+function equilibrate(solver::LMANCPSolver, sys::CompiledSystem, input::ExtensiveProblem;
+                     x0=nothing, ws::Union{Nothing,EquilibriumWorkspace{Float64}}=nothing)
+    if ws !== nothing
+        length(ws.molality) == nspecies(sys) && length(ws.phase_si) == nphases(sys) &&
+            (ws.pitzer_scratch !== nothing) == sys.pitzer_mode ||
+            throw(DimensionMismatch("平衡工作区与编译系统不匹配"))
+    end
     solver.max_iter >= 0 && isfinite(solver.tol) && solver.tol > 0 &&
         isfinite(solver.pe_error_tol) && solver.pe_error_tol > 0 ||
         throw(ArgumentError("无效的求解器迭代上限或容差"))
@@ -354,18 +375,18 @@ function equilibrate(solver::LMANCPSolver, sys::CompiledSystem, input::Extensive
         x[layout.cb] = -prob.pH_prescribed
         step = (; x, success=false, infeasible=true, iterations=0, norm=Inf,
                 reason=invalid_water ? "水质量或氧库存超出可行域" : "元素库存必须有限且非负")
-        return _make_result(sys, prob, layout, step, fallback)
+        return _make_result(sys, prob, layout, step, fallback; workspace=ws)
     end
     x0 === nothing || length(x0) == length(layout) || throw(DimensionMismatch("x0 坐标长度不匹配"))
     if mode !== :free || prob.freeze_pe
-        step = _newton(sys, prob, layout, x0, solver)
+        step = _newton(sys, prob, layout, x0, solver, ws)
         return _make_result(sys, prob, layout, step, fallback;
-                            seed=mode === :free ? prob.pe_prescribed : nothing)
+                            seed=mode === :free ? prob.pe_prescribed : nothing, workspace=ws)
     end
 
     guess = x0 === nothing ? prob.pe_prescribed : -Float64(x0[layout.mh])
     frozen_prob = _rebuild_problem(sys, prob; pe_prescribed=guess)
-    frozen = _newton(sys, frozen_prob, layout, x0, solver)
+    frozen = _newton(sys, frozen_prob, layout, x0, solver, ws)
     open = CoordinateLayout(sys, prob; freeze_pe=false, ncp_scale=solver.ncp_scale)
     seeds = prob.redox_supported ? unique([guess, prob.pe_prescribed, 4., 0., 8., -5., 10.]) : [guess]
     for seed in seeds
@@ -373,18 +394,18 @@ function equilibrate(solver::LMANCPSolver, sys::CompiledSystem, input::Extensive
             frozen
         else
             other = _rebuild_problem(sys, prob; pe_prescribed=seed)
-            _newton(sys, other, layout, nothing, solver)
+            _newton(sys, other, layout, nothing, solver, ws)
         end
         reference.success || continue
         _pe_error_bound(sys, prob, open, reference.x) <= solver.pe_error_tol || continue
-        step = _newton(sys, prob, open, reference.x, solver)
+        step = _newton(sys, prob, open, reference.x, solver, ws)
         step.success || continue
         bound = _pe_error_bound(sys, prob, open, step.x)
         if bound <= solver.pe_error_tol
-            return _make_result(sys, prob, open, step, :identified; seed=guess, bound)
+            return _make_result(sys, prob, open, step, :identified; seed=guess, bound, workspace=ws)
         end
     end
-    return _make_result(sys, frozen_prob, layout, frozen, :unresolved; seed=guess, input_pe=prob.pe_prescribed)
+    return _make_result(sys, frozen_prob, layout, frozen, :unresolved; seed=guess, input_pe=prob.pe_prescribed, workspace=ws)
 end
 
 function _pool_index(sys, label)
@@ -597,4 +618,63 @@ function mix_problems(sys::CompiledSystem, results_and_weights;
                             pH_prescribed=ph_seed/mass, pe_prescribed=pe_seed/mass,
                             phase_active_mask=falses(nphases(sys)), redox_supported=supported)
     return phases === nothing ? prob : with_phases(prob, sys, phases)
+end
+
+function _run_equilibrium_chunks(f, n, threaded, ntasks)
+    ntasks > 0 || throw(ArgumentError("任务数必须为正"))
+    iszero(n) && return nothing
+    chunks = min(ntasks, n)
+    if threaded && chunks > 1 && Threads.nthreads() > 1
+        @sync for k in 1:chunks
+            interval = (fld((k-1)*n,chunks)+1):fld(k*n,chunks)
+            Threads.@spawn f(interval)
+        end
+    else
+        for k in 1:chunks
+            interval = (fld((k-1)*n,chunks)+1):fld(k*n,chunks)
+            f(interval)
+        end
+    end
+    return nothing
+end
+
+"""
+    batch_solve!(results, sys, problems; x0s=nothing, solver=LMANCPSolver(),
+                 threaded=true, ntasks=Threads.nthreads(), warm_start_in_chunk=false)
+
+每个连续分块独占工作区，结果顺序与输入一致。热启动仅在块内传递，显式初值优先。
+"""
+function batch_solve!(results::AbstractVector{EquilibriumResult}, sys::CompiledSystem,
+                      problems::AbstractVector{<:ExtensiveProblem};
+                      x0s::Union{Nothing,AbstractVector}=nothing,
+                      solver::AbstractEquilibriumSolver=LMANCPSolver(), threaded::Bool=true,
+                      ntasks::Int=Threads.nthreads(), warm_start_in_chunk::Bool=false)
+    Base.require_one_based_indexing(results, problems)
+    n = length(problems)
+    length(results) == n || throw(DimensionMismatch("结果数与问题数不匹配"))
+    if x0s !== nothing
+        Base.require_one_based_indexing(x0s)
+        length(x0s) == n || throw(DimensionMismatch("初值数与问题数不匹配"))
+    end
+    _run_equilibrium_chunks(n, threaded, ntasks) do interval
+        workspace = solver isa LMANCPSolver ? EquilibriumWorkspace(sys) : nothing
+        previous = nothing
+        for i in interval
+            explicit = x0s === nothing ? nothing : x0s[i]
+            inherited = warm_start_in_chunk && explicit === nothing && previous !== nothing
+            start = inherited ? previous : explicit
+            result = equilibrate(sys, problems[i]; solver, x0=start, ws=workspace)
+            if inherited && !result.converged
+                result = equilibrate(sys, problems[i]; solver, ws=workspace)
+            end
+            results[i] = result
+            previous = warm_start_in_chunk && result.converged ? result.x : nothing
+        end
+    end
+    return results
+end
+
+"""分配结果数组并批量求解。"""
+function batch_solve(sys::CompiledSystem, problems::AbstractVector{<:ExtensiveProblem}; kwargs...)
+    return batch_solve!(Vector{EquilibriumResult}(undef, length(problems)), sys, problems; kwargs...)
 end

@@ -1,0 +1,165 @@
+@testset "灵敏度参数映射与防御" begin
+    db = load_database(:phreeqc)
+    sys = compile_system(db; elements=["Ca","S(6)"], phases=["Gypsum"], redox_mode=:free)
+    map = SensitivityParamMap(sys; include_Q_target=true, include_si_targets=true)
+    @test param_index(map,:tc) == 1
+    @test param_index(map,:patm) == 2
+    @test param_index(map,:B_O) == 5
+    @test param_index(map,:B_H2O) == 6
+    @test param_index(map,:Q_target) == 7
+    @test param_index(map,:si_Gypsum) == 8
+    @test param_index(map,:unknown) === nothing
+    failed = equilibrate(sys,ExtensiveProblem(sys; B_O=0.))
+    sen = implicit_sensitivity(sys,failed)
+    @test sen.certificate.status === :not_converged && !sen.certificate.smooth
+    @test all(isnan,sen.dx_du) && all(isnan,sen.dmoles_du)
+end
+
+function compare_phase4a_derivatives(label,sys,res; include_Q_target=false, include_si_targets=false)
+    @test res.converged
+    map = SensitivityParamMap(sys;include_Q_target,include_si_targets)
+    work = SensitivityWorkspace(sys,res.layout,map)
+    sen = implicit_sensitivity(sys,res;ws=work,include_Q_target,include_si_targets)
+    @test sen.certificate.smooth
+    identified = res.pe_status === :identified
+    analytic = phase4a_sensitivity_matrix(sen;report_pe=identified)
+    reference = phase4a_high_precision_difference(sys,res,map)
+    errors = maximum(abs.(analytic - reference);dims=1)
+    largest = maximum(errors)
+    @test all(isfinite,analytic)
+    @test largest < 1e-6
+    @test maximum(abs,analytic[:,2]) > 1e-9
+    if identified
+        @test maximum(abs,sen.dpe_du-reference[5,:]) < 1e-6
+    end
+    println("SENSITIVITY_FD ",label," max=",largest," per_parameter=",vec(errors))
+    return sen
+end
+
+@testset "多相与 Pitzer 观测量全导数" begin
+    for (name, label) in (("01",:gypsum),("10",:calcite))
+        sys,res = phase4a_mineral_case(label)
+        sen = compare_phase4a_derivatives(name,sys,res)
+        @test sen.certificate.status === :reduced_smooth && sen.certificate.redox_degraded
+        @test all(isnan,sen.dpe_du) && all(iszero,sen.dx_du[res.layout.mh,:])
+        @test abs(sen.dW_du[param_index(sen.param_map,:patm)]) > 1e-10
+        result = coupled_extensive_sensitivities(sen)
+        @test result.dmoles_du === sen.dmoles_du && result.certificate === sen.certificate
+        if label === :calcite
+            optional = compare_phase4a_derivatives("10 optional Q/SI",sys,res;
+                                                   include_Q_target=true,include_si_targets=true)
+            j = param_index(optional.param_map,Symbol("si_CO2(g)"))
+            @test abs(optional.dphase_si_du[phase_index(sys,"CO2(g)"),j]) > 0.99
+        end
+    end
+    for (label,mixed) in (("Pitzer NaCl",false),("Pitzer mix",true))
+        sys,res = phase4a_brine_case(mixed)
+        sen = compare_phase4a_derivatives(label,sys,res)
+        @test sen.certificate.status === :smooth && !sen.certificate.redox_degraded
+        @test all(iszero,sen.dpe_du)
+    end
+end
+
+@testset "自由 pe 认证与 Fe 稀释扫描" begin
+    sys = phase4a_iron_system()
+    res = phase4a_iron_case(sys,1e-3)
+    sen = compare_phase4a_derivatives("Fe",sys,res)
+    @test res.pe_status === :identified && sen.certificate.status === :smooth
+    @test !sen.certificate.redox_degraded && all(isfinite,sen.dpe_du)
+    @test abs(sen.dpe_du[param_index(sen.param_map,:B_H2O)]) > 1.0
+    states = Symbol[]
+    for power in 2:12
+        molality = 10.0^-power
+        solution = phase4a_iron_case(sys,molality)
+        certified = implicit_sensitivity(sys,solution)
+        @test solution.converged && certified.certificate.smooth
+        @test all(isfinite,certified.dW_du)
+        push!(states,solution.pe_status)
+        if solution.pe_status === :identified
+            @test certified.certificate.status === :smooth
+        else
+            @test certified.certificate.status === :reduced_smooth && all(isnan,certified.dpe_du)
+        end
+        println("FE_DILUTION ",molality," ",solution.pe_status," ",certified.certificate.status,
+                " ",something(solution.pe_final,NaN)," ",solution.pe_err_bound)
+    end
+    @test first(states) === :identified && last(states) === :unresolved
+    first_unresolved = findfirst(==(:unresolved),states)
+    @test first_unresolved !== nothing && all(==(:unresolved),states[first_unresolved:end])
+
+    salt = compile_system(load_database(:phreeqc);elements=["Na","Cl"],redox_mode=:free)
+    seed = speciate(salt,Dict("Na"=>.1,"Cl"=>.1);tc=25.,patm=50.)
+    water = equilibrate(salt,add_reaction(seed,salt,Dict{String,Float64}());x0=seed.x)
+    salt_sen = compare_phase4a_derivatives("NaCl unresolved",salt,water)
+    @test salt_sen.certificate.status === :reduced_smooth && all(isnan,salt_sen.dpe_du)
+end
+
+@testset "石膏耗尽临界与一侧解析导数" begin
+    sys = compile_system(load_database(:phreeqc);elements=["Ca","S(6)"],phases=["Gypsum"],redox_mode=:free)
+    base = speciate(sys,Dict{String,Float64}();pe=4.)
+    function fully_dissolved(c)
+        p = add_reaction(base,sys,"CaSO4:2H2O"=>c)
+        r = equilibrate(sys,p)
+        r.converged || error("临界搜索的无固相求解失败")
+        return r
+    end
+    low, high = 0.015,0.0165
+    @test only(fully_dissolved(low).phase_si) < 0 < only(fully_dissolved(high).phase_si)
+    for _ in 1:38
+        mid = (low+high)/2
+        if only(fully_dissolved(mid).phase_si) > 0
+            high = mid
+        else
+            low = mid
+        end
+    end
+    critical = (low+high)/2
+    println("GYPSUM_CRITICAL=",critical)
+    for (c,classification) in ((0.005,:inactive),(0.015,:inactive),(critical-1e-9,:degenerate_boundary),
+         (critical,:degenerate_boundary),(critical+1e-9,:degenerate_boundary),(0.0165,:active),(0.05,:active))
+        prob = with_phases(base,sys,Dict("Gypsum"=>(0.,c)))
+        initial = fully_dissolved(min(c,critical)).x
+        r = equilibrate(sys,prob;x0=initial)
+        @test r.converged
+        sen = implicit_sensitivity(sys,r)
+        cert = sen.certificate
+        @test only(cert.phase_status) === classification
+        expected = classification === :inactive ? 0.036032 : 0.0
+        vector = [0.,0.,1.,1.,6.,-8.]
+        dW = sum(sen.dW_du .* vector)
+        if classification === :degenerate_boundary
+            @test cert.status === :degenerate_boundary && !cert.smooth && all(isnan,sen.dx_du)
+        else
+            @test cert.smooth && abs(dW-expected) < 1e-7
+        end
+        println("GYPSUM_SCAN ",c," ",only(r.phase_moles)," ",only(cert.phase_margins)," ",classification,
+                " ",cert.status," ",dW)
+    end
+end
+
+function phase4a_implicit_alloc(sys,res,work)
+    implicit_sensitivity(sys,res;ws=work)
+    return @allocated implicit_sensitivity(sys,res;ws=work)
+end
+
+@testset "预分配、失败状态与求导开销" begin
+    sys,res = phase4a_mineral_case(:calcite)
+    map = SensitivityParamMap(sys)
+    work = SensitivityWorkspace(sys,res.layout,map)
+    sen = implicit_sensitivity(sys,res;ws=work)
+    first_copy = copy(sen.dmoles_du)
+    @test implicit_sensitivity(sys,res;ws=work).dmoles_du == first_copy
+    @test sen.dmoles_du == first_copy
+    @test implicit_sensitivity(sys,res;cond_tol=0.9).certificate.status === :ill_conditioned
+    other = compile_system(load_database(:phreeqc);elements=["Ca","C"],phases=["Calcite","CO2(g)"],redox_mode=:free)
+    @test_throws ArgumentError SensitivityWorkspace(sys,res.layout,SensitivityParamMap(other))
+    phase4a_finite_difference(sys,res,map;richardson=false)
+    implicit_us = minimum([@elapsed(for _ in 1:40; implicit_sensitivity(sys,res;ws=work); end)
+                           for _ in 1:3])/40*1e6
+    finite_us = minimum([@elapsed(for _ in 1:3; phase4a_finite_difference(sys,res,map;richardson=false); end)
+                         for _ in 1:3])/3*1e6
+    bytes = phase4a_implicit_alloc(sys,res,work)
+    @test bytes < 16_384
+    @test implicit_us < finite_us
+    println("SENSITIVITY_COST_TEST ",(implicit_us,finite_us,finite_us/implicit_us,bytes))
+end

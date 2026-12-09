@@ -32,3 +32,6 @@ include("test_activity.jl")
 
 include("test_solver.jl")
 include("test_benchmarks_10cases.jl")
+include("phase4a_helpers.jl")
+include("test_sensitivity.jl")
+include("test_batch.jl")

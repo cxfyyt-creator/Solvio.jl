@@ -248,6 +248,10 @@ function residual!(r::AbstractVector, x::AbstractVector, prob::ExtensiveProblem,
     Base.require_one_based_indexing(r, x)
     length(r) == length(layout) || throw(DimensionMismatch("残差长度不匹配"))
     state = evaluate_state!(ws, x, prob, sys, layout)
+    return _residual_from_state!(r, x, prob, sys, layout, ws, state)
+end
+
+function _residual_from_state!(r, x, prob, sys, layout, ws, state)
     m, W = ws.molality, state.water
     charge = W * _aq_dot(sys.species_charge, m) - prob.Q_target
     @inbounds begin

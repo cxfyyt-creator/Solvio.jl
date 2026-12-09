@@ -15,7 +15,9 @@ export calc_standard_activity!, calc_pitzer_activity!, calc_activity!, aqueous_w
 export CoordinateLayout, coordinate_index, EquilibriumWorkspace, ExtensiveProblem
 export pr_pure_fugacity_coeff, gas_equilibrium_si_target, evaluate_state!, residual!, physical_convergence_check
 export AbstractEquilibriumSolver, LMANCPSolver, EquilibriumResult, equilibrate, speciate
-export with_phases, with_tp, add_reaction, mix_problems
+export with_phases, with_tp, add_reaction, mix_problems, batch_solve!, batch_solve
+export SensitivityParamMap, param_index, SensitivityWorkspace, DifferentiabilityCertificate
+export SensitivityResult, implicit_sensitivity, coupled_extensive_sensitivities, batch_sensitivity
 
 include("database.jl")
 include("subgraph.jl")
