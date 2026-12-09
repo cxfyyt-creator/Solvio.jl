@@ -1,3 +1,600 @@
-"""
-规划 LMA 与 Fischer–Burmeister NCP 的半光滑牛顿求解，预留 xLMA 扩展接口。
-"""
+"""公共平衡求解接口。不同算法共享 CompiledSystem 和 ExtensiveProblem。"""
+abstract type AbstractEquilibriumSolver end
+
+"""带物理验收与阻尼回溯的 LMA–NCP 半光滑牛顿配置。"""
+Base.@kwdef struct LMANCPSolver <: AbstractEquilibriumSolver
+    max_iter::Int = 80
+    tol::Float64 = 1e-11
+    ncp_scale::Float64 = 1.0
+    pe_error_tol::Float64 = 1e-4
+    verbose::Bool = false
+end
+
+"""平衡快照。原始坐标保留供守恒诊断和局部微分。"""
+struct EquilibriumResult
+    converged::Bool
+    infeasible::Bool
+    infeasible_reason::String
+    iterations::Int
+    max_scaled_residual::Float64
+    layout::CoordinateLayout
+    x::Vector{Float64}
+    problem::ExtensiveProblem{Float64}
+    mass_water::Float64
+    pH::Float64
+    ionic_strength::Float64
+    water_activity::Float64
+    pe_status::Symbol
+    pe_input::Union{Float64,Nothing}
+    pe_guess::Union{Float64,Nothing}
+    pe_final::Union{Float64,Nothing}
+    pe_err_bound::Float64
+    molality::Vector{Float64}
+    moles::Vector{Float64}
+    phase_moles::Vector{Float64}
+    phase_si::Vector{Float64}
+    phase_status::Vector{Symbol}
+    system::CompiledSystem
+end
+
+function _rebuild_problem(sys, prob; tc=prob.tc, patm=prob.patm, b_elements=prob.b_elements,
+                          B_O=prob.B_O, B_H2O=prob.B_H2O, Q_target=prob.Q_target,
+                          si_targets=prob.si_inputs, fixed_pH=prob.fixed_pH, pH_prescribed=prob.pH_prescribed,
+                          charge_element_idx=prob.charge_element_idx, fixed_water_mass=prob.fixed_water_mass,
+                          mass_water_prescribed=prob.mass_water_prescribed, pe_prescribed=prob.pe_prescribed,
+                          phase_active_mask=prob.phase_active_mask, phase_start=prob.phase_start,
+                          redox_supported=prob.redox_supported, freeze_pe=prob.freeze_pe)
+    prob.system === sys || throw(ArgumentError("广延库存与编译拓扑不一致"))
+    return ExtensiveProblem(sys; tc, patm, b_elements, B_O, B_H2O, Q_target, si_targets,
+                            fixed_pH, pH_prescribed, charge_element_idx, fixed_water_mass,
+                            mass_water_prescribed, pe_prescribed, phase_active_mask,
+                            phase_start, redox_supported, freeze_pe)
+end
+
+@inline function _mb_aqueous(sys, ws, row)
+    result = 0.0
+    @inbounds for i in 1:nspecies(sys)
+        result += sys.elem_matrix[row, i] * ws.molality[i]
+    end
+    return result
+end
+
+function _initial_coordinates(sys, prob, layout, ws)
+    x = zeros(length(layout))
+    W = prob.mass_water_prescribed
+    nspecial = layout.mh == 0 ? 2 : 3
+    x[layout.cb] = -prob.pH_prescribed
+    x[layout.mh2o] = log10(W)
+    layout.mh == 0 || (x[layout.mh] = -prob.pe_prescribed)
+    aqueous_seeds = zeros(length(layout.mb))
+    for p in 1:nphases(sys)
+        x[layout.pp[p]] = prob.phase_active_mask[p] ? prob.phase_start[p] : 0.0
+    end
+    strength = 1e-7
+    for i in layout.mb
+        remaining = prob.b_elements[i]
+        for p in 1:nphases(sys)
+            remaining -= sys.phase_elem[i, p] * x[layout.pp[p]]
+        end
+        seed = remaining / W
+        if seed <= 1e-14 && prob.b_elements[i] > 0
+            seed = min(0.012, 0.5prob.b_elements[i]/W)
+        end
+        aqueous_seeds[i] = max(seed, 0.0)
+        master_amount = sys.elem_matrix[i, nspecial+i]
+        c = max(aqueous_seeds[i]/master_amount, 1e-75)
+        x[i] = log10(c)
+        strength += 0.5 * sys.species_charge[nspecial+i]^2 * c
+    end
+    x[layout.mu] = min(strength, 10.0)
+    x[layout.ah2o] = log10(max(0.01, 1 - AH2O_FACTOR * sum(aqueous_seeds)))
+    # 先在固定水、pH、pe 下校正水相配分，避免弱主物种的绝对初值过大。
+    for _ in 1:6
+        state = evaluate_state!(ws, x, prob, sys, layout)
+        for i in layout.mb
+            available = aqueous_seeds[i]
+            current = _mb_aqueous(sys, ws, i)
+            if available > 0 && current > 0
+                x[i] += clamp(log10(available/current), -8, 3)
+            end
+            if sys.pitzer_mode
+                # 同步更新主物种活度与 γ，使初始化的 m=a/γ 不随 γ 单独跳变。
+                basis = nspecial + i
+                x[i] += clamp(ws.pitzer_lg_calc[basis], -5, 5) - ws.log10_gamma[basis]
+            end
+        end
+        if sys.pitzer_mode
+            for (j, i) in enumerate(sys.solutes)
+                x[layout.lg[j]] = clamp(ws.pitzer_lg_calc[i], -5, 5)
+            end
+        end
+        actual_i = sum(i -> 0.5*sys.species_charge[i]^2*ws.molality[i], sys.solutes)
+        x[layout.mu] = clamp(actual_i, 1e-12, 10.)
+        x[layout.ah2o] = log10(clamp(state.aw_calc, 0.01, 1.0))
+    end
+    return x
+end
+
+@inline function _valid_coordinates(x, layout)
+    return all(isfinite, x) && x[layout.mu] > 0 && x[layout.mh2o] >= log10(MIN_WATER_MASS) &&
+           -15 < x[layout.ah2o] < 3
+end
+
+function _set_fixed_coordinates!(x, prob, layout)
+    prob.fixed_pH && (x[layout.cb] = -prob.pH_prescribed)
+    prob.fixed_water_mass && (x[layout.mh2o] = log10(prob.mass_water_prescribed))
+    layout.mh != 0 && layout.fixed[layout.mh] && (x[layout.mh] = -prob.pe_prescribed)
+    for (p, i) in enumerate(layout.pp)
+        prob.phase_active_mask[p] || (x[i] = 0.0)
+    end
+    return x
+end
+
+struct _EquilibriumJacobianTag end
+
+function _constant_logk(sys, prob)
+    prob.patm > 1 && return nothing
+    species, phases = zeros(nspecies(sys)), zeros(nphases(sys))
+    calc_species_logk!(species, sys, prob.tc, prob.patm)
+    calc_phase_logk!(phases, sys, prob.tc, prob.patm)
+    return _EquilibriumThermoCache(prob.tc, prob.patm, species, phases)
+end
+
+function _jacobian_workspace(sys, prob, layout, x, r, cache=nothing)
+    chunk = ForwardDiff.Chunk{4}()
+    tag = ForwardDiff.Tag(_EquilibriumJacobianTag(), Float64)
+    workspace = EquilibriumWorkspace(sys, ForwardDiff.Dual{typeof(tag),Float64,4}; thermo_cache=cache)
+    f!(out, input) = residual!(out, input, prob, sys, layout, workspace)
+    config = ForwardDiff.JacobianConfig(f!, r, x, chunk, tag)
+    return f!, config
+end
+
+function _balance_jacobian!(A, weights, scales, J)
+    for i in axes(J, 1)
+        row_max = maximum(abs, view(J, i, :))
+        weights[i] = inv(max(row_max, 1e-12))
+        for j in axes(J, 2)
+            A[i, j] = weights[i] * J[i, j]
+        end
+    end
+    for j in axes(J, 2)
+        largest = maximum(abs, view(A, :, j))
+        scales[j] = inv(max(largest, 0.01))
+        for i in axes(J, 1)
+            A[i, j] *= scales[j]
+        end
+    end
+    return nothing
+end
+
+function _step_limit(dx, layout)
+    scale = 1.0
+    for i in eachindex(dx)
+        limit = if i == layout.cb || i == layout.mh
+            2.
+        elseif i == layout.mh2o
+            0.25
+        elseif i == layout.ah2o
+            0.30
+        elseif i in layout.lg
+            1.0
+        elseif i in layout.mb
+            4.
+        else
+            Inf
+        end
+        abs(dx[i]) > limit && (scale = min(scale, limit/abs(dx[i])))
+    end
+    return scale
+end
+
+function _line_search!(x, r, trial, trial_r, dx, weights, prob, sys, layout, ws, merit)
+    step = _step_limit(dx, layout)
+    for _ in 1:30
+        @. trial = x + step*dx
+        if _valid_coordinates(trial, layout)
+            residual!(trial_r, trial, prob, sys, layout, ws)
+            value = 0.0
+            for j in eachindex(r)
+                value += (weights[j]*trial_r[j])^2
+            end
+            if isfinite(value) && value < merit*(1 - 1e-4*step)
+                copyto!(x, trial)
+                copyto!(r, trial_r)
+                return true
+            end
+        end
+        step *= 0.5
+    end
+    return false
+end
+
+function _newton(sys, prob, layout, initial, solver)
+    cache = _constant_logk(sys, prob)
+    ws = EquilibriumWorkspace(sys; thermo_cache=cache)
+    x = initial === nothing ? _initial_coordinates(sys, prob, layout, ws) : Float64.(initial)
+    length(x) == length(layout) || throw(DimensionMismatch("x0 坐标长度不匹配"))
+    _set_fixed_coordinates!(x, prob, layout)
+    if !_valid_coordinates(x, layout)
+        return (; x, success=false, infeasible=x[layout.mh2o] < log10(MIN_WATER_MASS),
+                iterations=0, norm=Inf, reason="初值超出可行域")
+    end
+    n = length(x)
+    J, A = zeros(n, n), zeros(n, n)
+    r, work_r, trial_r, trial = zeros(n), zeros(n), zeros(n), zeros(n)
+    weights, scales = ones(n), ones(n)
+    f!, config = _jacobian_workspace(sys, prob, layout, x, work_r, cache)
+    residual!(r, x, prob, sys, layout, ws)
+    norm_r = Inf
+    for iteration in 0:solver.max_iter
+        ForwardDiff.jacobian!(J, f!, work_r, x, config, Val(false))
+        all(isfinite, J) || return (; x, success=false, infeasible=false, iterations=iteration,
+                                    norm=Inf, reason="非有限残差雅可比")
+        _balance_jacobian!(A, weights, scales, J)
+        rhs = weights .* r
+        norm_r = maximum(abs, rhs)
+        accepted = _physical_check(r, x, prob, layout, ws)
+        if accepted && norm_r <= solver.tol
+            return (; x, success=true, infeasible=false, iterations=iteration, norm=norm_r, reason="")
+        end
+        iteration == solver.max_iter && break
+        solver.verbose && @info "LMA–NCP" iteration norm_r
+        merit = sum(abs2, rhs)
+        jac = lu(A; check=false)
+        moved = false
+        if issuccess(jac)
+            dx = scales .* (jac \ (-rhs))
+            all(isfinite, dx) && (moved = _line_search!(x, r, trial, trial_r, dx, weights,
+                                                       prob, sys, layout, ws, merit))
+        end
+        if !moved
+            H = A' * A
+            gradient = A' * rhs
+            for damping in (1e-12, 1e-9, 1e-6, 1e-3, 0.1, 1.0)
+                dx = scales .* ((H + damping*I) \ (-gradient))
+                if all(isfinite, dx) && _line_search!(x, r, trial, trial_r, dx, weights,
+                                                      prob, sys, layout, ws, merit)
+                    moved = true
+                    break
+                end
+            end
+        end
+        if !moved
+            # 失败的试探会改变暂存，恢复当前坐标的物理状态再判定。
+            residual!(r, x, prob, sys, layout, ws)
+            success = _physical_check(r, x, prob, layout, ws) && maximum(abs, r) <= 1e-12
+            return (; x, success, infeasible=false, iterations=iteration, norm=norm_r,
+                    reason=success ? "" : "线搜索无法降低残差")
+        end
+    end
+    return (; x, success=false, infeasible=false, iterations=solver.max_iter,
+            norm=norm_r, reason="超过迭代上限")
+end
+
+function _pe_error_bound(sys, prob, layout, x)
+    n, mh = length(x), layout.mh
+    scratch, J = zeros(n), zeros(n, n)
+    f!, config = _jacobian_workspace(sys, prob, layout, x, scratch)
+    ForwardDiff.jacobian!(J, f!, scratch, x, config, Val(false))
+    rows = [i for i in 1:n if i != mh]
+    block = J[rows, rows]
+    rscale = [inv(max(maximum(abs, view(block, i, :)), 1e-12)) for i in axes(block, 1)]
+    colscale = [inv(max(maximum(abs, view(block, :, j).*rscale), 1e-12)) for j in axes(block, 2)]
+    scaled = (rscale .* block) .* transpose(colscale)
+    target = colscale .* J[mh, rows]
+    adjoint = pinv(scaled'; rtol=1e-10) * target
+    # 其他坐标若有影响 H−2O 的未约束方向，Schur 补不能认证 pe。
+    norm(scaled' * adjoint - target, Inf) <= 1e-8 * max(norm(target, Inf), eps()) || return Inf
+    weights = rscale .* adjoint
+    schur = abs(J[mh, mh] - dot(weights, J[rows, mh]))
+    # 若 pe 列在其他约束的尺度化行空间中不可分辨，禁止据噪声签发证书。
+    isfinite(schur) && schur > 32eps(Float64)*max(1., abs(J[mh,mh])) || return Inf
+    W = _positive_power10(x[layout.mh2o])
+    envelope = _row_tolerance(mh, W, prob, layout)
+    for (j, row) in enumerate(rows)
+        envelope += abs(weights[j]) * _row_tolerance(row, W, prob, layout)
+    end
+    return envelope / schur
+end
+
+function _make_result(sys, prob, layout, step, status; seed=nothing, bound=Inf,
+                      input_pe=status === :not_applicable ? nothing : prob.pe_prescribed)
+    x = step.x
+    xusable = _valid_coordinates(x, layout)
+    ws = EquilibriumWorkspace(sys)
+    if xusable
+        state = evaluate_state!(ws, x, prob, sys, layout)
+        W, aw, strength = state.water, state.aw, state.strength
+    else
+        W, aw, strength = prob.mass_water_prescribed, NaN, NaN
+        fill!(ws.phase_si, NaN)
+    end
+    amounts = [prob.phase_active_mask[p] ? x[layout.pp[p]] : 0.0 for p in 1:nphases(sys)]
+    pstatus = [if !prob.phase_active_mask[p]
+                   :inactive
+               elseif amounts[p] > _BALANCE_ATOL
+                   :active
+               elseif abs(ws.phase_si[p]-prob.si_targets[p]) <= _SI_ATOL
+                   :degenerate
+               else
+                   :inactive
+               end for p in 1:nphases(sys)]
+    for p in eachindex(amounts)
+        pstatus[p] !== :active && -1e-13 < amounts[p] < 0 && (amounts[p] = 0.)
+    end
+    pe_final = status === :prescribed ? prob.pe_prescribed : status === :identified ? -x[layout.mh] : nothing
+    return EquilibriumResult(step.success, step.infeasible, step.reason, step.iterations,
+                             step.norm, layout, x, prob, W, -x[layout.cb], strength, aw,
+                             status, input_pe, seed, pe_final, bound, ws.molality,
+                             W .* ws.molality, amounts, ws.phase_si, pstatus, sys)
+end
+
+"""求解广延平衡问题，可在同一接口下替换求解算法。"""
+equilibrate(sys::CompiledSystem, prob::ExtensiveProblem; x0=nothing, solver=LMANCPSolver()) =
+    equilibrate(solver, sys, prob; x0)
+
+function equilibrate(solver::LMANCPSolver, sys::CompiledSystem, input::ExtensiveProblem; x0=nothing)
+    solver.max_iter >= 0 && isfinite(solver.tol) && solver.tol > 0 &&
+        isfinite(solver.pe_error_tol) && solver.pe_error_tol > 0 ||
+        throw(ArgumentError("无效的求解器迭代上限或容差"))
+    prob = input isa ExtensiveProblem{Float64} ? input :
+           _rebuild_problem(sys, input; tc=Float64(input.tc), patm=Float64(input.patm),
+               b_elements=Float64.(input.b_elements), B_O=Float64(input.B_O), B_H2O=Float64(input.B_H2O),
+               Q_target=Float64(input.Q_target), si_targets=Float64.(input.si_inputs),
+               pH_prescribed=Float64(input.pH_prescribed), mass_water_prescribed=Float64(input.mass_water_prescribed),
+               pe_prescribed=Float64(input.pe_prescribed), phase_start=Float64.(input.phase_start))
+    layout = CoordinateLayout(sys, prob; freeze_pe=true, ncp_scale=solver.ncp_scale)
+    mode = sys.redox_mode
+    fallback = mode === :fixed ? :prescribed : mode === :free ? :unresolved : :not_applicable
+    invalid_water = !isfinite(prob.mass_water_prescribed) || prob.mass_water_prescribed < MIN_WATER_MASS ||
+                    !isfinite(prob.B_O) || prob.B_O < 0 ||
+                    (!prob.fixed_water_mass && prob.B_O*GFW_WATER < MIN_WATER_MASS)
+    if invalid_water || any(b -> !isfinite(b) || b < 0, prob.b_elements)
+        x = zeros(length(layout))
+        x[layout.cb] = -prob.pH_prescribed
+        step = (; x, success=false, infeasible=true, iterations=0, norm=Inf,
+                reason=invalid_water ? "水质量或氧库存超出可行域" : "元素库存必须有限且非负")
+        return _make_result(sys, prob, layout, step, fallback)
+    end
+    x0 === nothing || length(x0) == length(layout) || throw(DimensionMismatch("x0 坐标长度不匹配"))
+    if mode !== :free || prob.freeze_pe
+        step = _newton(sys, prob, layout, x0, solver)
+        return _make_result(sys, prob, layout, step, fallback;
+                            seed=mode === :free ? prob.pe_prescribed : nothing)
+    end
+
+    guess = x0 === nothing ? prob.pe_prescribed : -Float64(x0[layout.mh])
+    frozen_prob = _rebuild_problem(sys, prob; pe_prescribed=guess)
+    frozen = _newton(sys, frozen_prob, layout, x0, solver)
+    open = CoordinateLayout(sys, prob; freeze_pe=false, ncp_scale=solver.ncp_scale)
+    seeds = prob.redox_supported ? unique([guess, prob.pe_prescribed, 4., 0., 8., -5., 10.]) : [guess]
+    for seed in seeds
+        reference = if seed == guess
+            frozen
+        else
+            other = _rebuild_problem(sys, prob; pe_prescribed=seed)
+            _newton(sys, other, layout, nothing, solver)
+        end
+        reference.success || continue
+        _pe_error_bound(sys, prob, open, reference.x) <= solver.pe_error_tol || continue
+        step = _newton(sys, prob, open, reference.x, solver)
+        step.success || continue
+        bound = _pe_error_bound(sys, prob, open, step.x)
+        if bound <= solver.pe_error_tol
+            return _make_result(sys, prob, open, step, :identified; seed=guess, bound)
+        end
+    end
+    return _make_result(sys, frozen_prob, layout, frozen, :unresolved; seed=guess, input_pe=prob.pe_prescribed)
+end
+
+function _pool_index(sys, label)
+    original = String(label)
+    canonical = _canonical_element(original)
+    mapped = get(sys.element_pools, original, get(sys.element_pools, canonical, canonical))
+    idx = findfirst(==(mapped), sys.elements)
+    idx !== nothing && return idx
+    parent = _element_parent(canonical)
+    if parent != canonical && sys.redox_mode !== :free
+        throw(ArgumentError("价态 $label 不在编译后的独立守恒池中"))
+    end
+    candidates = findall(k -> _element_parent(k) == parent, sys.elements)
+    length(candidates) == 1 && return only(candidates)
+    throw(ArgumentError("元素 $label 无法映射到唯一守恒池"))
+end
+
+function _aqueous_inventory(result)
+    sys, moles = result.system, result.moles
+    return (; b=sys.elem_matrix*moles, O=dot(sys.species_o, moles),
+            q=dot(sys.species_q, moles), charge=dot(sys.species_charge, moles))
+end
+
+function _explicit_redox_inventory(input)
+    pools = Dict{String,Set{String}}()
+    for (label, value) in input
+        value > 0 || continue
+        key = _canonical_element(label)
+        parent = _element_parent(key)
+        parent == key && continue
+        push!(get!(Set{String}, pools, parent), key)
+    end
+    return any(states -> length(states) > 1, values(pools))
+end
+
+function _uncoupled_speciation(sys, input; tc, patm, mass_water, pH, fixed_pH, pe, units, solver)
+    masters, valences = _master_tables(sys.database)
+    mapped = Dict{String,Float64}()
+    for (label, value) in input
+        key = _canonical_element(label)
+        if key == _element_parent(key) && length(get(valences, key, String[])) > 1
+            native = filter(state -> masters[state] == masters[key], valences[key])
+            length(native) == 1 || throw(ArgumentError("元素 $key 的初始价态不唯一"))
+            key = only(native)
+        end
+        mapped[key] = get(mapped, key, 0.) + value
+    end
+    aux = compile_system(sys.database; elements=sort!(collect(keys(mapped))), redox_mode=:nonredox)
+    return speciate(aux, mapped; tc, patm, mass_water, pH, fixed_pH, pe, units, solver)
+end
+
+"""初始化水相配分，并从收敛状态建立元素、氧、H−2O 与电荷的广延账本。"""
+function speciate(sys::CompiledSystem, molalities::AbstractDict{<:AbstractString,<:Real};
+                 tc=25.0, patm=1.0, mass_water=1.0, pH=7.0, fixed_pH=true, pe=nothing,
+                 charge_element=nothing, units=:mol, solver=LMANCPSolver())
+    units in (:mol, :mmol) || throw(ArgumentError("浓度单位须为 :mol 或 :mmol"))
+    all(v -> isfinite(v) && v >= 0, values(molalities)) || throw(ArgumentError("浓度必须有限且非负"))
+    mass_water >= MIN_WATER_MASS || throw(ArgumentError("初始水质量不足 1e-10 kg"))
+    if sys.redox_mode === :free && pe === nothing
+        _, valences = _master_tables(sys.database)
+        for label in keys(molalities)
+            key = _canonical_element(label)
+            key == _element_parent(key) && length(get(valences, key, String[])) > 1 &&
+                throw(ArgumentError("自由 pe 模式下母元素 $key 需要显式初始 pe"))
+        end
+    end
+    seed = pe === nothing ? 4.0 : Float64(pe)
+    water = Float64(mass_water)
+    b = zeros(nelements(sys))
+    factor = water * (units === :mmol ? 1e-3 : 1.)
+    for (label, concentration) in molalities
+        b[_pool_index(sys, label)] += factor * concentration
+    end
+    balance = charge_element === nothing ? 0 : _pool_index(sys, charge_element)
+    supported = sys.redox_mode === :free && _explicit_redox_inventory(molalities)
+    q_initial = 0.
+    if supported
+        independent = _uncoupled_speciation(sys, molalities; tc, patm, mass_water, pH, fixed_pH, pe=seed, units, solver)
+        q_initial = independent.problem.B_H2O
+    end
+    prob = ExtensiveProblem(sys; tc=Float64(tc), patm=Float64(patm), b_elements=b, B_O=water/GFW_WATER,
+                            B_H2O=q_initial, fixed_pH, pH_prescribed=Float64(pH), charge_element_idx=balance,
+                            fixed_water_mass=true, mass_water_prescribed=water, pe_prescribed=seed,
+                            phase_active_mask=falses(nphases(sys)), redox_supported=supported,
+                            freeze_pe=sys.redox_mode === :free && !supported)
+    result = equilibrate(sys, prob; solver)
+    result.converged || error("初始水相配分失败 $(result.infeasible_reason)")
+    inventory = _aqueous_inventory(result)
+    frozen = _rebuild_problem(sys, result.problem; b_elements=inventory.b, B_O=inventory.O, B_H2O=inventory.q,
+                               Q_target=inventory.charge)
+    snapshot = (; x=result.x, success=true, infeasible=false, iterations=result.iterations,
+                norm=result.max_scaled_residual, reason="")
+    input_pe = sys.redox_mode === :nonredox || pe === nothing ? nothing : seed
+    return _make_result(sys, frozen, result.layout, snapshot, result.pe_status;
+                        seed=result.pe_guess, bound=result.pe_err_bound, input_pe)
+end
+
+_problem(prob::ExtensiveProblem) = prob
+_problem(result::EquilibriumResult) = result.problem
+
+function _next_seed(source::ExtensiveProblem)
+    return (; water=source.mass_water_prescribed, pH=source.pH_prescribed, pe=source.pe_prescribed,
+            amounts=source.phase_start)
+end
+function _next_seed(source::EquilibriumResult)
+    source.converged || throw(ArgumentError("未收敛结果不能用于过程转换"))
+    pe = something(source.pe_final, source.pe_guess, source.problem.pe_prescribed)
+    return (; water=source.mass_water, pH=source.pH, pe,
+            amounts=[max(0., source.x[i]) for i in source.layout.pp])
+end
+
+"""加入有限相库存。相规格字典的值为 (target_si, initial_mol) 或对应命名元组。"""
+function with_phases(source, sys::CompiledSystem, phase_specs; fixed_pH=false, fixed_water_mass=false)
+    prob, seed = _problem(source), _next_seed(source)
+    b, target, active, amounts = copy(prob.b_elements), copy(prob.si_inputs), copy(prob.phase_active_mask), copy(seed.amounts)
+    O, q = prob.B_O, prob.B_H2O
+    for (name, spec) in phase_specs
+        p = phase_index(sys, name)
+        p === nothing && throw(ArgumentError("未编译相 $name"))
+        si, moles = if spec isa NamedTuple
+            (haskey(spec, :target_log_p) ? spec.target_log_p : spec.target_si), spec.initial_mol
+        else
+            spec
+        end
+        isfinite(moles) && moles >= 0 && isfinite(si) || throw(ArgumentError("相 $name 的库存或目标无效"))
+        active[p], target[p] = true, si
+        amounts[p] += moles
+        b .+= view(sys.phase_elem, :, p) .* moles
+        O += sys.phase_o[p] * moles
+        q += sys.phase_q[p] * moles
+    end
+    return _rebuild_problem(sys, prob; b_elements=b, B_O=O, B_H2O=q, si_targets=target,
+                            phase_active_mask=active, phase_start=amounts, fixed_pH, fixed_water_mass,
+                            mass_water_prescribed=seed.water, pH_prescribed=seed.pH,
+                            pe_prescribed=seed.pe, freeze_pe=false,
+                            charge_element_idx=fixed_pH ? prob.charge_element_idx : 0)
+end
+
+"""仅更新温压和求解初猜，保持广延库存不变。"""
+function with_tp(source, sys::CompiledSystem; tc, patm)
+    prob, seed = _problem(source), _next_seed(source)
+    return _rebuild_problem(sys, prob; tc, patm, phase_start=seed.amounts,
+                            mass_water_prescribed=seed.water, pH_prescribed=seed.pH, pe_prescribed=seed.pe)
+end
+
+function _reaction_inventory(reaction)
+    if reaction isa Pair
+        name, amount = reaction
+        return Dict(atom => count*amount for (atom, count) in parse_formula_strict(name))
+    elseif reaction isa AbstractString
+        return parse_formula_strict(reaction)
+    end
+    return reaction
+end
+
+"""累加绝对摩尔反应量，接受元素字典、化学式=>摩尔数，或一摩尔化学式。"""
+function add_reaction(source, sys::CompiledSystem, formula_or_element_moles;
+                      fixed_pH=false, fixed_water_mass=false)
+    prob, seed = _problem(source), _next_seed(source)
+    b = copy(prob.b_elements)
+    O, q = prob.B_O, prob.B_H2O
+    for (atom, moles) in _reaction_inventory(formula_or_element_moles)
+        isfinite(moles) || throw(ArgumentError("反应量必须有限"))
+        if atom == "O"
+            O += moles
+            q -= 2moles
+        elseif atom == "H"
+            q += moles
+        else
+            b[_pool_index(sys, atom)] += moles
+        end
+    end
+    all(>=(0), b) && O >= 0 || throw(ArgumentError("反应造成负元素或氧库存"))
+    return _rebuild_problem(sys, prob; b_elements=b, B_O=O, B_H2O=q, fixed_pH,
+                            fixed_water_mass, mass_water_prescribed=seed.water, pH_prescribed=seed.pH,
+                            pe_prescribed=seed.pe, phase_start=seed.amounts, freeze_pe=false,
+                            charge_element_idx=fixed_pH ? prob.charge_element_idx : 0)
+end
+
+"""按权重混合收敛结果的水相库存，温压与 pe 初猜按水质量加权。"""
+function mix_problems(sys::CompiledSystem, results_and_weights;
+                      tc=nothing, patm=nothing, phases=nothing, redox_mode=sys.redox_mode)
+    redox_mode === sys.redox_mode || throw(ArgumentError("混合目标的 redox_mode 与子图不一致"))
+    b = zeros(nelements(sys))
+    O = q = charge = mass = temperature = pressure = ph_seed = pe_seed = 0.
+    supported = false
+    for (result, weight) in results_and_weights
+        result.converged || throw(ArgumentError("不能混合未收敛状态"))
+        isfinite(weight) && weight >= 0 || throw(ArgumentError("混合权重必须有限且非负"))
+        iszero(weight) && continue
+        inventory = _aqueous_inventory(result)
+        for (j, label) in enumerate(result.system.elements)
+            iszero(inventory.b[j]) && continue
+            b[_pool_index(sys, label)] += weight * inventory.b[j]
+        end
+        O += weight*inventory.O
+        q += weight*inventory.q
+        charge += weight*inventory.charge
+        water = weight*result.mass_water
+        mass += water
+        temperature += water*result.problem.tc
+        pressure += water*result.problem.patm
+        ph_seed += water*result.pH
+        pe_seed += water*something(result.pe_final, result.pe_guess, result.problem.pe_prescribed)
+        supported |= result.problem.redox_supported
+    end
+    mass >= MIN_WATER_MASS || throw(ArgumentError("混合水质量不足 1e-10 kg"))
+    prob = ExtensiveProblem(sys; tc=something(tc, temperature/mass), patm=something(patm, pressure/mass),
+                            b_elements=b, B_O=O, B_H2O=q, Q_target=charge, mass_water_prescribed=mass,
+                            pH_prescribed=ph_seed/mass, pe_prescribed=pe_seed/mass,
+                            phase_active_mask=falses(nphases(sys)), redox_supported=supported)
+    return phases === nothing ? prob : with_phases(prob, sys, phases)
+end

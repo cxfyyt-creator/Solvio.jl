@@ -29,3 +29,6 @@ include("test_subgraph.jl")
 
 include("test_thermo.jl")
 include("test_activity.jl")
+
+include("test_solver.jl")
+include("test_benchmarks_10cases.jl")

@@ -144,9 +144,11 @@ function _species_record(record, kind, is_master)
     else
         1
     end
+    # PHREEQC 未声明 -gamma 的中性水相物种使用 0.1 盐析系数。
+    default_b = kind === :aqueous && iszero(charge) ? 0.1 : 0.0
     return SpeciesRecord(
         String(record.name), kind, charge,
-        Float64(get(activity, :a, 0.0)), Float64(get(activity, :b, 0.0)), gflag,
+        Float64(get(activity, :a, 0.0)), Float64(get(activity, :b, default_b)), gflag,
         Float64(get(record, :log_k_25C, 0.0)), _enthalpy(record), _coefficients(record, :analytic),
         _amounts(record.reaction), _amounts(record.products),
         _amounts(get(record, :mole_balance, (;))),

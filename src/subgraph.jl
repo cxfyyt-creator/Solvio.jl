@@ -173,6 +173,9 @@ struct CompiledSystem
     etheta_pairs::Vector{NTuple{2,Int}}
     chloride_index::Int
     macinnes::Union{Nothing,NTuple{3,Vector{Float64}}}
+    phase_pr::Vector{NTuple{3,Float64}}
+    gas_phases::Vector{Bool}
+    database::Database
 end
 
 """活跃物种数，含基底和溶剂。"""
@@ -290,10 +293,12 @@ function _basis(db, elements, phases, compositions, mode, excluded)
             throw(ArgumentError("非水相物种 $name 不能用作基底"))
     end
     blocked_valences = Set{String}()
-    if mode === :nonredox
-        # 未选中的价态主物种即使数据库反应未写 e-，也不能作为跨价态捷径。
+    if mode !== :free
+        # 显式独立价态池不接受未声明的价态主物种作为跨池捷径。
         for pool in pools
-            for state in get(valences, _element_parent(pool), String[])
+            parent = _element_parent(pool)
+            mode === :fixed && pool == parent && continue
+            for state in get(valences, parent, String[])
                 for name in masters[state]
                     name in names || push!(blocked_valences, name)
                 end
@@ -622,5 +627,7 @@ function compile_system(db::Database;
         [copy(sp.add_logk) for sp in records],
         phase_logk, [phase.vm for phase in phase_records], _compile_named_logk(records, db.named_expressions),
         solutes, db.pitzer_mode, etheta, cl, macinnes,
+        [(phase.t_c, phase.p_c, phase.omega) for phase in phase_records],
+        [endswith(phase.name, "(g)") for phase in phase_records], db,
     )
 end
