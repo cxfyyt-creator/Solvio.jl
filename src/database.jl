@@ -83,16 +83,19 @@ _float_vector(values) = Float64[x for x in values]
 _amounts(object) = Dict{String,Float64}(String(k) => Float64(v) for (k, v) in pairs(object))
 _coefficients(record, field) = _float_vector(get(get(record, field, (;)), :coeffs, ()))
 
-function _enthalpy(record)
-    h = get(record, :delta_h, nothing)
-    h === nothing && return 0.0
-    unit = lowercase(replace(String(h.unit), "/mol" => ""))
-    value = Float64(h.value)
+function _enthalpy_in_kj(value, units, name)
+    unit = replace(lowercase(strip(units)), "/mol" => "")
     unit == "kj" && return value
     unit == "j" && return value / 1000
     unit == "kcal" && return value * 4.184
     unit == "cal" && return value * 0.004184
-    throw(ArgumentError("未知焓单位 $(h.unit)，记录 $(record.name)"))
+    throw(ArgumentError("未知焓单位 $(units)，记录 $name"))
+end
+
+function _enthalpy(record)
+    h = get(record, :delta_h, nothing)
+    h === nothing && return 0.0
+    return _enthalpy_in_kj(Float64(h.value), String(h.unit), record.name)
 end
 
 function _species_kinds(records)
@@ -130,10 +133,19 @@ function _species_record(record, kind, is_master)
     volume = get(record, :Vm, (;))
     terms = NamedLogKTerm[NamedLogKTerm(String(term.name), Float64(term.coef))
                           for term in get(record, :add_logk, ())]
-    # schema 0.2 记录模型名，未单列数值标记。1 表示扩展 Debye–Hückel 参数。
-    gflag = get(activity, :model, "") == "debye_huckel" ? 1 : 0
+    # schema 0.2 以模型和 a/b 描述显式 DH 参数，没有独立的 gflag。
+    charge = Float64(record.charge)
+    gflag = if kind in (:solvent, :electron)
+        3
+    elseif iszero(charge)
+        0
+    elseif get(activity, :model, "") == "debye_huckel"
+        2
+    else
+        1
+    end
     return SpeciesRecord(
-        String(record.name), kind, Float64(record.charge),
+        String(record.name), kind, charge,
         Float64(get(activity, :a, 0.0)), Float64(get(activity, :b, 0.0)), gflag,
         Float64(get(record, :log_k_25C, 0.0)), _enthalpy(record), _coefficients(record, :analytic),
         _amounts(record.reaction), _amounts(record.products),

@@ -1,3 +1,302 @@
 """
-规划支持 T<:Real 的 Davies、扩展 Debye–Hückel 和 Pitzer 活度模型。
+    species_log10_gamma(z, gflag, dha, dhb, I, dh_A, dh_B)
+
+计算常规物种活度系数的十进对数。离子强度非正时取稀释极限及有限的零切向。
 """
+@inline function species_log10_gamma(z::Real, gflag::Integer, dha::Real, dhb::Real,
+                                    I::Real, dh_A::Real, dh_B::Real)
+    neutral = zero(I + dh_A + dh_B + z + dha + dhb)
+    _primal_value(I) > 0 && gflag != 3 || return neutral
+    gflag == 0 && return dhb * I + neutral
+    root = sqrt(I)
+    scale = -dh_A * z^2
+    gflag == 1 && return scale * (root / (1 + root) - 0.3I) + neutral
+    gflag == 2 && return scale * root / (1 + dha * dh_B * root) + dhb * I + neutral
+    throw(ArgumentError("未知活度模型标记 $gflag"))
+end
+
+"""常规模型的线性水活度。求和仅包括编译后的溶质下标。"""
+function aqueous_water_activity(sys::CompiledSystem, molality::AbstractVector{T}) where {T<:Real}
+    Base.require_one_based_indexing(molality)
+    length(molality) == nspecies(sys) || throw(DimensionMismatch("molality 长度不匹配"))
+    total = zero(T)
+    @inbounds for i in sys.solutes
+        total += molality[i]
+    end
+    return one(T) - AH2O_FACTOR * total
+end
+
+"""原地计算 Davies、扩展 Debye–Hückel 与中性盐析的 log10 γ。"""
+function calc_standard_activity!(out::AbstractVector{T}, sys::CompiledSystem,
+                                 I::Real, dh_A::Real, dh_B::Real) where {T<:Real}
+    Base.require_one_based_indexing(out)
+    length(out) == nspecies(sys) || throw(DimensionMismatch("活度系数输出长度不匹配"))
+    fill!(out, zero(T))
+    @inbounds for i in sys.solutes
+        out[i] = species_log10_gamma(sys.species_charge[i], sys.gflag[i],
+                                    sys.dha[i], sys.dhb[i], I, dh_A, dh_B)
+    end
+    return out
+end
+
+"""每个计算任务独占的 Pitzer 暂存，T 与调用方的输出标量类型一致。"""
+struct PitzerScratch{T<:Real}
+    param_vals::Vector{T}
+    ln_gamma::Vector{T}
+end
+
+PitzerScratch{T}(sys::CompiledSystem) where {T<:Real} =
+    PitzerScratch(zeros(T, length(sys.pitzer_params)), zeros(T, nspecies(sys)))
+PitzerScratch(sys::CompiledSystem, ::Type{T}=Float64) where {T<:Real} = PitzerScratch{T}(sys)
+
+@inline function _pitzer_temperature(coeffs, tk)
+    dt = tk - T_REF_K
+    invt = inv(tk)
+    invref = inv(T_REF_K)
+    return _coefficient(coeffs, 1) + _coefficient(coeffs, 2) * (invt - invref) +
+           _coefficient(coeffs, 3) * log1p(dt / T_REF_K) + _coefficient(coeffs, 4) * dt +
+           _coefficient(coeffs, 5) * dt * (tk + T_REF_K) +
+           _coefficient(coeffs, 6) * (invt - invref) * (invt + invref)
+end
+
+# 第二个结果是 y G′(y)/2。小 y 时两者分别求级数，避免相减失精。
+@inline function _pitzer_g_gp(y)
+    if abs(_primal_value(y)) <= 0.125
+        power = one(y)
+        g, gp = power, zero(y)
+        for n in 1:12
+            power *= -y / n
+            term = 2 * power / (n + 2)
+            g += term
+            gp += (n / 2) * term
+        end
+        return g, gp
+    end
+    e = exp(-y)
+    g = 2 * (-expm1(-y) - y * e) / (y * y)
+    return g, e - g
+end
+
+# PHREEQC v3.8.6 pitzer.cpp 的 Harvie 近似系数。以标量 Clenshaw 递推
+# 同时算 J 和 xJ′，避免暂存数组或在 AD 内再次调用 AD。
+const _PITZER_J_LOW = (
+    1.925154014814667, -0.060076477753119, -0.029779077456514,
+    -0.007299499690937, 0.000388260636404, 0.000636874599598,
+    0.000036583601823, -0.000045036975204, -0.000004537895710,
+    0.000002937706971, 0.000000396566462, -0.000000202099617,
+    -0.000000025267769, 0.000000013522610, 0.000000001229405,
+    -0.000000000821969, -0.000000000050847, 0.000000000046333,
+    0.000000000001943, -0.000000000002563, -0.000000000010991,
+)
+const _PITZER_J_HIGH = (
+    0.628023320520852, 0.462762985338493, 0.150044637187895,
+    -0.028796057604906, -0.036552745910311, -0.001668087945272,
+    0.006519840398744, 0.001130378079086, -0.000887171310131,
+    -0.000242107641309, 0.000087294451594, 0.000034682122751,
+    -0.000004583768938, -0.000003548684306, -0.000000250453880,
+    0.000000216991779, 0.000000080779570, 0.000000004558555,
+    -0.000000006944757, -0.000000002849257, 0.000000000237816,
+)
+
+@inline function _pitzer_j_chebyshev(x)
+    if _primal_value(x) <= 1
+        u = x^0.2
+        arg, slope, coeffs = 4u - 2, 0.8u, _PITZER_J_LOW
+    else
+        u = x^(-0.1)
+        arg, slope, coeffs = (40u - 22) / 9, -4u / 9, _PITZER_J_HIGH
+    end
+    b1 = b2 = d1 = d2 = zero(x)
+    @inbounds for k in length(coeffs):-1:2
+        bk = coeffs[k] + arg * b1 - b2
+        dk = b1 + arg * d1 - d2
+        b1, b2 = bk, b1
+        d1, d2 = dk, d1
+    end
+    j = x / 4 - 1 + (coeffs[1] + arg * b1 - 2b2) / 2
+    xjprime = x / 4 + slope * (b1 + arg * d1 - 2d2) / 2
+    return j, xjprime
+end
+
+const _PITZER_J_TINY = 1e-4
+const _PITZER_J_MATCH = _pitzer_j_chebyshev(_PITZER_J_TINY)
+
+@inline function _pitzer_j(x)
+    if _primal_value(x) < _PITZER_J_TINY
+        # x² log(x) 的小参数形式与正常近似值、一阶导数相接；
+        # 避免 Chebyshev 常数的舍入误差在极稀时被 I⁻¹ 放大。
+        ratio = x / _PITZER_J_TINY
+        j0, xj0 = _PITZER_J_MATCH
+        slope = xj0 - 2j0
+        j = ratio^2 * (j0 + slope * log(ratio))
+        return j, 2j + ratio^2 * slope
+    end
+    return _pitzer_j_chebyshev(x)
+end
+
+@inline function _debye_pitzer_f(aphi, root, b)
+    return -aphi * (root / (1 + b * root) + 2log1p(b * root) / b)
+end
+
+@inline function _pitzer_dilute_terms(aphi, root, tk, patm)
+    base = _debye_pitzer_f(aphi, root, 1.2)
+    if _primal_value(patm) > 1
+        shift1 = min(0.2, (7e-5 + 1.93e-9 * (tk - 250)^2) * patm)
+        shift2 = min(0.2, (9.65e-10 * (tk - 263)^2.773) * patm^0.623)
+        return base, _debye_pitzer_f(aphi, root, 1.2 - shift1), _debye_pitzer_f(aphi, root, 1.2 - shift2)
+    end
+    return base, base, base
+end
+
+@inline function _pitzer_macinnes_reference(reference, d1, root, strength, tk)
+    b0, b1, c0 = reference
+    g, gp = _pitzer_g_gp(2root)
+    return d1 + 2strength * (_pitzer_temperature(b0, tk) + _pitzer_temperature(b1, tk) * (g + gp / 2)) +
+           1.5 * strength^2 * _pitzer_temperature(c0, tk)
+end
+
+function _pitzer_parameter_sums!(gamma, vals, sys, m, tk, strength, root, big_z)
+    f = csum = osmotic = zero(tk + big_z)
+    charges = sys.species_charge
+    positive_strength = _primal_value(strength) > 0
+    @inbounds for (k, parameter) in enumerate(sys.pitzer_params)
+        vals[k] = p = _pitzer_temperature(parameter.coeffs, tk)
+        i, j = parameter.species[1], parameter.species[2]
+        mi, mj = m[i], m[j]
+        product = mi * mj
+        kind = parameter.kind
+        if kind === :b0 || kind === :theta
+            gamma[i] += 2p * mj
+            gamma[j] += 2p * mi
+            osmotic += p * product
+        elseif kind === :b1 || kind === :b2
+            y = parameter.alpha * root
+            g, gp = _pitzer_g_gp(y)
+            gamma[i] += 2p * g * mj
+            gamma[j] += 2p * g * mi
+            osmotic += p * product * exp(-y)
+            positive_strength && (f += (mi / strength) * mj * p * gp)
+        elseif kind === :c0
+            c = p / (2sqrt(abs(charges[i] * charges[j])))
+            gamma[i] += big_z * c * mj
+            gamma[j] += big_z * c * mi
+            csum += product * c
+            osmotic += big_z * product * c
+        elseif kind === :lambda
+            # 重复中性物种的 λii 在渗透项中只计半权。
+            multiplicity = i == j ? 1 : 2
+            gamma[i] += multiplicity * p * mj
+            gamma[j] += multiplicity * p * mi
+            osmotic += (multiplicity / 2) * p * product
+        else # ψ or ζ
+            l = parameter.species[3]
+            ml = m[l]
+            gamma[i] += p * mj * ml
+            gamma[j] += p * mi * ml
+            gamma[l] += p * product
+            osmotic += p * product * ml
+        end
+    end
+    return f, csum, osmotic
+end
+
+function _pitzer_etheta_sums!(gamma, sys, m, aphi, strength, root)
+    f = osmotic = zero(root + aphi)
+    _primal_value(strength) > 0 || return f, osmotic
+    scale = 6aphi * root
+    charges = sys.species_charge
+    @inbounds for (i, j) in sys.etheta_pairs
+        zi, zj = charges[i], charges[j]
+        zz = zi * zj
+        ji, qi = _pitzer_j(scale * zi^2)
+        jj, qj = _pitzer_j(scale * zj^2)
+        jij, qij = _pitzer_j(scale * zz)
+        jdiff = zz * (jij - (ji + jj) / 2)
+        qdiff = zz * (qij - (qi + qj) / 2)
+        mi, mj = m[i], m[j]
+        ri, rj = mi / strength, mj / strength
+        gamma[i] += rj * jdiff / 2
+        gamma[j] += ri * jdiff / 2
+        f += ri * rj * (qdiff - 2jdiff) / 8
+        osmotic += ri * mj * qdiff / 8
+    end
+    return f, osmotic
+end
+
+"""
+    calc_pitzer_activity!(out, sys, molality, tc, patm, scratch) -> aw
+
+原地更新 Pitzer log10 γ，并由输入溶质直接计算离子强度与水活度。调用方可为
+同一编译系统并行提供独立 scratch。精确零离子强度使用有限的零切向约定；
+非零强度下仍计算零浓度示踪物种，以保留组成雅可比。
+"""
+function calc_pitzer_activity!(out::AbstractVector{T}, sys::CompiledSystem,
+                               molality::AbstractVector{<:Real}, tc::Real, patm::Real,
+                               scratch::PitzerScratch{T}) where {T<:Real}
+    validate_tp(tc, patm)
+    Base.require_one_based_indexing(out, molality)
+    length(out) == length(molality) == length(scratch.ln_gamma) == nspecies(sys) ||
+        throw(DimensionMismatch("Pitzer 物种数组长度不匹配"))
+    length(scratch.param_vals) == length(sys.pitzer_params) ||
+        throw(DimensionMismatch("Pitzer 参数暂存长度不匹配"))
+    gamma = scratch.ln_gamma
+    fill!(gamma, zero(T))
+    charges = sys.species_charge
+    strength = big_z = sum_m = zero(T)
+    @inbounds for i in sys.solutes
+        mi, z = molality[i], charges[i]
+        strength += 0.5 * z^2 * mi
+        big_z += abs(z) * mi
+        sum_m += mi
+    end
+    root = _primal_value(strength) > 0 ? sqrt(strength) : zero(strength)
+    water = _water_debye(tc, patm)
+    aphi = water.A * LN10 / 3
+    d, d1, d2 = _pitzer_dilute_terms(aphi, root, water.tk, patm)
+    f, csum, osmotic = _pitzer_parameter_sums!(gamma, scratch.param_vals, sys, molality,
+                                               water.tk, strength, root, big_z)
+    fe, os_e = _pitzer_etheta_sums!(gamma, sys, molality, aphi, strength, root)
+    f += fe
+    osmotic += os_e - aphi * root^3 / (1 + 1.2root)
+    @inbounds for i in sys.solutes
+        z = abs(charges[i])
+        slope = z == 1 ? d1 : z == 2 ? d2 : d
+        gamma[i] += z^2 * (slope + f) + z * csum
+    end
+    reference = sys.macinnes
+    if reference !== nothing
+        shift = @inbounds gamma[sys.chloride_index] -
+                _pitzer_macinnes_reference(reference, d1, root, strength, water.tk)
+        @inbounds for i in sys.solutes
+            gamma[i] += charges[i] * shift
+        end
+    end
+    @inbounds for i in 1:nspecies(sys)
+        out[i] = gamma[i] / LN10
+    end
+    # 直接计算 φ∑m = ∑m + 2 OSMOT，保留无限稀释时的水活度切向。
+    return convert(T, exp(-(sum_m + 2osmotic) / 55.50837))
+end
+
+function calc_pitzer_activity!(out::AbstractVector{T}, sys::CompiledSystem,
+                               molality::AbstractVector{<:Real}, tc::Real,
+                               patm::Real; scratch=PitzerScratch{T}(sys)) where {T<:Real}
+    return calc_pitzer_activity!(out, sys, molality, tc, patm, scratch)
+end
+
+"""
+    calc_activity!(out, sys, molality, I, tc, patm; pitzer_scratch=nothing) -> aw
+
+按编译系统选择常规模型或 Pitzer。Pitzer 路径使用 molality 重新计算 I。
+"""
+function calc_activity!(out::AbstractVector{T}, sys::CompiledSystem, molality::AbstractVector{<:Real},
+                        I::Real, tc::Real, patm::Real; pitzer_scratch=nothing) where {T<:Real}
+    if sys.pitzer_mode
+        scratch = pitzer_scratch === nothing ? PitzerScratch{T}(sys) : pitzer_scratch
+        return calc_pitzer_activity!(out, sys, molality, tc, patm, scratch)
+    end
+    dh = debye_huckel_params(tc, patm)
+    aw = aqueous_water_activity(sys, molality)
+    calc_standard_activity!(out, sys, I, dh.A, dh.B)
+    return convert(T, aw)
+end

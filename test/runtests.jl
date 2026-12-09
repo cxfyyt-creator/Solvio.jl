@@ -26,3 +26,6 @@ end
 
 include("test_database.jl")
 include("test_subgraph.jl")
+
+include("test_thermo.jl")
+include("test_activity.jl")

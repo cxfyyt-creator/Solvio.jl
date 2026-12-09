@@ -110,6 +110,21 @@ struct CompiledPitzerParam
     typ::String
     species::Vector{Int}
     coeffs::Vector{Float64}
+    kind::Symbol
+    alpha::Float64
+end
+
+"""编译后的温度平衡常数参数。"""
+struct LogKExpression
+    logk_25C::Float64
+    delta_h::Float64
+    analytic::Vector{Float64}
+end
+
+"""编译后的命名 logK 表达式及其权重。"""
+struct CompiledLogKTerm
+    coefficient::Float64
+    expression::LogKExpression
 end
 
 """一次编译得到的静态化学系统。数组和查询表按只读方式使用。"""
@@ -150,6 +165,14 @@ struct CompiledSystem
     vm::Vector{Vector{Float64}}
     vm_units::Vector{String}
     add_logk::Vector{Vector{NamedLogKTerm}}
+    phase_logk::Vector{LogKExpression}
+    phase_vm::Vector{Float64}
+    named_logk::Vector{Vector{CompiledLogKTerm}}
+    solutes::Vector{Int}
+    pitzer_mode::Bool
+    etheta_pairs::Vector{NTuple{2,Int}}
+    chloride_index::Int
+    macinnes::Union{Nothing,NTuple{3,Vector{Float64}}}
 end
 
 """活跃物种数，含基底和溶剂。"""
@@ -464,15 +487,85 @@ function _compile_phases(phases, compositions, indices, physical, elem_matrix, p
     return phase_elem, offsets, slots, coefficients
 end
 
-function _compile_pitzer(db, indices)
-    params = CompiledPitzerParam[]
-    db.pitzer_mode || return params
-    for parameter in db.pitzer_params
-        all(name -> haskey(indices, name), parameter.species) || continue
-        push!(params, CompiledPitzerParam(parameter.typ, [indices[name] for name in parameter.species],
-                                         copy(parameter.coeffs)))
+function _pitzer_alpha(kind, z1, z2)
+    if kind === :b1
+        return abs(z1) == abs(z2) == 2 ? 1.4 : 2.0
+    elseif kind === :b2
+        return abs(z1) == 1 || abs(z2) == 1 || abs(z1) == abs(z2) == 2 ? 12.0 : 50.0
     end
-    return params
+    return 0.0
+end
+
+function _compile_pitzer(db, indices, charges, solutes)
+    params = CompiledPitzerParam[]
+    etheta = NTuple{2,Int}[]
+    db.pitzer_mode || return params, etheta, 0, nothing
+    alphas = Dict{NTuple{2,String},Vector{Float64}}()
+    reference = Dict{Symbol,Vector{Float64}}()
+    for parameter in db.pitzer_params
+        kind = Symbol(lowercase(parameter.typ))
+        if length(parameter.species) != 2
+            continue
+        end
+        a, b = parameter.species
+        key = a <= b ? (a, b) : (b, a)
+        if kind === :alphas
+            alphas[key] = parameter.coeffs
+        elseif key == ("Cl-", "K+") && kind in (:b0, :b1, :c0)
+            reference[kind] = copy(parameter.coeffs)
+        end
+    end
+    for parameter in db.pitzer_params
+        kind = Symbol(lowercase(parameter.typ))
+        kind === :alphas && continue
+        all(name -> haskey(indices, name), parameter.species) || continue
+        kind === :lamda && (kind = :lambda)
+        binary = kind in (:b0, :b1, :b2, :c0, :theta, :lambda)
+        ternary = kind in (:psi, :zeta)
+        (binary || ternary) && length(parameter.species) == (binary ? 2 : 3) ||
+            throw(ArgumentError("不支持的 Pitzer 参数 $(parameter.typ) 或物种个数"))
+        ids = [indices[name] for name in parameter.species]
+        all(i -> i in solutes, ids) || throw(ArgumentError("Pitzer 参数不能引用溶剂或电子"))
+        z1, z2 = charges[ids[1]], charges[ids[2]]
+        kind === :c0 && iszero(z1 * z2) && throw(ArgumentError("Pitzer C0 需要两个带电物种"))
+        alpha = _pitzer_alpha(kind, z1, z2)
+        if kind in (:b1, :b2)
+            a, b = parameter.species
+            key = a <= b ? (a, b) : (b, a)
+            custom = get(alphas, key, nothing)
+            which = kind === :b1 ? 1 : 2
+            if custom !== nothing && length(custom) >= which
+                alpha = custom[which]
+            end
+        end
+        push!(params, CompiledPitzerParam(parameter.typ, ids, copy(parameter.coeffs), kind, alpha))
+    end
+    for i in eachindex(solutes), j in (i+1):length(solutes)
+        a, b = solutes[i], solutes[j]
+        if charges[a] * charges[b] > 0 && charges[a] != charges[b]
+            push!(etheta, (a, b))
+        end
+    end
+    cl = get(indices, "Cl-", 0)
+    macinnes = iszero(cl) || isempty(reference) ? nothing :
+               (get(reference, :b0, Float64[]), get(reference, :b1, Float64[]), get(reference, :c0, Float64[]))
+    return params, etheta, cl, macinnes
+end
+
+function _compile_named_logk(records, definitions)
+    parsed = Dict{String,LogKExpression}()
+    return map(records) do record
+        terms = CompiledLogKTerm[]
+        for term in record.add_logk
+            expression = get!(parsed, term.name) do
+                body = get(definitions, term.name, nothing)
+                body === nothing && throw(ArgumentError("缺少命名平衡常数 $(term.name)"))
+                _parse_named_logk(term.name, body)
+            end
+            push!(terms, CompiledLogKTerm(term.coefficient, expression))
+        end
+        terms
+    end
 end
 
 _atom_vector(compositions, atom) = [get(atoms, atom, 0.0) for atoms in compositions]
@@ -513,14 +606,21 @@ function compile_system(db::Database;
         _compile_phases(phase_records, phase_atoms, indices, atoms, elem_matrix, pools)
     h, o = _atom_vector(atoms, "H"), _atom_vector(atoms, "O")
     ph, po = _atom_vector(phase_atoms, "H"), _atom_vector(phase_atoms, "O")
+    solutes = findall(sp -> sp.kind === :aqueous, records)
+    charges = [sp.charge for sp in records]
+    params, etheta, cl, macinnes = _compile_pitzer(db, indices, charges, solutes)
+    phase_logk = [LogKExpression(phase.logk_25C, phase.delta_h, copy(phase.analytic_coeffs))
+                  for phase in phase_records]
     return CompiledSystem(
         db.name, length(db.species), redox_mode, pools, aliases, species_names, phase_names,
         indices, Dict(name => i for (i, name) in enumerate(phase_names)),
-        offsets, slots, coeffs, self, elem_matrix, h, o, h .- 2 .* o, [sp.charge for sp in records], master,
+        offsets, slots, coeffs, self, elem_matrix, h, o, h .- 2 .* o, charges, master,
         phase_elem, ph, po, ph .- 2 .* po, phase_offsets, phase_slots, phase_coeffs,
-        _compile_pitzer(db, indices), [sp.logk_25C for sp in records], [sp.delta_h for sp in records],
+        params, [sp.logk_25C for sp in records], [sp.delta_h for sp in records],
         [copy(sp.analytic_coeffs) for sp in records], [sp.dha for sp in records], [sp.dhb for sp in records],
         [sp.gflag for sp in records], [copy(sp.vm) for sp in records], [sp.vm_units for sp in records],
         [copy(sp.add_logk) for sp in records],
+        phase_logk, [phase.vm for phase in phase_records], _compile_named_logk(records, db.named_expressions),
+        solutes, db.pitzer_mode, etheta, cl, macinnes,
     )
 end

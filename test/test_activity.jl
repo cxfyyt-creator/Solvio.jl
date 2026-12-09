@@ -1,0 +1,157 @@
+@testset "Davies、扩展 DH 与水活度" begin
+    gamma = GeoChem.species_log10_gamma
+    sys = thermo_test_system()
+    db = load_database(:phreeqc)
+    @test db.species["Ca+2"].gflag == 2
+    @test db.species["CO2"].gflag == 0 && db.species["CO2"].dhb == 0.066
+    @test sys.gflag[species_index(sys, "e-")] == sys.gflag[species_index(sys, "H2O")] == 3
+    dh = debye_huckel_params(25., 1.)
+    I, z, a, b = 0.27, -2., 5., 0.165
+    root = sqrt(I)
+    deriv_davies = -dh.A*z^2 * (1/(2root*(1+root)^2) - 0.3)
+    deriv_extended = -dh.A*z^2 / (2root*(1+a*dh.B*root)^2) + b
+    errors = Float64[]
+    for (flag, expected) in ((1, deriv_davies), (2, deriv_extended))
+        f(x) = gamma(z, flag, a, b, x, dh.A, dh.B)
+        error = abs(ForwardDiff.derivative(f, I) - expected)
+        push!(errors, error)
+        @test error < 1e-13
+        @test ForwardDiff.derivative(f, 0.) == 0.
+        @test f(0.) == 0.
+    end
+    println("STANDARD_AD_ANALYTIC_ABS_MAX=", maximum(errors))
+    @test gamma(0., 0, 0., 0.066, I, dh.A, dh.B) == 0.066I
+    @test gamma(-1., 3, a, b, I, dh.A, dh.B) == 0.
+    m = zeros(nspecies(sys))
+    m[species_index(sys, "Ca+2")] = 0.3
+    m[species_index(sys, "H2O")] = 55.5
+    m[species_index(sys, "e-")] = 1.0
+    out = similar(m)
+    @test aqueous_water_activity(sys, m) == 1 - 0.017 * 0.3
+    @test calc_activity!(out, sys, m, I, 25., 1.) == aqueous_water_activity(sys, m)
+    @test out[species_index(sys, "H2O")] == out[species_index(sys, "e-")] == 0.
+    @test out[species_index(sys, "Ca+2")] ≈ gamma(2., 2, 5., 0.165, I, dh.A, dh.B)
+end
+
+function pitzer_test_output(sys, m, tc, p)
+    T = eltype(m)
+    out = similar(m)
+    scratch = PitzerScratch{T}(sys)
+    aw = calc_pitzer_activity!(out, sys, m, tc, p, scratch)
+    return vcat(out, aw)
+end
+
+function pitzer_inputs(sys, entries)
+    m = zeros(nspecies(sys))
+    for (name, value) in entries
+        m[species_index(sys, name)] = value
+    end
+    return m
+end
+
+@testset "Pitzer 数值、稀释极限与温度/全组成 AD" begin
+    db = load_database(:pitzer)
+    salt = compile_system(db; elements=["Na", "Cl"])
+    mix = compile_system(db; elements=["Ca", "Na", "Cl", "S(6)"])
+    salt_m = pitzer_inputs(salt, ("Na+"=>3., "Cl-"=>3.))
+    mix_m = pitzer_inputs(mix, ("Ca+2"=>0.4, "Na+"=>1.1, "Cl-"=>1.4, "SO4-2"=>0.25))
+    salt_out = pitzer_test_output(salt, salt_m, 25., 1.)
+    gamma_pm = 10^((salt_out[species_index(salt, "Na+")] + salt_out[species_index(salt, "Cl-")]) / 2)
+    @test abs(last(salt_out) - 0.89318) < 1e-4
+    @test abs(gamma_pm - 0.714) < 0.002
+    # KCl 的参照系数来自完整数据库，即使 K+ 不在这个子系统内。
+    @test species_index(salt, "K+") === nothing
+    @test isapprox(10^salt_out[species_index(salt, "Cl-")], 0.5698354473; atol=3e-6, rtol=0)
+    @test isapprox(10^salt_out[species_index(salt, "Na+")], 0.8948829768; atol=3e-6, rtol=0)
+    scratch = PitzerScratch(salt)
+    out = similar(salt_m)
+    @test calc_activity!(out, salt, salt_m, 0., 25., 1.; pitzer_scratch=scratch) == last(salt_out)
+    @test out == salt_out[1:end-1]
+    @test out[1] == out[3] == 0.
+    println("PITZER_3M_NACL_AW_GAMMA=", (last(salt_out), gamma_pm))
+    for dilute in (0., 1e-22, 1e-7)
+        m = mix_m .* dilute
+        val = pitzer_test_output(mix, m, 25., 1.)
+        @test all(isfinite, val)
+        @test abs(last(val) - 1) < 1e-7
+        @test all(isfinite, ForwardDiff.jacobian(x -> pitzer_test_output(mix, x, 25., 1.), m))
+    end
+    origin = zeros(nspecies(mix))
+    at_zero = ForwardDiff.jacobian(x -> pitzer_test_output(mix, x, 25., 1.), origin)
+    @test at_zero[end, species_index(mix, "Na+")] ≈ -1 / 55.50837
+
+    for (name, sys, m, tc, p) in (("NaCl", salt, salt_m, 25., 1.), ("mixed", mix, mix_m, 55., 175.))
+        f(x) = pitzer_test_output(sys, x, tc, p)
+        ad = ForwardDiff.jacobian(f, m)
+        fd = thermo_central_jacobian(f, m, 1e-5)
+        @test all(isfinite, ad)
+        @test maximum(abs, ad - fd) < 1e-7
+        pure_tp(x) = pitzer_test_output(sys, m .* one(x[1]), x[1], x[2])
+        x = [tc, p == 1. ? 150. : p]
+        ad_tp = ForwardDiff.jacobian(pure_tp, x)
+        fd_tp = thermo_central_jacobian(pure_tp, x, [0.001, 0.01])
+        @test all(isfinite, ad_tp)
+        @test maximum(abs, ad_tp - fd_tp) < 1e-7
+        println("PITZER_AD_ABS_MAX ", name, " m/T/P=",
+                (maximum(abs, ad-fd), maximum(abs, ad_tp[:, 1]-fd_tp[:, 1]),
+                 maximum(abs, ad_tp[:, 2]-fd_tp[:, 2])))
+    end
+end
+
+@testset "Pitzer 交互项与小参数极限" begin
+    base = load_database(:pitzer)
+    synthetic_pitzer(params) =
+        Database(base.name, base.source_file, base.schema_version, true, base.species,
+                 base.master_species, base.phases, base.redox_parents, params, base.named_expressions)
+    n, c, a, h = "CO2", "Ca+2", "Cl-", "H+"
+    lambda, zeta, psi, theta = 0.13, 0.042, -0.077, 0.11
+    params = [
+        PitzerParamRecord("lambda", [n,n], [lambda]),
+        PitzerParamRecord("zeta", [n,c,a], [zeta]),
+        PitzerParamRecord("psi", [c,h,a], [psi]),
+        PitzerParamRecord("theta", [c,h], [theta]),
+    ]
+    reference = compile_system(synthetic_pitzer(PitzerParamRecord[]); elements=["Ca","Cl","C"])
+    full = compile_system(synthetic_pitzer(params); elements=["Ca","Cl","C"])
+    mn, mc, ma, mh = 0.5, 0.2, 0.5, 0.1
+    m = pitzer_inputs(full, (n=>mn, c=>mc, a=>ma, h=>mh))
+    actual = pitzer_test_output(full, m, 25., 1.)
+    ideal_terms = pitzer_test_output(reference, m, 25., 1.)
+    delta = (actual - ideal_terms) .* log(10.)
+    @test delta[species_index(full,n)] ≈ 2lambda*mn + zeta*mc*ma
+    @test delta[species_index(full,c)] ≈ zeta*mn*ma + psi*mh*ma + 2theta*mh
+    @test delta[species_index(full,a)] ≈ zeta*mn*mc + psi*mc*mh
+    @test delta[species_index(full,h)] ≈ psi*mc*ma + 2theta*mc
+    osmot = lambda*mn^2/2 + zeta*mn*mc*ma + psi*mc*mh*ma + theta*mc*mh
+    @test log(actual[end]/ideal_terms[end]) ≈ -2osmot/55.50837
+    @test GeoChem._pitzer_alpha(:b1, 2., -2.) == 1.4
+    @test GeoChem._pitzer_alpha(:b1, 4., -2.) == 2.
+    @test GeoChem._pitzer_alpha(:b2, 2., -1.) == GeoChem._pitzer_alpha(:b2, 2., -2.) == 12.
+    @test GeoChem._pitzer_alpha(:b2, 3., -2.) == GeoChem._pitzer_alpha(:b2, 4., -2.) == 50.
+    @test GeoChem._pitzer_g_gp(0.) == (1., 0.)
+    @test ForwardDiff.derivative(y -> first(GeoChem._pitzer_g_gp(y)), 0.) ≈ -2/3
+    for x in (1e-9, prevfloat(0.125), nextfloat(0.125), 2.)
+        g, gp = GeoChem._pitzer_g_gp(x)
+        @test gp ≈ (x/2) * ForwardDiff.derivative(y -> first(GeoChem._pitzer_g_gp(y)), x)
+        @test g + gp ≈ exp(-x)
+    end
+end
+
+function phase2_activity_allocations(sys, gamma, salt, output, m, scratch, tc, p)
+    dh = debye_huckel_params(tc, p)
+    calc_standard_activity!(gamma, sys, 0.23, dh.A, dh.B)
+    calc_pitzer_activity!(output, salt, m, tc, p, scratch)
+    standard = @allocated calc_standard_activity!(gamma, sys, 0.23, dh.A, dh.B)
+    pitzer = @allocated calc_pitzer_activity!(output, salt, m, tc, p, scratch)
+    return standard, pitzer
+end
+
+@testset "活度原地路径零分配" begin
+    sys = thermo_test_system()
+    pitzer = compile_system(load_database(:pitzer); elements=["Ca", "Na", "Cl", "S(6)", "C"])
+    m = pitzer_inputs(pitzer, ("Ca+2"=>0.4, "Na+"=>1.1, "Cl-"=>1.4, "SO4-2"=>0.25, "CO2"=>0.07))
+    bytes = phase2_activity_allocations(sys, zeros(nspecies(sys)), pitzer, similar(m), m,
+                                        PitzerScratch(pitzer), 55., 175.)
+    @test bytes == (0, 0)
+    println("ACTIVITY_ALLOC_BYTES=", bytes)
+end
