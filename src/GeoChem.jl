@@ -19,6 +19,11 @@ export AdaptiveEquilibriumSolver, AdaptiveDiagnostics
 export with_phases, with_tp, add_reaction, mix_problems, batch_solve!, batch_solve
 export SensitivityParamMap, param_index, SensitivityWorkspace, DifferentiabilityCertificate
 export SensitivityResult, implicit_sensitivity, coupled_extensive_sensitivities, batch_sensitivity
+export AbstractSurfaceAreaModel, ConstantArea, MassProportionalArea, ShrinkingCoreArea, surface_area
+export AbstractRateLaw, TSTMechanism, TSTRateLaw, CustomRateLaw, KineticsDatabase, load_kinetics_db, tst_rate_law
+export KineticState, kinetic_log_activity, kinetic_molality, kinetic_si, kinetic_pe, kinetic_rate
+export KineticProblem, KineticMineral, KineticSolver, KineticResult, KineticStatistics
+export kinetic_rates_and_jacobian, integrate_kinetics
 
 include("database.jl")
 include("subgraph.jl")
@@ -30,5 +35,7 @@ include("solver.jl")
 include("solver_xlma.jl")
 include("solver_adaptive.jl")
 include("sensitivity.jl")
+include("kinetics.jl")
+include("kinetic_integrator.jl")
 
 end

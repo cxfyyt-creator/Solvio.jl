@@ -1,0 +1,647 @@
+{
+  "schema_version": 1,
+  "source": "Palandri, J.L., and Kharaka, Y.K. (2004), USGS Open-File Report 2004-1068",
+  "doi": "10.3133/ofr20041068",
+  "source_url": "https://pubs.usgs.gov/of/2004/1068/pdf/OFR_2004_1068.pdf",
+  "reference_temperature_K": 298.15,
+  "units": {
+    "log_k25": "log10(mol m^-2 s^-1)",
+    "Ea_kJ_mol": "kJ mol^-1",
+    "molar_mass_g_mol": "g mol^-1"
+  },
+  "notes": [
+    "Unpublished pathways are omitted. Affinity p=q=1 is the linear default in the normalized model, not a mineral-specific regression from these tables.",
+    "The basic pathway exponents retain the published negative H+ order. Carbonate terms use CO2 gas saturation ratio as the dimensionless fugacity proxy for the published partial-pressure term.",
+    "Dolomite is hydrothermal ordered; Dolomite-dis is sedimentary disordered. Chlorite is the Mg-endmember Chlorite(14A); its quoted mass and the other masses are formula masses.",
+    "Muscovite uses the three-mechanism fit in Table 28. Quartz uses the Table 4 neutral dissolution fit at zero added sodium. Pyrite follows the catalyst columns as printed in Table 35."
+  ],
+  "no_tabulated_fit_in_source": [
+    "Aragonite",
+    "Siderite",
+    "Chalcedony",
+    "Illite"
+  ],
+  "minerals": [
+    {
+      "name": "Calcite",
+      "aliases": [],
+      "table": 33,
+      "molar_mass_g_mol": 100.0869,
+      "mechanisms": [
+        {
+          "name": "acid",
+          "log_k25": -0.3,
+          "Ea_kJ_mol": 14.4,
+          "catalysts": {
+            "H+": 1
+          },
+          "p": 1,
+          "q": 1
+        },
+        {
+          "name": "neutral",
+          "log_k25": -5.81,
+          "Ea_kJ_mol": 23.5,
+          "catalysts": {},
+          "p": 1,
+          "q": 1
+        },
+        {
+          "name": "carbonate",
+          "log_k25": -3.48,
+          "Ea_kJ_mol": 35.4,
+          "catalysts": {
+            "CO2(g)": 1
+          },
+          "p": 1,
+          "q": 1
+        }
+      ]
+    },
+    {
+      "name": "Dolomite",
+      "aliases": [
+        "Dolomite-ord"
+      ],
+      "table": 33,
+      "molar_mass_g_mol": 184.4008,
+      "mechanisms": [
+        {
+          "name": "acid",
+          "log_k25": -3.76,
+          "Ea_kJ_mol": 56.7,
+          "catalysts": {
+            "H+": 0.5
+          },
+          "p": 1,
+          "q": 1
+        },
+        {
+          "name": "neutral",
+          "log_k25": -8.6,
+          "Ea_kJ_mol": 95.3,
+          "catalysts": {},
+          "p": 1,
+          "q": 1
+        },
+        {
+          "name": "carbonate",
+          "log_k25": -5.37,
+          "Ea_kJ_mol": 45.7,
+          "catalysts": {
+            "CO2(g)": 0.5
+          },
+          "p": 1,
+          "q": 1
+        }
+      ]
+    },
+    {
+      "name": "Dolomite-dis",
+      "aliases": [],
+      "table": 33,
+      "molar_mass_g_mol": 184.4008,
+      "mechanisms": [
+        {
+          "name": "acid",
+          "log_k25": -3.19,
+          "Ea_kJ_mol": 36.1,
+          "catalysts": {
+            "H+": 0.5
+          },
+          "p": 1,
+          "q": 1
+        },
+        {
+          "name": "neutral",
+          "log_k25": -7.53,
+          "Ea_kJ_mol": 52.2,
+          "catalysts": {},
+          "p": 1,
+          "q": 1
+        },
+        {
+          "name": "carbonate",
+          "log_k25": -5.11,
+          "Ea_kJ_mol": 34.8,
+          "catalysts": {
+            "CO2(g)": 0.5
+          },
+          "p": 1,
+          "q": 1
+        }
+      ]
+    },
+    {
+      "name": "Magnesite",
+      "aliases": [],
+      "table": 33,
+      "molar_mass_g_mol": 84.3139,
+      "mechanisms": [
+        {
+          "name": "acid",
+          "log_k25": -6.38,
+          "Ea_kJ_mol": 14.4,
+          "catalysts": {
+            "H+": 1
+          },
+          "p": 1,
+          "q": 1
+        },
+        {
+          "name": "neutral",
+          "log_k25": -9.34,
+          "Ea_kJ_mol": 23.5,
+          "catalysts": {},
+          "p": 1,
+          "q": 1
+        },
+        {
+          "name": "carbonate",
+          "log_k25": -5.22,
+          "Ea_kJ_mol": 62.8,
+          "catalysts": {
+            "CO2(g)": 1
+          },
+          "p": 1,
+          "q": 1
+        }
+      ]
+    },
+    {
+      "name": "Gypsum",
+      "aliases": [],
+      "table": 34,
+      "molar_mass_g_mol": 172.171,
+      "mechanisms": [
+        {
+          "name": "neutral",
+          "log_k25": -2.79,
+          "Ea_kJ_mol": 0,
+          "catalysts": {},
+          "p": 1,
+          "q": 1
+        }
+      ]
+    },
+    {
+      "name": "Anhydrite",
+      "aliases": [],
+      "table": 34,
+      "molar_mass_g_mol": 136.14,
+      "mechanisms": [
+        {
+          "name": "neutral",
+          "log_k25": -3.19,
+          "Ea_kJ_mol": 14.3,
+          "catalysts": {},
+          "p": 1,
+          "q": 1
+        }
+      ]
+    },
+    {
+      "name": "Barite",
+      "aliases": [],
+      "table": 34,
+      "molar_mass_g_mol": 233.389,
+      "mechanisms": [
+        {
+          "name": "acid",
+          "log_k25": -6.9,
+          "Ea_kJ_mol": 30.8,
+          "catalysts": {
+            "H+": 0.22
+          },
+          "p": 1,
+          "q": 1
+        },
+        {
+          "name": "neutral",
+          "log_k25": -7.9,
+          "Ea_kJ_mol": 30.8,
+          "catalysts": {},
+          "p": 1,
+          "q": 1
+        }
+      ]
+    },
+    {
+      "name": "Halite",
+      "aliases": [],
+      "table": 37,
+      "molar_mass_g_mol": 58.4428,
+      "mechanisms": [
+        {
+          "name": "neutral",
+          "log_k25": -0.21,
+          "Ea_kJ_mol": 7.4,
+          "catalysts": {},
+          "p": 1,
+          "q": 1
+        }
+      ]
+    },
+    {
+      "name": "Quartz",
+      "aliases": [],
+      "table": 4,
+      "molar_mass_g_mol": 60.0843,
+      "mechanisms": [
+        {
+          "name": "neutral",
+          "log_k25": -13.4,
+          "Ea_kJ_mol": 90.9,
+          "catalysts": {},
+          "p": 1,
+          "q": 1
+        }
+      ]
+    },
+    {
+      "name": "K-Feldspar",
+      "aliases": [
+        "K_feldspar"
+      ],
+      "table": 15,
+      "molar_mass_g_mol": 278.3315,
+      "mechanisms": [
+        {
+          "name": "acid",
+          "log_k25": -10.06,
+          "Ea_kJ_mol": 51.7,
+          "catalysts": {
+            "H+": 0.5
+          },
+          "p": 1,
+          "q": 1
+        },
+        {
+          "name": "neutral",
+          "log_k25": -12.41,
+          "Ea_kJ_mol": 38,
+          "catalysts": {},
+          "p": 1,
+          "q": 1
+        },
+        {
+          "name": "base",
+          "log_k25": -21.2,
+          "Ea_kJ_mol": 94.1,
+          "catalysts": {
+            "H+": -0.823
+          },
+          "p": 1,
+          "q": 1
+        }
+      ]
+    },
+    {
+      "name": "Albite",
+      "aliases": [],
+      "table": 1,
+      "molar_mass_g_mol": 262.223,
+      "mechanisms": [
+        {
+          "name": "acid",
+          "log_k25": -10.16,
+          "Ea_kJ_mol": 65,
+          "catalysts": {
+            "H+": 0.317
+          },
+          "p": 1,
+          "q": 1
+        },
+        {
+          "name": "neutral",
+          "log_k25": -12.56,
+          "Ea_kJ_mol": 65,
+          "catalysts": {},
+          "p": 1,
+          "q": 1
+        },
+        {
+          "name": "base",
+          "log_k25": -15.6,
+          "Ea_kJ_mol": 66.5,
+          "catalysts": {
+            "H+": -0.471
+          },
+          "p": 1,
+          "q": 1
+        }
+      ]
+    },
+    {
+      "name": "Anorthite",
+      "aliases": [],
+      "table": 13,
+      "molar_mass_g_mol": 278.207,
+      "mechanisms": [
+        {
+          "name": "acid",
+          "log_k25": -3.5,
+          "Ea_kJ_mol": 16.6,
+          "catalysts": {
+            "H+": 1.411
+          },
+          "p": 1,
+          "q": 1
+        },
+        {
+          "name": "neutral",
+          "log_k25": -9.12,
+          "Ea_kJ_mol": 17.8,
+          "catalysts": {},
+          "p": 1,
+          "q": 1
+        }
+      ]
+    },
+    {
+      "name": "Kaolinite",
+      "aliases": [],
+      "table": 29,
+      "molar_mass_g_mol": 258.16,
+      "mechanisms": [
+        {
+          "name": "acid",
+          "log_k25": -11.31,
+          "Ea_kJ_mol": 65.9,
+          "catalysts": {
+            "H+": 0.777
+          },
+          "p": 1,
+          "q": 1
+        },
+        {
+          "name": "neutral",
+          "log_k25": -13.18,
+          "Ea_kJ_mol": 22.2,
+          "catalysts": {},
+          "p": 1,
+          "q": 1
+        },
+        {
+          "name": "base",
+          "log_k25": -17.05,
+          "Ea_kJ_mol": 17.9,
+          "catalysts": {
+            "H+": -0.472
+          },
+          "p": 1,
+          "q": 1
+        }
+      ]
+    },
+    {
+      "name": "Muscovite",
+      "aliases": [],
+      "table": 28,
+      "molar_mass_g_mol": 398.308,
+      "mechanisms": [
+        {
+          "name": "acid",
+          "log_k25": -11.85,
+          "Ea_kJ_mol": 22,
+          "catalysts": {
+            "H+": 0.37
+          },
+          "p": 1,
+          "q": 1
+        },
+        {
+          "name": "neutral",
+          "log_k25": -13.55,
+          "Ea_kJ_mol": 22,
+          "catalysts": {},
+          "p": 1,
+          "q": 1
+        },
+        {
+          "name": "base",
+          "log_k25": -14.55,
+          "Ea_kJ_mol": 22,
+          "catalysts": {
+            "H+": -0.22
+          },
+          "p": 1,
+          "q": 1
+        }
+      ]
+    },
+    {
+      "name": "Chlorite",
+      "aliases": [
+        "Chlorite(14A)"
+      ],
+      "table": 30,
+      "molar_mass_g_mol": 555.789,
+      "mechanisms": [
+        {
+          "name": "acid",
+          "log_k25": -11.11,
+          "Ea_kJ_mol": 88,
+          "catalysts": {
+            "H+": 0.5
+          },
+          "p": 1,
+          "q": 1
+        },
+        {
+          "name": "neutral",
+          "log_k25": -12.52,
+          "Ea_kJ_mol": 88,
+          "catalysts": {},
+          "p": 1,
+          "q": 1
+        }
+      ]
+    },
+    {
+      "name": "Goethite",
+      "aliases": [],
+      "table": 31,
+      "molar_mass_g_mol": 88.851,
+      "mechanisms": [
+        {
+          "name": "neutral",
+          "log_k25": -7.94,
+          "Ea_kJ_mol": 86.5,
+          "catalysts": {},
+          "p": 1,
+          "q": 1
+        }
+      ]
+    },
+    {
+      "name": "Hematite",
+      "aliases": [],
+      "table": 31,
+      "molar_mass_g_mol": 159.688,
+      "mechanisms": [
+        {
+          "name": "acid",
+          "log_k25": -9.39,
+          "Ea_kJ_mol": 66.2,
+          "catalysts": {
+            "H+": 1
+          },
+          "p": 1,
+          "q": 1
+        },
+        {
+          "name": "neutral",
+          "log_k25": -14.6,
+          "Ea_kJ_mol": 66.2,
+          "catalysts": {},
+          "p": 1,
+          "q": 1
+        }
+      ]
+    },
+    {
+      "name": "Gibbsite",
+      "aliases": [],
+      "table": 32,
+      "molar_mass_g_mol": 78.0036,
+      "mechanisms": [
+        {
+          "name": "acid",
+          "log_k25": -7.65,
+          "Ea_kJ_mol": 47.5,
+          "catalysts": {
+            "H+": 0.992
+          },
+          "p": 1,
+          "q": 1
+        },
+        {
+          "name": "neutral",
+          "log_k25": -11.5,
+          "Ea_kJ_mol": 61.2,
+          "catalysts": {},
+          "p": 1,
+          "q": 1
+        },
+        {
+          "name": "base",
+          "log_k25": -16.65,
+          "Ea_kJ_mol": 80.1,
+          "catalysts": {
+            "H+": -0.784
+          },
+          "p": 1,
+          "q": 1
+        }
+      ]
+    },
+    {
+      "name": "Pyrite",
+      "aliases": [],
+      "table": 35,
+      "molar_mass_g_mol": 119.975,
+      "mechanisms": [
+        {
+          "name": "acid",
+          "log_k25": -7.52,
+          "Ea_kJ_mol": 56.9,
+          "catalysts": {
+            "H+": -0.5,
+            "Fe+2": 0.5
+          },
+          "p": 1,
+          "q": 1
+        },
+        {
+          "name": "oxygen",
+          "log_k25": -4.55,
+          "Ea_kJ_mol": 56.9,
+          "catalysts": {
+            "O2": 0.5
+          },
+          "p": 1,
+          "q": 1
+        }
+      ]
+    },
+    {
+      "name": "Forsterite",
+      "aliases": [],
+      "table": 23,
+      "molar_mass_g_mol": 140.693,
+      "mechanisms": [
+        {
+          "name": "acid",
+          "log_k25": -6.85,
+          "Ea_kJ_mol": 67.2,
+          "catalysts": {
+            "H+": 0.47
+          },
+          "p": 1,
+          "q": 1
+        },
+        {
+          "name": "neutral",
+          "log_k25": -10.64,
+          "Ea_kJ_mol": 79,
+          "catalysts": {},
+          "p": 1,
+          "q": 1
+        }
+      ]
+    },
+    {
+      "name": "Wollastonite",
+      "aliases": [],
+      "table": 26,
+      "molar_mass_g_mol": 116.162,
+      "mechanisms": [
+        {
+          "name": "acid",
+          "log_k25": -5.37,
+          "Ea_kJ_mol": 54.7,
+          "catalysts": {
+            "H+": 0.4
+          },
+          "p": 1,
+          "q": 1
+        },
+        {
+          "name": "neutral",
+          "log_k25": -8.88,
+          "Ea_kJ_mol": 54.7,
+          "catalysts": {},
+          "p": 1,
+          "q": 1
+        }
+      ]
+    },
+    {
+      "name": "Brucite",
+      "aliases": [],
+      "table": 32,
+      "molar_mass_g_mol": 58.3197,
+      "mechanisms": [
+        {
+          "name": "acid",
+          "log_k25": -4.73,
+          "Ea_kJ_mol": 59,
+          "catalysts": {
+            "H+": 0.5
+          },
+          "p": 1,
+          "q": 1
+        },
+        {
+          "name": "neutral",
+          "log_k25": -8.24,
+          "Ea_kJ_mol": 42,
+          "catalysts": {},
+          "p": 1,
+          "q": 1
+        }
+      ]
+    }
+  ]
+}

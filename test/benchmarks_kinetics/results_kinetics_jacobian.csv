@@ -1,0 +1,3 @@
+method,status,at_time,error_256bit,relative_256bit,analytic_vs_fd,equilibrium_calls,newton_iterations,accepted_steps,rejected_steps,fd_fallbacks,elapsed_s,trajectory_delta_mol
+analytic,smooth,1.0e8,2.6298407895808396e-15,8.499884928295877e-14,4.0403266299259553e-7,4734,3077,547,5,0,0.4903792,0.0
+finite_difference,finite_difference,1.0e8,4.0403266299283947e-7,0.003407311068121564,4.0403266299259553e-7,41064,3430,548,4,0,3.3413851,1.9465902501014654e-10
