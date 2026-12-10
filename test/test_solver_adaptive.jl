@@ -1,8 +1,40 @@
 using GeoChem, Test
+using LinearAlgebra: dot
 
 @testset "Adaptive solver API is available" begin
     @test isdefined(GeoChem,:AdaptiveEquilibriumSolver)
     @test isdefined(GeoChem,:AdaptiveDiagnostics)
+end
+
+@testset "Extreme evaporation preserves inventories during gypsum precipitation" begin
+    db = load_database(:phreeqc)
+    totals = Dict("Ca" => 0.0035, "S(6)" => 0.007, "Cl" => 1e-9)
+    sys = compile_system(db; elements=sort!(collect(keys(totals))), phases=["Gypsum"], redox_mode=:free)
+    solver = AdaptiveEquilibriumSolver()
+    for mass in (1.0, 0.003)
+        # Scaling the entire batch preserves the reference molalities and saturation indices.
+        initial = speciate(sys, totals; pH=7.0, pe=4.0, mass_water=mass, solver)
+        batch = with_phases(initial, sys, Dict("Gypsum" => (0.0, 0.0)))
+        removal = -55.3 * mass
+        problem = add_reaction(batch, sys, "H2O" => removal)
+        previous = equilibrate(sys, add_reaction(batch, sys, "H2O" => removal * 19 / 20); solver)
+        @test previous.converged
+        for x0 in (nothing, previous.x)
+            result = equilibrate(sys, problem; solver, x0)
+            @test result.converged
+            @test result.pe_status === :unresolved && result.pe_final === nothing
+            @test 0.0 < result.mass_water < 0.005
+            @test result.mass_water ≈ 0.003589596804735 * mass rtol=1e-5
+            @test only(result.phase_moles) ≈ 0.003485938309348 * mass rtol=1e-5
+            @test abs(only(result.phase_si)) < 1e-9
+            @test result.ionic_strength ≈ 1.953464890384 rtol=1e-5
+            @test result.pH ≈ 6.107611785079 atol=1e-4
+            @test maximum(abs, vcat(sys.elem_matrix * result.moles + sys.phase_elem * result.phase_moles - problem.b_elements,
+                                    dot(sys.species_o, result.moles) + dot(sys.phase_o, result.phase_moles) - problem.B_O,
+                                    dot(sys.species_q, result.moles) + dot(sys.phase_q, result.phase_moles) - problem.B_H2O,
+                                    dot(sys.species_charge, result.moles) - problem.Q_target)) < 1e-12
+        end
+    end
 end
 
 function adaptive_inventory_ok(z)

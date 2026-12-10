@@ -143,6 +143,34 @@ function _adaptive_inventory(s, sys, p, ws, info)
     end
 end
 
+function _adaptive_redox_gauge(s, sys, p, ws, info)
+    sys.redox_mode === :free && !p.freeze_pe && !p.redox_supported || return nothing
+
+    # Restart from the input pe when the free-pe search has no acceptable root.
+    # A failed free-pe iterate can supply a gauge that makes its reduced solve ill-conditioned.
+    pinned = _rebuild_problem(sys, p; freeze_pe=true)
+    root = _adaptive_trial(s, sys, pinned, nothing, ws, info; monitor=false, legacy_thermal=false)
+    root.converged || return nothing
+    was_polished = info.polished
+    root = _adaptive_polish(s, sys, root, ws, info)
+    root === nothing && return nothing
+
+    open = CoordinateLayout(sys, p; freeze_pe=false, ncp_scale=root.layout.ncp_scale, ncp=root.layout.ncp)
+    if _reduced_hydrogen_polished(root.x, p, sys, open, ws)
+        bound = _pe_error_bound(sys, p, open, root.x)
+        if bound > s.primary.pe_error_tol
+            step = (; x=root.x, success=true, infeasible=false, iterations=root.iterations,
+                     norm=root.max_scaled_residual, reason="", last_step=root.last_step,
+                     phase_switches=root.phase_switches)
+            return _make_result(sys, p, root.layout, step, :unresolved;
+                                seed=p.pe_prescribed, bound, workspace=ws)
+        end
+    end
+
+    info.polished = was_polished
+    return nothing
+end
+
 @inline function _needs_boundary_polish(r)
     for (p,i) in enumerate(r.layout.pp)
         if r.problem.phase_active_mask[p] && !iszero(r.x[i]) &&
@@ -249,6 +277,11 @@ function equilibrate(s::AdaptiveEquilibriumSolver,sys::CompiledSystem,p::Extensi
             info.path = :homotopy_temp
             return result
         end
+    end
+    from_gauge = _adaptive_redox_gauge(s,sys,target,work,info)
+    if from_gauge !== nothing
+        info.path = :redox_gauge_recovery
+        return from_gauge
     end
     from_inventory,used_xlma = _adaptive_inventory(s,sys,target,work,info)
     if from_inventory !== nothing
