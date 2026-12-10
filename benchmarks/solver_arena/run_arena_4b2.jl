@@ -97,32 +97,32 @@ end
 function report4b2(path,official,stress,warm)
     independent=filter(r->r.counted,official)
     open(path,"w") do io
-        println(io,"# GeoChem 阶段 4B-2 · 自适应擂台\n")
-        println(io,"## 只读诊断\n")
-        println(io,"- Ext-10 60 °C 第 4、8 步冻结轨迹：第 40 次迭代的 Newton |ΔMH| 为 16.83、32.04，pe 限幅先把 α 压到 0.1485、0.0780，Armijo 各再折半 8 次至 5.80e-4、3.05e-4。第 80 步缩放主残差为 U 守恒 0.01682、Gibbsite 互补 0.03411。水活度约 0.9985，所列接受步阻尼为 0。")
-        println(io,"- Ext-10 25 °C 第 4 步第 40 次仍有 Armijo 回溯，限幅坐标为 Al 而非 MH，α=2.71e-3。随后在 52 次收敛。把 60 °C 的原库存固定后，从 25 °C 依次续接 35/45/55/60 °C，五个难点的最终校正均为 7 步。")
-        println(io,"- Stress-1 Ext-07a 第 9 点从 log10(m_CO₂)=4.18 开始，渗透水活度计算已溢出，水活度行残差 −Inf，首个非有限雅可比项落在水活度行与 Cl 坐标。第 10 点则从 log10(m_Cl)=3.48 起步，初期 γ 方向单步限幅至 3.74e-5。")
-        println(io,"- Stress-1 Ext-07b 第 13 点初始 log10(m_BaSO₄)=8.65，氧守恒差约 1.79e9 mol，第 20 步试探已撞到坐标水活度上界 10³，最终缩放残差 467.86。恢复阶段舍弃此类外部坐标，使用同一组物理库存重新初始化。")
-        println(io,"\n诊断脚本 `diagnose_4b2.jl` 从冻结提交载入观测副本，和原始求解器逐坐标核对。\n")
-        println(io,"## 四算法实测\n")
-        println(io,"| 工况 | 算法 | 通过 | 返回迭代中位 / 最大 | 累计 ms | 欠饱和相精确清零 | 最大余额 mol | 最大 ΔpH | 最大 Δpe | 最大 ΔSI |")
+        println(io,"# GeoChem phase 4B-2 adaptive solver arena\n")
+        println(io,"## Read-only diagnostics\n")
+        println(io,"- Ext-10 frozen traces at 60 °C, steps 4 and 8: Newton |ΔMH| at iteration 40 is 16.83 and 32.04. The pe limit reduces α to 0.1485 and 0.0780, then Armijo backtracking halves it 8 times to 5.80e-4 and 3.05e-4. At iteration 80 the largest scaled residuals are U conservation at 0.01682 and Gibbsite complementarity at 0.03411. Water activity is about 0.9985 and the listed accepted steps use damping 0.")
+        println(io,"- At Ext-10 25 °C step 4, Armijo backtracking persists at iteration 40. Al limits the step before MH, with α=2.71e-3. The solve converges at iteration 52. Holding the 60 °C inventories fixed, continuation from 25 °C through 35/45/55/60 °C takes 7 final correction steps at each of the five difficult points.")
+        println(io,"- Stress-1 Ext-07a point 9 starts at log10(m_CO₂)=4.18. Osmotic water activity has overflowed, its residual row is −Inf, and the first nonfinite Jacobian entry lies in that row at the Cl coordinate. Point 10 starts at log10(m_Cl)=3.48 and initially limits the γ direction to 3.74e-5 in one step.")
+        println(io,"- Stress-1 Ext-07b point 13 starts at log10(m_BaSO₄)=8.65 with an oxygen balance error of about 1.79e9 mol. Trial step 20 reaches the water-activity coordinate cap of 10³ and the final scaled residual is 467.86. Recovery discards these external coordinates and reinitializes with the same physical inventories.")
+        println(io,"\nThe diagnostic script `diagnose_4b2.jl` loads an instrumented copy from the frozen commit and checks coordinates against the original solver.\n")
+        println(io,"## Four-solver measurements\n")
+        println(io,"| Cases | Algorithm | Passed | Median / max returned iterations | Total ms | Exact undersaturated-phase zeros | Max balance error mol | Max ΔpH | Max Δpe | Max ΔSI |")
         println(io,"|---|---|---:|---:|---:|---:|---:|---:|---:|---:|")
-        summary4b2(io,"官方 192",independent)
+        summary4b2(io,"Official 192",independent)
         for family in ("Stress-1","Stress-2","Stress-3","Stress-4")
             summary4b2(io,family,filter(r->r.family==family,stress))
         end
-        summary4b2(io,"热启动 1000",warm)
+        summary4b2(io,"Warm starts 1000",warm)
         for (group,f) in (("Ext-04",r->startswith(r.case,"ext04")),
                           ("Ext-06/20",r->r.case=="ext06" && r.step==20),
                           ("Ext-09",r->r.case=="ext09"),
                           ("Ext-10 60 °C/4–8",r->r.case=="ext10_60" && r.step in 4:8))
             summary4b2(io,group,filter(f,independent))
         end
-        println(io,"\n冷启动 CSV 保留 205 条原记录映射，13 条 Ext-09 重复行不计时。官方与压力各族都完整预跑后计时。热启动使用相同的前一网格坐标，报告五次扫描中的总耗时中位数。相量清零统计基于 SI 比目标低 1e-8 以上的启用相。\n")
-        println(io,"## 自适应路径\n")
-        println(io,"| 试验组 | 路径 | 工况数 | 比例 | 总迭代中位 / 最大 | 早停次数 | 接受 / 拒绝子步 |")
+        println(io,"\nThe cold-start CSV retains all 205 archive records, of which 13 duplicate Ext-09 rows are untimed. Each official and stress family is warmed up in full before timing. Warm starts share the preceding grid-point coordinates. The reported total is the median across five sweeps. Exact zero counts include enabled phases with SI at least 1e-8 below their targets.\n")
+        println(io,"## Adaptive paths\n")
+        println(io,"| Test group | Path | Cases | Proportion | Median / max total iterations | Early stops | Accepted / rejected substeps |")
         println(io,"|---|---|---:|---:|---:|---:|---:|")
-        for (group,rows) in (("官方",independent),("压力",stress),("热启动",warm))
+        for (group,rows) in (("Official",independent),("Stress",stress),("Warm starts",warm))
             a=filter(r->r.solver=="adaptive",rows)
             for name in sort!(unique(r.path for r in a))
                 b=filter(r->r.path===name,a)
@@ -131,8 +131,8 @@ function report4b2(path,official,stress,warm)
                       sum(available(b,:early_stops)),"$(sum(available(b,:continuation_steps))) / $(sum(available(b,:rejected_substeps)))")
             end
         end
-        println(io,"\n## Stress-4 微分核验\n")
-        println(io,"| 算法 | 光滑 / 退化边界 / 求解失败 | 最大 cond_Fx | 与同拓扑基准的最大归一化差 |")
+        println(io,"\n## Stress-4 derivative verification\n")
+        println(io,"| Algorithm | Smooth / degenerate boundary / failed solve | Max cond_Fx | Max normalized difference from matching-topology reference |")
         println(io,"|---|---:|---:|---:|")
         for (backend,_) in BACKENDS4B2
             subset=filter(r->r.family=="Stress-4" && r.solver==backend,stress)
@@ -142,8 +142,8 @@ function report4b2(path,official,stress,warm)
             compared=filter(r->!ismissing(r.derivative_reference) && r.derivative_reference!=backend,subset)
             mdrow(io,backend,"$smooth / $boundary / $failed",maxvalue(subset,:cond_Fx),maxvalue(compared,:max_normalized_derivative_delta))
         end
-        println(io,"\nJulia ",VERSION,"，",Threads.nthreads()," 线程，BLAS ",BLAS.get_num_threads(),
-                " 线程。所有耗时用于同次运行内比较。")
+        println(io,"\nJulia ",VERSION,", ",Threads.nthreads()," threads, BLAS ",BLAS.get_num_threads(),
+                " threads. Compare timings within this run only.")
         for dir in (ARCHIVE_FIRST,ARCHIVE_SECOND)
             println(io,"- `",replace(relpath(joinpath(dir,"cases.json"),ROOT),'\\'=>'/'),"` `",
                     digest(joinpath(dir,"cases.json")),"`")

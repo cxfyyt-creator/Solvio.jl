@@ -17,7 +17,7 @@ function thermo_test_system()
                    phases=["Gypsum", "Anhydrite", "Calcite"])
 end
 
-@testset "纯水物性、温压域与平衡常数" begin
+@testset "Pure-water properties, temperature-pressure domain, and equilibrium constants" begin
     db = load_database(:phreeqc)
     sys = thermo_test_system()
     # PHREEQC v3.8.6 reference points for the Bradley–Pitzer relation and water density.
@@ -86,7 +86,7 @@ end
     @test db.phases["Gypsum"].vm == 73.9
 end
 
-@testset "热力学 AD / 中心有限差分" begin
+@testset "Thermodynamic AD and central finite differences" begin
     sys = thermo_test_system()
     functions = (
         x -> [water_density(x[1], x[2])],
@@ -128,13 +128,13 @@ function phase2_thermo_allocations(sys, slk, plk, tc, patm, strength)
     return species, phases
 end
 
-@testset "热力学原地路径零分配" begin
+@testset "Zero-allocation in-place thermodynamic paths" begin
     sys = thermo_test_system()
     bytes = phase2_thermo_allocations(sys, zeros(nspecies(sys)), zeros(nphases(sys)), 75., 550., 0.23)
     @test bytes == (0, 0)
     println("THERMO_ALLOC_BYTES=", bytes)
 end
-@testset "无 Vm 固相与气相压力修正门控" begin
+@testset "Pressure correction for gases and solids without Vm" begin
     for (db,mode,elem,phases,tc,p,depends) in (
         (:llnl,:nonredox,["Na","Al","Si"],["Kaolinite","Albite"],225.,50.,false),
         (:phreeqc,:nonredox,["Ca","S(6)"],["Gypsum","Anhydrite"],200.,600.,true),

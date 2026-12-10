@@ -1,4 +1,4 @@
-@testset "Davies、扩展 DH 与水活度" begin
+@testset "Davies, extended Debye–Hückel, and water activity" begin
     gamma = GeoChem.species_log10_gamma
     sys = thermo_test_system()
     db = load_database(:phreeqc)
@@ -49,7 +49,7 @@ function pitzer_inputs(sys, entries)
     return m
 end
 
-@testset "Pitzer 数值、稀释极限与温度/全组成 AD" begin
+@testset "Pitzer values, dilute limit, and AD in temperature and full composition" begin
     db = load_database(:pitzer)
     salt = compile_system(db; elements=["Na", "Cl"])
     mix = compile_system(db; elements=["Ca", "Na", "Cl", "S(6)"])
@@ -98,7 +98,7 @@ end
     end
 end
 
-@testset "Pitzer 交互项与小参数极限" begin
+@testset "Pitzer interactions and small-parameter limits" begin
     base = load_database(:pitzer)
     synthetic_pitzer(params) =
         Database(base.name, base.source_file, base.schema_version, true, base.species,
@@ -146,7 +146,7 @@ function phase2_activity_allocations(sys, gamma, salt, output, m, scratch, tc, p
     return standard, pitzer
 end
 
-@testset "活度原地路径零分配" begin
+@testset "Zero-allocation in-place activity paths" begin
     sys = thermo_test_system()
     pitzer = compile_system(load_database(:pitzer); elements=["Ca", "Na", "Cl", "S(6)", "C"])
     m = pitzer_inputs(pitzer, ("Ca+2"=>0.4, "Na+"=>1.1, "Cl-"=>1.4, "SO4-2"=>0.25, "CO2"=>0.07))
@@ -163,7 +163,7 @@ function llnl_test_gamma(sys, inputs)
     return out
 end
 
-@testset "LLNL B-dot 活度、温度 AD 与工作区" begin
+@testset "LLNL B-dot activity, temperature AD, and workspace" begin
     sys = compile_system(load_database(:llnl); elements=["Na","Cl","Ca","C(4)"])
     sodium, co2 = species_index(sys, "Na+"), species_index(sys, "CO2")
     I = 0.64
@@ -188,7 +188,7 @@ end
     upper_ad = ForwardDiff.jacobian(u -> llnl_test_gamma(sys,u), [I,25.])
     @test maximum(abs, upper_ad[:,2]-upper_fd) < 1e-8
 end
-@testset "无氯 Pitzer 的 MacInnes 活度、AD 与零分配" begin
+@testset "MacInnes activities, AD, and zero allocation for chloride-free Pitzer" begin
     db = load_database(:pitzer)
     sys = compile_system(db; elements=["Na", "S(6)"])
     control = compile_system(db; elements=["Na", "Cl", "S(6)"])

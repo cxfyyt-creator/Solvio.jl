@@ -1,9 +1,9 @@
-# v0.1 资产迁移清单
+# v0.1 asset migration manifest
 
-来源为相邻的 GeoChem_v0.1 仓库。复制时 41 个文件全部逐字节一致。
-下表核对交付版本。转换工具副本的唯一差异是 cal 焓换算修复。四库均保留原始字节。
+The adjacent GeoChem_v0.1 repository supplied these assets. At copy time, all 41 files matched byte for byte.
+The table records the delivered version. The converter copy differs only in the cal enthalpy conversion fix. All four database files retain their original bytes.
 
-| v0.2 路径 | v0.1 来源 | 字节 | v0.2 SHA-256 | v0.1 SHA-256 | 逐字节比对 |
+| v0.2 path | v0.1 source | Bytes | v0.2 SHA-256 | v0.1 SHA-256 | Byte comparison |
 |---|---|---:|---|---|---|
 | database/llnl.json | database/llnl.json | 1214477 | 3d9d25997e3db48a39f01e1cd5d95fb7d3f4e7f2b534e5ca07ff571474013dc2 | 3d9d25997e3db48a39f01e1cd5d95fb7d3f4e7f2b534e5ca07ff571474013dc2 | PASS |
 | database/phreeqc.json | database/phreeqc.json | 149840 | 5bfca2b6293aa8ec52045b0d8c568a3d95486ee06d11a030953eb5044d9fdda4 | 5bfca2b6293aa8ec52045b0d8c568a3d95486ee06d11a030953eb5044d9fdda4 | PASS |
@@ -43,6 +43,6 @@
 | test/benchmarks/phreeqc_ref/10_ex7_calcite_co2_seed.selected.csv | validation_runs/ten_cases_comparison_20260928_002/phreeqc/10_ex7_calcite_co2_seed.selected.csv | 1140 | e69b49acfc1711a643add35707e846a159e8abc9d4bf74fea250ca3c56b9fd2f | e69b49acfc1711a643add35707e846a159e8abc9d4bf74fea250ca3c56b9fd2f | PASS |
 | test/benchmarks/tolerances.json | test/260921_10test/tolerances.json | 1135 | c52312fb971687cc9d1104461ebe2a2e4c58851c09252d80ecd3a40449810cef | c52312fb971687cc9d1104461ebe2a2e4c58851c09252d80ecd3a40449810cef | PASS |
 | tools/audit_conversion.py | tools/audit_conversion.py | 8877 | 628d1dfdebfa24390731158dede42010a32e87c488d952a4cdf04074f337ad8f | 628d1dfdebfa24390731158dede42010a32e87c488d952a4cdf04074f337ad8f | PASS |
-| tools/dat2json.py | tools/dat2json.py | 27032 | 425e5dfbb465c961d944a29ef5f432508b885331f24b1613349f25c01e5d7acf | 62bd20709f5c0dd5609dc349f0a3bd57d094c3794e81a32a6f473bd9fc26be5c | FAIL（预期，工具修复） |
+| tools/dat2json.py | tools/dat2json.py | 27032 | 425e5dfbb465c961d944a29ef5f432508b885331f24b1613349f25c01e5d7acf | 62bd20709f5c0dd5609dc349f0a3bd57d094c3794e81a32a6f473bd9fc26be5c | FAIL (expected converter fix) |
 | tools/phreeqc_selected.py | tools/phreeqc_selected.py | 5127 | 486708e67df3b653b18ac5acc513e4f00b815a0fd1e6fd4504a6314722f692b9 | 486708e67df3b653b18ac5acc513e4f00b815a0fd1e6fd4504a6314722f692b9 | PASS |
 | tools/rebuild_databases.py | tools/rebuild_databases.py | 13339 | d31dd4f619af38a483ff420e35f4efd2f46fb5634c5331ac78cb2dfd95607cfe | d31dd4f619af38a483ff420e35f4efd2f46fb5634c5331ac78cb2dfd95607cfe | PASS |

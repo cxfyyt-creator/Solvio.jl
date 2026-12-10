@@ -1,3 +1,20 @@
+# Translate historical failure reasons at the reporting boundary.
+const LEGACY_BENCHMARK_REASONS = Dict(
+    "\u8d85\u8fc7\u8fed\u4ee3\u4e0a\u9650" => "maximum iterations exceeded",
+    "\u6c34\u6d3b\u5ea6\u8d85\u51fa\u70ed\u529b\u5b66\u53ef\u884c\u57df" => "water activity outside feasible thermodynamic domain",
+    "\u975e\u6709\u9650\u6b8b\u5dee\u96c5\u53ef\u6bd4" => "nonfinite residual Jacobian",
+    "\u7ebf\u641c\u7d22\u65e0\u6cd5\u964d\u4f4e\u6b8b\u5dee" => "line search failed to decrease residual",
+    "\u521d\u503c\u8d85\u51fa\u53ef\u884c\u57df" => "initial guess outside the feasible domain",
+    "\u521d\u59cb pe \u4e0d\u53ef\u89c2\u6d4b" => "initial pe is unobservable",
+    "\u81ea\u9002\u5e94\u65e9\u505c" => "adaptive early stop",
+    "\u7ea6\u5316 pe \u7cfb\u7edf\u672a\u901a\u8fc7\u629b\u5149" => "reduced pe system failed polishing",
+    "\u6c34\u8d28\u91cf\u6216\u6c27\u5e93\u5b58\u8d85\u51fa\u53ef\u884c\u57df" => "water mass or oxygen inventory outside feasible domain",
+    "\u5143\u7d20\u5e93\u5b58\u5fc5\u987b\u6709\u9650\u4e14\u975e\u8d1f" => "element inventories must be finite and nonnegative",
+)
+
+benchmark_reason(reason) = get(LEGACY_BENCHMARK_REASONS, reason, reason)
+
+
 function csv_field(x)
     ismissing(x) && return ""
     x isa AbstractFloat && !isfinite(x) && return ""
@@ -26,7 +43,7 @@ digest(path) = bytes2hex(open(sha256,path))
 mdrow(io,cells...) = println(io,"| ",join(fmt.(cells)," | ")," |")
 
 function comparison(io, rows)
-    println(io,"| 算法 | 验收 / 工况 | 失败率 | 迭代中位 / 最大 | 累计 ms | 最大守恒差 mol | 最大 ΔpH | 最大 Δpe | 最大 ΔSI |")
+    println(io,"| Algorithm | Passed / cases | Failure rate | Median / max iterations | Total ms | Max balance error mol | Max ΔpH | Max Δpe | Max ΔSI |")
     println(io,"|---|---:|---:|---:|---:|---:|---:|---:|---:|")
     for (name,_) in SOLVERS
         values = filter(r->r.solver==name,rows)
@@ -42,12 +59,12 @@ end
 
 function highlights(io, rows)
     groups = [
-        ("Ext-04 原始与白云石变体",r->startswith(r.case,"ext04")),
-        ("Ext-06 步 20",r->r.case=="ext06" && r.step==20),
+        ("Ext-04 original and dolomite variant",r->startswith(r.case,"ext04")),
+        ("Ext-06 step 20",r->r.case=="ext06" && r.step==20),
         ("Ext-09",r->r.case=="ext09"),
         ("Ext-10 60 °C",r->r.case=="ext10_60"),
-        ("Ext-10 60 °C 步 4–8",r->r.case=="ext10_60" && r.step in 4:8)]
-    println(io,"| 工况 | 算法 | 验收 / 工况 | 迭代中位 / 最大 | 最终 I / aw | 失败步 |")
+        ("Ext-10 60 °C steps 4–8",r->r.case=="ext10_60" && r.step in 4:8)]
+    println(io,"| Cases | Algorithm | Passed / cases | Median / max iterations | Final I / aw | Failed steps |")
     println(io,"|---|---|---:|---:|---:|---|")
     for (title,select) in groups,(name,_) in SOLVERS
         a = filter(r->select(r) && r.solver==name,rows)
@@ -61,7 +78,7 @@ function highlights(io, rows)
 end
 
 function failure_clusters(io,rows)
-    println(io,"| 测试族 | 子案 | 算法 | 最终返回原因 | 数量 | 迭代中位 | 最后步长中位 | 最终残差中位 |")
+    println(io,"| Test family | Case | Algorithm | Final reason | Count | Median iterations | Median last step | Median final residual |")
     println(io,"|---|---|---|---|---:|---:|---:|---:|")
     failed=filter(r->!r.converged,rows)
     key(r)=(r.family,r.case,r.solver,r.reason)
@@ -72,7 +89,7 @@ function failure_clusters(io,rows)
 end
 
 function stress_details(io,stress)
-    println(io,"| 算法 | Stress-1 最高幅度 | Stress-2 最大痕量相对余额 | Stress-3 欠饱和相精确清零 | Stress-3 最大欠饱和相库存 mol | Stress-3 相分支切换中位 / 最大 |")
+    println(io,"| Algorithm | Stress-1 largest perturbation | Stress-2 max relative trace balance error | Stress-3 exact undersaturated-phase zeros | Stress-3 max undersaturated phase amount mol | Stress-3 median / max phase switches |")
     println(io,"|---|---:|---:|---:|---:|---:|")
     for (name,_) in SOLVERS
         a=filter(r->r.solver==name && r.family=="Stress-1" && r.level==1.,stress)
@@ -83,9 +100,9 @@ function stress_details(io,stress)
               "$(fmt(medianvalue(c,:phase_switches))) / $(fmt(maxvalue(c,:phase_switches)))" )
     end
     println(io)
-    println(io,"欠饱和相定义为相对目标 SI 低于 −1e-8 的启用相。痕量相对余额只对元素库存不超过 2.1e-10 mol 的独立守恒行统计。")
+    println(io,"An enabled phase is undersaturated if its SI is offset from the target is below −1e-8. Relative trace balance error is measured only for independent balance rows with elemental inventories at most 2.1e-10 mol.")
     println(io)
-    println(io,"| 算法 | 可微证书状态计数 | 最大 cond_Fx | 与同拓扑基准比较数 | 最大绝对导数差 | 最大归一化导数差 |")
+    println(io,"| Algorithm | Differentiability certificate counts | Max cond_Fx | Comparisons on matching topology | Max absolute derivative difference | Max normalized derivative difference |")
     println(io,"|---|---|---:|---:|---:|---:|")
     for (name,_) in SOLVERS
         s=filter(r->r.solver==name && r.family=="Stress-4",stress)
@@ -96,65 +113,65 @@ function stress_details(io,stress)
               maxvalue(compared,:max_normalized_derivative_delta))
     end
     println(io)
-    println(io,"逐点以首个光滑证书作基准，只有 pe 状态、相证书及有限参数矩阵一致时才比较。归一化差除以 max(1, 两方导数绝对值)。")
+    println(io,"The first smooth certificate at each point serves as the reference. Comparisons require matching pe status, phase certificates, and finite parameter matrices. Differences are divided by max(1, absolute derivative magnitudes from both results).")
 end
 
 function routing(io,rows)
-    println(io,"## 阶段 4B-2 的切换候选")
+    println(io,"## Phase 4B-2 solver-switch candidates")
     println(io)
-    stalled(r) = !r.converged && (occursin("线搜索",r.reason) || occursin("迭代上限",r.reason))
+    stalled(r) = !r.converged && (occursin("line search",benchmark_reason(r.reason)) || occursin("iterations exceeded",benchmark_reason(r.reason)))
     index = Dict((r.family,r.case,r.step,r.description,r.level,r.solver)=>r for r in rows)
     key(r,a)=(r.family,r.case,r.step,r.description,r.level,a)
     for (src,dst) in (("fb","min"),("fb","xlma"),("min","fb"),("xlma","fb"))
         failures=filter(r->r.solver==src && stalled(r),rows)
         rescued=filter(r->haskey(index,key(r,dst)) && index[key(r,dst)].converged,failures)
         med=medianvalue(failures,:last_step)
-        println(io,"- `",src,"` 线搜索或迭代上限组有 ",length(failures)," 点，末次接受步长中位数 ",
-                fmt(med),"。同点独立切至 `",dst,"` 通过 ",length(rescued)," 点。")
+        println(io,"- `",src,"` had ",length(failures)," line-search or iteration-limit cases, with median final accepted step ",
+                fmt(med),". Independently switching the same points to `",dst,"` passed ",length(rescued)," cases.")
     end
-    println(io,"- 记录连续缩步与残差下降率的联合信号，再验证实际在线切换。无相系统的 xLMA 使用共用水相牛顿。临界带先核对 SI、精确清零与证书分类，出现退化边界时单列导数。")
+    println(io,"- Record consecutive step reductions and residual decrease rates together, then validate live switching. For phase-free systems, xLMA uses the shared aqueous Newton solver. Near a phase boundary, check SI, exact zeroing, and certificate classification first. Report derivatives at degenerate boundaries separately.")
 end
 
 function write_report(path,official,stress)
     rows = filter(r->r.counted,official)
     open(path,"w") do io
-        println(io,"# GeoChem 阶段 4B-1 求解器擂台")
+        println(io,"# GeoChem phase 4B-1 solver arena")
         println(io)
-        println(io,"两套 PHREEQC 3.8.6-17100 归档提供 205 条工况记录。Ext-09 的 13 个热启动记录和冷启动共享同一输入与参考值。CSV 保留这些记录的映射，`counted=false` 的副行不计时；统计表基于 192 个各自独立冷启动的工况。")
-        println(io,"三种后端共用编译系统、绝对库存和物理验收。以预热之后的单次求解计时，含该次求解内部重启和自由 pe 候选尝试，独立物理复核不计时。迭代列仅统计验收成功且返回的末次尝试，失败的末次接受步长和缩放残差另列。NCP 的残差范数基于行均衡，xLMA 失败时使用含障碍互补项的范数。相分支切换按迭代点跨越「缩放相量等于欠饱和量」的次数统计。")
+        println(io,"The two PHREEQC 3.8.6-17100 archives contain 205 case records. The 13 warm-start Ext-09 records share their inputs and reference values with cold starts. The CSV retains those mappings. Duplicate rows marked `counted=false` are excluded from timings. The statistics cover 192 independent cold-start cases.")
+        println(io,"The three backends share the compiled system, absolute inventories, and physical acceptance criteria. A single warmed solve includes internal restarts and free pe trials. Independent physical verification is excluded. Iteration counts are from the final accepted attempt. The final accepted step and scaled residual are reported separately for failures. NCP uses a row-equilibrated residual norm. For xLMA failures the norm includes barrier complementarity. Phase switches count iterates crossing equality of scaled phase amount and undersaturation.")
         println(io)
-        println(io,"## 官方工况")
+        println(io,"## Official cases")
         println(io)
         comparison(io,rows)
         println(io)
-        println(io,"按 205 条原归档记录计数（含重复映射）")
+        println(io,"Counts across all 205 original archive records, including duplicate mappings")
         for (name,_) in SOLVERS
             println(io,"\n- `",name,"` ",count(r->r.solver==name && r.converged,official),"/205")
         end
         println(io)
         highlights(io,rows)
         println(io)
-        println(io,"## 数值压力")
+        println(io,"## Numerical stress tests")
         for family in ("Stress-1","Stress-2","Stress-3","Stress-4")
             println(io,"\n### ",family,"\n")
             comparison(io,filter(r->r.family==family,stress))
         end
         println(io)
         stress_details(io,stress)
-        println(io,"\n## 失败集群\n")
-        println(io,"表中的停滞依据末次接受步长、返回迭代数及残差。迭代上限与线搜索拒步是观测事实，单凭末态无法唯一识别完整动力学。")
+        println(io,"\n## Failure clusters\n")
+        println(io,"Stagnation is characterized by the last accepted step, returned iteration count, and residual. Iteration limits and rejected line-search steps are observed outcomes. The final state alone cannot identify the full iteration trajectory.")
         println(io)
         failure_clusters(io,vcat(rows,stress))
         println(io)
         routing(io,vcat(rows,filter(r->r.family!="Stress-4",stress)))
-        println(io,"\n## 复现\n")
-        println(io,"- Julia ",VERSION,"，",Threads.nthreads()," 线程，BLAS ",BLAS.get_num_threads()," 线程，",BLAS.get_config(),"。")
+        println(io,"\n## Reproduction\n")
+        println(io,"- Julia ",VERSION,", ",Threads.nthreads()," threads, BLAS ",BLAS.get_num_threads()," threads, ",BLAS.get_config(),".")
         safe_directory = "safe.directory="*replace(ROOT,'\\'=>'/')
         git = Cmd(["git","-C",ROOT,"-c",safe_directory,"-c","core.excludesFile="])
-        println(io,"- 执行时 Git HEAD `",strip(read(`$git rev-parse HEAD`,String)),
-                "`。文件 SHA-256 识别用于验收的工作树与归档。")
-        println(io,"- 通用设置 max_iter=80，tol=1e-11，ncp_scale=1，pe_error_tol=1e-4。xLMA 障碍初值 1e-4、下限 1e-15，边界步长系数 0.995。")
-        println(io,"- 算法参考 [Leal 等（2016）](https://geg.ethz.ch/publications/computational-methods-for-reactive-transport-model)。")
+        println(io,"- Git HEAD at runtime `",strip(read(`$git rev-parse HEAD`,String)),
+                "`. SHA-256 hashes identify the working tree and archives used for validation.")
+        println(io,"- Common settings: max_iter=80, tol=1e-11, ncp_scale=1, pe_error_tol=1e-4. xLMA uses an initial barrier of 1e-4, a floor of 1e-15, and a fraction-to-the-boundary coefficient of 0.995.")
+        println(io,"- Method reference: [Leal et al. (2016)](https://geg.ethz.ch/publications/computational-methods-for-reactive-transport-model).")
         for file in vcat([joinpath(dir,f) for dir in (ARCHIVE_FIRST,ARCHIVE_SECOND) for f in INPUT_FILES],
                          [joinpath(ROOT,f) for f in ("Manifest-v1.12.toml","src/residual.jl","src/solver.jl","src/solver_xlma.jl")],
                          [joinpath(@__DIR__,f) for f in ("inputs.jl","run_arena_4b1.jl","report.jl")])

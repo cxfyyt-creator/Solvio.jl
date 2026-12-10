@@ -184,7 +184,7 @@ function _newton_attempt(sys, prob, layout, initial, solver::XLMASolver, w::_XLM
     last_step = NaN
     if !_valid_coordinates(x,layout)
         return (; x, success=false, infeasible=x[layout.mh2o]<log10(MIN_WATER_MASS),
-                iterations=0, norm=Inf, reason="初值超出可行域", last_step)
+                iterations=0, norm=Inf, reason="initial guess outside the feasible domain", last_step)
     end
     if initial !== nothing
         residual!(w.residual,x,prob,sys,layout,ws)
@@ -217,7 +217,7 @@ function _newton_attempt(sys, prob, layout, initial, solver::XLMASolver, w::_XLM
     for iteration in 0:solver.max_iter
         differentiate!()
         all(isfinite,w.jacobian) || return (; x, success=false, infeasible=false, iterations=iteration,
-                                             norm=Inf, reason="非有限内点雅可比", last_step, phase_switches)
+                                             norm=Inf, reason="nonfinite interior-point Jacobian", last_step, phase_switches)
         _xlma_eliminate!(w.jacobian,w.phase_gradient,w.residual,w.affinity,x,w.slack,active,layout,w.phase_scales,tau)
         _balance_jacobian!(w.balanced,w.weights,w.scales,w.jacobian)
         if layout.mh != 0 && !layout.fixed[layout.mh]
@@ -225,7 +225,7 @@ function _newton_attempt(sys, prob, layout, initial, solver::XLMASolver, w::_XLM
             if iteration == 0 && maximum(abs,view(w.balanced,:,mh)) < 1e-7 &&
                abs(w.affinity[mh]) <= _inventory_accuracy(prob.B_H2O)
                 return (; x, success=false, infeasible=false, iterations=0, norm=maximum(abs,w.affinity),
-                        reason="初始 pe 不可观测", last_step, pe_unobservable=true)
+                        reason="initial pe is unobservable", last_step, pe_unobservable=true)
             end
             for e in layout.mb
                 if iszero(prob.b_elements[e]) && iszero(w.affinity[e]) &&
@@ -248,7 +248,7 @@ function _newton_attempt(sys, prob, layout, initial, solver::XLMASolver, w::_XLM
                 success, extra, norm, polish_step = _xlma_polish!(
                     x,prob,sys,layout,w,ws,active,differentiate!,solver.max_iter-iteration)
                 return (; x, success, infeasible=false, iterations=iteration+extra, norm,
-                        reason=success ? "" : "内点终态未通过纯相与守恒复核", phase_switches,
+                        reason=success ? "" : "interior-point final state failed pure-phase and conservation checks", phase_switches,
                         last_step=isfinite(polish_step) ? polish_step : last_step)
             end
             gap = sum(p -> w.phase_scales[p]*x[layout.pp[p]]*w.slack[p],active)/length(active)
@@ -260,7 +260,7 @@ function _newton_attempt(sys, prob, layout, initial, solver::XLMASolver, w::_XLM
         solver.verbose && @info "xLMA" iteration norm tau
         jac = lu!(w.balanced;check=false)
         issuccess(jac) || return (; x, success=false, infeasible=false, iterations=iteration,
-                                   norm, reason="内点雅可比奇异", last_step, phase_switches)
+                                   norm, reason="singular interior-point Jacobian", last_step, phase_switches)
         # Recover ds with the original affinity derivatives, before elimination.
         ldiv!(jac,w.dx)
         w.dx .*= w.scales
@@ -270,12 +270,12 @@ function _newton_attempt(sys, prob, layout, initial, solver::XLMASolver, w::_XLM
         end
         accepted = _xlma_search!(w,x,prob,sys,layout,ws,active,tau,solver.fraction,merit)
         isfinite(accepted) || return (; x, success=false, infeasible=false, iterations=iteration,
-                                       norm, reason="内点线搜索无法降低残差", last_step, phase_switches)
+                                       norm, reason="interior-point line search failed to decrease residual", last_step, phase_switches)
         last_step = accepted
         phase_switches += _phase_switches!(phase_branch,x,ws.phase_si,prob,layout)
     end
     return (; x, success=false, infeasible=false, iterations=solver.max_iter, norm,
-            reason="超过内点迭代上限", last_step, phase_switches)
+            reason="maximum interior-point iterations exceeded", last_step, phase_switches)
 end
 
 function _xlma_eliminate_rhs!(rhs,J,a,x,active,layout,phase_scales,tau)
@@ -289,9 +289,9 @@ end
 function equilibrate(solver::XLMASolver, sys::CompiledSystem, input::ExtensiveProblem;
                      x0=nothing, ws::Union{Nothing,_XLMAWorkspace}=nothing)
     0 < solver.tau_min <= min(1e-14,solver.tau_initial) && isfinite(solver.tau_initial) &&
-        0 < solver.fraction < 1 || throw(ArgumentError("无效的内点障碍参数或步长系数"))
+        0 < solver.fraction < 1 || throw(ArgumentError("invalid interior-point barrier parameters or step fraction"))
     work = ws === nothing ? _solver_workspace(solver,sys) : ws
-    work.system === sys || throw(ArgumentError("内点工作区与编译拓扑不一致"))
+    work.system === sys || throw(ArgumentError("interior-point workspace does not match compiled topology"))
     return _solve_equilibrium(solver,sys,input,x0,work.aqueous) do system, problem, layout, initial, backend, _, restart_budget
         _newton(system,problem,layout,initial,backend,work;restart_budget)
     end

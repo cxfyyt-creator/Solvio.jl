@@ -144,7 +144,7 @@ def audit(dat_path, json_path, verbose=False):
     n_named = len(db.get('named_expressions', {}))
     n_llnl = len(db.get('llnl', {}))
 
-    print(f"=== 审计: {os.path.basename(dat_path)} -> {os.path.basename(json_path)} ===")
+    print(f"=== Audit: {os.path.basename(dat_path)} -> {os.path.basename(json_path)} ===")
     print(f"JSON: {n_species} species, {n_phases} phases, {n_rates} rates, "
           f"{n_named} named_expr, {n_llnl} llnl tables, schema {db.get('schema_version')}")
 
@@ -170,7 +170,7 @@ def audit(dat_path, json_path, verbose=False):
         status = 'OK' if json_n >= dat_n else 'MISSING'
         if status == 'MISSING':
             issues.append((key, dat_n, json_n))
-        print(f"  [{status:7s}] {key:24s} .dat条目={dat_n:5d}  JSON字段={json_n:5d}")
+        print(f"  [{status:7s}] {key:24s} .dat entries={dat_n:5d}  JSON fields={json_n:5d}")
 
     # Check the special RATES and LLNL blocks and NAMED_EXPRESSIONS.
     def rate_names(blk_lines):
@@ -185,23 +185,23 @@ def audit(dat_path, json_path, verbose=False):
     rn = rate_names(blocks.get('RATES', []))
     n_rates_json = len(db.get('rates', {}))
     ok_rates = n_rates_json >= len(rn)
-    print(f"  [{'OK' if ok_rates else 'MISSING':7s}] RATES              .dat定义={len(rn):5d}  JSON={n_rates_json:5d}")
+    print(f"  [{'OK' if ok_rates else 'MISSING':7s}] RATES              .dat definitions={len(rn):5d}  JSON={n_rates_json:5d}")
     if not ok_rates:
         issues.append(('RATES', len(rn), n_rates_json))
     if 'LLNL_AQUEOUS_MODEL_PARAMETERS' in blocks and not n_llnl:
         issues.append(('LLNL_AQUEOUS_MODEL_PARAMETERS', 1, 0))
-        print("  [MISSING] LLNL_AQUEOUS_MODEL_PARAMETERS 块存在但 JSON 无 llnl 表")
+        print("  [MISSING] LLNL_AQUEOUS_MODEL_PARAMETERS is present but JSON has no llnl table")
     if 'NAMED_EXPRESSIONS' in blocks and not n_named:
         issues.append(('NAMED_EXPRESSIONS', 1, 0))
-        print("  [MISSING] NAMED_EXPRESSIONS 块存在但 JSON 无 named_expressions")
+        print("  [MISSING] NAMED_EXPRESSIONS is present but JSON has no named_expressions")
 
     print()
     if issues:
-        print("❌ 存在丢失项:")
+        print("❌ Missing fields:")
         for key, dn, jn in issues:
             print(f"   - {key}: .dat={dn} vs JSON={jn}")
         return 1
-    print("✅ 差集为空：.dat 属性与 JSON 消费字段一致")
+    print("✅ All .dat attributes are represented in the JSON fields")
     return 0
 
 

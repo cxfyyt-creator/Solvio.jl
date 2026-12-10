@@ -1,12 +1,12 @@
 using Test
 using JSON3
 
-@testset "GeoChem 模块加载" begin
+@testset "GeoChem module loading" begin
     @test_logs min_level=Base.CoreLogging.Warn @eval using GeoChem
     @test nameof(GeoChem) === :GeoChem
 end
 
-@testset "四套数据库快照" begin
+@testset "Four database snapshots" begin
     database_dir = joinpath(@__DIR__, "..", "database")
     expected_counts = (
         ("phreeqc", (50, 291, 77)),

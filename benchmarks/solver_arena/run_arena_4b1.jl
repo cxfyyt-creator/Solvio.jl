@@ -69,7 +69,7 @@ function output_row(p, solver, trial)
     z = trial.result
     q = z === nothing || !GeoChem._valid_coordinates(z.x,z.layout) ? MISSING_QUALITY : quality(p,z)
     ok = z !== nothing && z.converged && q.physical && q.polished
-    reason = z !== nothing && z.converged && !ok ? "独立物理或绝对守恒复核失败" : trial.reason
+    reason = z !== nothing && z.converged && !ok ? "independent physical or absolute conservation check failed" : benchmark_reason(trial.reason)
     return (;family=p.family,case=p.case,step=p.step,archive_mode=p.archive_mode,counted=true,
             description=p.description,level=p.level,tc=p.problem.tc,patm=p.problem.patm,solver,
             explicit_x0=p.x0!==nothing,converged=ok,reported_converged=z!==nothing && z.converged,

@@ -1,17 +1,17 @@
-# GeoChem 阶段 4B-1 求解器擂台
+# GeoChem phase 4B-1 solver arena
 
-两套 PHREEQC 3.8.6-17100 归档提供 205 条工况记录。Ext-09 的 13 个热启动记录和冷启动共享同一输入与参考值。CSV 保留这些记录的映射，`counted=false` 的副行不计时；统计表基于 192 个各自独立冷启动的工况。
-三种后端共用编译系统、绝对库存和物理验收。以预热之后的单次求解计时，含该次求解内部重启和自由 pe 候选尝试，独立物理复核不计时。迭代列仅统计验收成功且返回的末次尝试，失败的末次接受步长和缩放残差另列。NCP 的残差范数基于行均衡，xLMA 失败时使用含障碍互补项的范数。相分支切换按迭代点跨越「缩放相量等于欠饱和量」的次数统计。
+The two PHREEQC 3.8.6-17100 archives contain 205 case records. The Ext-09 warm-start subset contains 13 records that share their inputs and reference values with cold starts. The CSV retains those mappings. Duplicate rows marked `counted=false` are excluded from timings. The statistics cover 192 independent cold-start cases.
+The three backends share the compiled system, absolute inventories, and physical acceptance criteria. A single warmed solve includes internal restarts and free pe trials. Independent physical verification is excluded. Iteration counts are from the final accepted attempt. The final accepted step and scaled residual are reported separately for failures. NCP uses a row-equilibrated residual norm. For xLMA failures the norm includes barrier complementarity. Phase switches count iterates crossing equality of scaled phase amount and undersaturation.
 
-## 官方工况
+## Official cases
 
-| 算法 | 验收 / 工况 | 失败率 | 迭代中位 / 最大 | 累计 ms | 最大守恒差 mol | 最大 ΔpH | 最大 Δpe | 最大 ΔSI |
+| Algorithm | Passed / cases | Failure rate | Median / max iterations | Total ms | Max balance error mol | Max ΔpH | Max Δpe | Max ΔSI |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | fb | 187/192 | 2.6% | 9.0 / 76 | 730.85 | 1.9895e-13 | 0.00010796 | 9.253e-7 | 5.344e-5 |
 | min | 181/192 | 5.73% | 8.0 / 66 | 769.46 | 2.2737e-13 | 0.00010796 | 9.253e-7 | 2.978e-5 |
 | xlma | 170/192 | 11.46% | 12.0 / 43 | 2202.5 | 2.8422e-13 | 0.00010796 | 9.253e-7 | 2.978e-5 |
 
-按 205 条原归档记录计数（含重复映射）
+Counts across all 205 original archive records, including duplicate mappings
 
 - `fb` 200/205
 
@@ -19,29 +19,29 @@
 
 - `xlma` 183/205
 
-| 工况 | 算法 | 验收 / 工况 | 迭代中位 / 最大 | 最终 I / aw | 失败步 |
+| Cases | Algorithm | Passed / cases | Median / max iterations | Final I / aw | Failed steps |
 |---|---|---:|---:|---:|---|
-| Ext-04 原始与白云石变体 | fb | 48/48 | 13.0 / 25 | — | — |
-| Ext-04 原始与白云石变体 | min | 48/48 | 12.0 / 23 | — | — |
-| Ext-04 原始与白云石变体 | xlma | 48/48 | 27.0 / 43 | — | — |
-| Ext-06 步 20 | fb | 1/1 | 6.0 / 6 | 4.0001 / 0.90606 | — |
-| Ext-06 步 20 | min | 0/1 | — / — | 16.659 / 1.049 | ext06/20 |
-| Ext-06 步 20 | xlma | 0/1 | — / — | 11.419 / 0.87074 | ext06/20 |
+| Ext-04 original and dolomite variant | fb | 48/48 | 13.0 / 25 | — | — |
+| Ext-04 original and dolomite variant | min | 48/48 | 12.0 / 23 | — | — |
+| Ext-04 original and dolomite variant | xlma | 48/48 | 27.0 / 43 | — | — |
+| Ext-06 step 20 | fb | 1/1 | 6.0 / 6 | 4.0001 / 0.90606 | — |
+| Ext-06 step 20 | min | 0/1 | — / — | 16.659 / 1.049 | ext06/20 |
+| Ext-06 step 20 | xlma | 0/1 | — / — | 11.419 / 0.87074 | ext06/20 |
 | Ext-09 | fb | 13/13 | 11.0 / 39 | — | — |
 | Ext-09 | min | 13/13 | 11.0 / 33 | — | — |
 | Ext-09 | xlma | 13/13 | 19.0 / 32 | — | — |
 | Ext-10 60 °C | fb | 4/9 | 7.0 / 12 | — | ext10_60/4, ext10_60/5, ext10_60/6, ext10_60/7, ext10_60/8 |
 | Ext-10 60 °C | min | 4/9 | 7.0 / 13 | — | ext10_60/4, ext10_60/5, ext10_60/6, ext10_60/7, ext10_60/8 |
 | Ext-10 60 °C | xlma | 4/9 | 15.5 / 26 | — | ext10_60/4, ext10_60/5, ext10_60/6, ext10_60/7, ext10_60/8 |
-| Ext-10 60 °C 步 4–8 | fb | 0/5 | — / — | — | ext10_60/4, ext10_60/5, ext10_60/6, ext10_60/7, ext10_60/8 |
-| Ext-10 60 °C 步 4–8 | min | 0/5 | — / — | — | ext10_60/4, ext10_60/5, ext10_60/6, ext10_60/7, ext10_60/8 |
-| Ext-10 60 °C 步 4–8 | xlma | 0/5 | — / — | — | ext10_60/4, ext10_60/5, ext10_60/6, ext10_60/7, ext10_60/8 |
+| Ext-10 60 °C steps 4–8 | fb | 0/5 | — / — | — | ext10_60/4, ext10_60/5, ext10_60/6, ext10_60/7, ext10_60/8 |
+| Ext-10 60 °C steps 4–8 | min | 0/5 | — / — | — | ext10_60/4, ext10_60/5, ext10_60/6, ext10_60/7, ext10_60/8 |
+| Ext-10 60 °C steps 4–8 | xlma | 0/5 | — / — | — | ext10_60/4, ext10_60/5, ext10_60/6, ext10_60/7, ext10_60/8 |
 
-## 数值压力
+## Numerical stress tests
 
 ### Stress-1
 
-| 算法 | 验收 / 工况 | 失败率 | 迭代中位 / 最大 | 累计 ms | 最大守恒差 mol | 最大 ΔpH | 最大 Δpe | 最大 ΔSI |
+| Algorithm | Passed / cases | Failure rate | Median / max iterations | Total ms | Max balance error mol | Max ΔpH | Max Δpe | Max ΔSI |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | fb | 37/64 | 42.19% | 10.0 / 30 | 1017.1 | 1.5632e-13 | 5.6637e-5 | 9.5993e-9 | 3.3223e-6 |
 | min | 30/64 | 53.12% | 8.0 / 31 | 644.95 | 4.5741e-14 | 5.6637e-5 | 9.5993e-9 | 3.3223e-6 |
@@ -49,7 +49,7 @@
 
 ### Stress-2
 
-| 算法 | 验收 / 工况 | 失败率 | 迭代中位 / 最大 | 累计 ms | 最大守恒差 mol | 最大 ΔpH | 最大 Δpe | 最大 ΔSI |
+| Algorithm | Passed / cases | Failure rate | Median / max iterations | Total ms | Max balance error mol | Max ΔpH | Max Δpe | Max ΔSI |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | fb | 54/54 | 0.0% | 5.0 / 9 | 16.147 | 9.2371e-14 | — | — | — |
 | min | 54/54 | 0.0% | 6.0 / 17 | 20.067 | 1.1746e-13 | — | — | — |
@@ -57,7 +57,7 @@
 
 ### Stress-3
 
-| 算法 | 验收 / 工况 | 失败率 | 迭代中位 / 最大 | 累计 ms | 最大守恒差 mol | 最大 ΔpH | 最大 Δpe | 最大 ΔSI |
+| Algorithm | Passed / cases | Failure rate | Median / max iterations | Total ms | Max balance error mol | Max ΔpH | Max Δpe | Max ΔSI |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | fb | 63/63 | 0.0% | 5.0 / 6 | 31.909 | 1.4211e-14 | — | — | — |
 | min | 63/63 | 0.0% | 3.0 / 12 | 31.631 | 2.1316e-14 | — | — | — |
@@ -65,80 +65,80 @@
 
 ### Stress-4
 
-| 算法 | 验收 / 工况 | 失败率 | 迭代中位 / 最大 | 累计 ms | 最大守恒差 mol | 最大 ΔpH | 最大 Δpe | 最大 ΔSI |
+| Algorithm | Passed / cases | Failure rate | Median / max iterations | Total ms | Max balance error mol | Max ΔpH | Max Δpe | Max ΔSI |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | fb | 23/24 | 4.17% | 7.0 / 22 | 51.1 | 3.5527e-14 | 5.6637e-5 | 1.4595e-7 | 8.5678e-6 |
 | min | 23/24 | 4.17% | 6.0 / 19 | 55.11 | 1.4211e-14 | 5.6637e-5 | 1.4595e-7 | 8.5678e-6 |
 | xlma | 21/24 | 12.5% | 13.0 / 35 | 64.24 | 1.2079e-13 | 5.6637e-5 | 1.4595e-7 | 3.3223e-6 |
 
-| 算法 | Stress-1 最高幅度 | Stress-2 最大痕量相对余额 | Stress-3 欠饱和相精确清零 | Stress-3 最大欠饱和相库存 mol | Stress-3 相分支切换中位 / 最大 |
+| Algorithm | Stress-1 largest perturbation | Stress-2 max relative trace balance error | Stress-3 exact undersaturated-phase zeros | Stress-3 max undersaturated phase amount mol | Stress-3 median / max phase switches |
 |---|---:|---:|---:|---:|---:|
 | fb | 4/16 | 8.14e-13 | 453/471 | 3.8317e-13 | 0.0 / 2 |
 | min | 4/16 | 0.0021358 | 366/471 | 3.4863e-25 | 0.0 / 2 |
 | xlma | 4/16 | 3.4667e-13 | 464/464 | 0.0 | 1.0 / 4 |
 
-欠饱和相定义为相对目标 SI 低于 −1e-8 的启用相。痕量相对余额只对元素库存不超过 2.1e-10 mol 的独立守恒行统计。
+An enabled phase is undersaturated when its SI offset from the target is below −1e-8. Relative trace balance error is measured only for independent conservation rows with elemental inventories at most 2.1e-10 mol.
 
-| 算法 | 可微证书状态计数 | 最大 cond_Fx | 与同拓扑基准比较数 | 最大绝对导数差 | 最大归一化导数差 |
+| Algorithm | Differentiability certificate counts | Max cond_Fx | Comparisons on matching topology | Max absolute derivative difference | Max normalized derivative difference |
 |---|---|---:|---:|---:|---:|
 | fb | degenerate_boundary=3, smooth=20, solve_failed=1 | 64503.0 | 0 | — | — |
 | min | degenerate_boundary=3, smooth=20, solve_failed=1 | 64503.0 | 20 | 181880.0 | 1.1616e-5 |
 | xlma | degenerate_boundary=2, smooth=19, solve_failed=3 | 64503.0 | 19 | 0.003418 | 4.4083e-9 |
 
-逐点以首个光滑证书作基准，只有 pe 状态、相证书及有限参数矩阵一致时才比较。归一化差除以 max(1, 两方导数绝对值)。
+The first smooth certificate at each point serves as the reference. Comparisons require matching pe status, phase certificates, and finite parameter matrices. Differences are divided by max(1, absolute derivative magnitudes from both results).
 
-## 失败集群
+## Failure clusters
 
-表中的停滞依据末次接受步长、返回迭代数及残差。迭代上限与线搜索拒步是观测事实，单凭末态无法唯一识别完整动力学。
+Stagnation is characterized by the last accepted step, returned iteration count, and residual. Iteration limits and rejected line-search steps are observed outcomes. The final state alone cannot identify the full iteration trajectory.
 
-| 测试族 | 子案 | 算法 | 最终返回原因 | 数量 | 迭代中位 | 最后步长中位 | 最终残差中位 |
+| Test family | Case | Algorithm | Final reason | Count | Median iterations | Median last step | Median final residual |
 |---|---|---|---|---:|---:|---:|---:|
-| Official | ext06 | min | 水活度超出热力学可行域 | 1 | 9.0 | 1.0 | 2.8542e-13 |
-| Official | ext06 | min | 超过迭代上限 | 1 | 80.0 | 1.4171e-9 | 0.29728 |
-| Official | ext06 | xlma | 内点线搜索无法降低残差 | 1 | 33.0 | 3.5895e-16 | 8.8607 |
-| Official | ext06 | xlma | 超过内点迭代上限 | 11 | 80.0 | 0.010159 | 0.2021 |
-| Official | ext10_25 | min | 超过迭代上限 | 4 | 80.0 | 0.0002876 | 0.010767 |
-| Official | ext10_25 | xlma | 超过内点迭代上限 | 5 | 80.0 | 0.00023444 | 0.018153 |
-| Official | ext10_60 | fb | 超过迭代上限 | 5 | 80.0 | 0.00014463 | 0.025649 |
-| Official | ext10_60 | min | 超过迭代上限 | 5 | 80.0 | 0.00018894 | 0.012675 |
-| Official | ext10_60 | xlma | 超过内点迭代上限 | 5 | 80.0 | 0.00019687 | 0.013849 |
-| Stress-1 | ext07a | fb | 超过迭代上限 | 3 | 80.0 | 5.5728e-5 | 155.82 |
-| Stress-1 | ext07a | fb | 非有限残差雅可比 | 4 | 0.0 | — | — |
-| Stress-1 | ext07a | min | 超过迭代上限 | 4 | 80.0 | 2.9066e-5 | 161.87 |
-| Stress-1 | ext07a | min | 非有限残差雅可比 | 4 | 0.0 | — | — |
-| Stress-1 | ext07a | xlma | 超过内点迭代上限 | 3 | 80.0 | 5.7958e-5 | 155.26 |
-| Stress-1 | ext07a | xlma | 非有限内点雅可比 | 4 | 0.0 | — | — |
-| Stress-1 | ext07b | fb | 线搜索无法降低残差 | 1 | 71.0 | 1.0075e-10 | 467.18 |
-| Stress-1 | ext07b | fb | 超过迭代上限 | 3 | 80.0 | 3.3466e-10 | 467.86 |
-| Stress-1 | ext07b | min | 水活度超出热力学可行域 | 4 | 58.5 | 1.2093e-9 | 5.9917e-12 |
-| Stress-1 | ext07b | min | 线搜索无法降低残差 | 3 | 40.0 | 3.2435e-10 | 5.4368e-9 |
-| Stress-1 | ext07b | min | 超过迭代上限 | 3 | 80.0 | 4.0379e-9 | 56.323 |
-| Stress-1 | ext07b | xlma | 内点线搜索无法降低残差 | 6 | 19.5 | 3.4025e-14 | 44.774 |
-| Stress-1 | ext07b | xlma | 超过内点迭代上限 | 2 | 80.0 | 2.2247e-12 | 50.661 |
-| Stress-1 | ext10_60 | fb | 超过迭代上限 | 16 | 80.0 | 0.0001259 | 0.034107 |
-| Stress-1 | ext10_60 | min | 超过迭代上限 | 16 | 80.0 | 0.00016681 | 0.014584 |
-| Stress-1 | ext10_60 | xlma | 超过内点迭代上限 | 16 | 80.0 | 0.00016088 | 0.014984 |
-| Stress-3 | sulfate_20C | xlma | 内点终态未通过纯相与守恒复核 | 1 | 32.0 | 1.0 | 3.7632e-11 |
-| Stress-4 | ext06 | xlma | 内点线搜索无法降低残差 | 1 | 33.0 | 3.5895e-16 | 8.8607 |
-| Stress-4 | ext10_60 | fb | 超过迭代上限 | 1 | 80.0 | 0.0001259 | 0.034107 |
-| Stress-4 | ext10_60 | min | 超过迭代上限 | 1 | 80.0 | 0.00016681 | 0.014584 |
-| Stress-4 | ext10_60 | xlma | 超过内点迭代上限 | 1 | 80.0 | 0.00016088 | 0.014984 |
-| Stress-4 | sulfate_20C | xlma | 内点终态未通过纯相与守恒复核 | 1 | 32.0 | 1.0 | 3.7632e-11 |
+| Official | ext06 | min | water activity outside feasible thermodynamic domain | 1 | 9.0 | 1.0 | 2.8542e-13 |
+| Official | ext06 | min | maximum iterations exceeded | 1 | 80.0 | 1.4171e-9 | 0.29728 |
+| Official | ext06 | xlma | interior-point line search failed to decrease residual | 1 | 33.0 | 3.5895e-16 | 8.8607 |
+| Official | ext06 | xlma | maximum interior-point iterations exceeded | 11 | 80.0 | 0.010159 | 0.2021 |
+| Official | ext10_25 | min | maximum iterations exceeded | 4 | 80.0 | 0.0002876 | 0.010767 |
+| Official | ext10_25 | xlma | maximum interior-point iterations exceeded | 5 | 80.0 | 0.00023444 | 0.018153 |
+| Official | ext10_60 | fb | maximum iterations exceeded | 5 | 80.0 | 0.00014463 | 0.025649 |
+| Official | ext10_60 | min | maximum iterations exceeded | 5 | 80.0 | 0.00018894 | 0.012675 |
+| Official | ext10_60 | xlma | maximum interior-point iterations exceeded | 5 | 80.0 | 0.00019687 | 0.013849 |
+| Stress-1 | ext07a | fb | maximum iterations exceeded | 3 | 80.0 | 5.5728e-5 | 155.82 |
+| Stress-1 | ext07a | fb | nonfinite residual Jacobian | 4 | 0.0 | — | — |
+| Stress-1 | ext07a | min | maximum iterations exceeded | 4 | 80.0 | 2.9066e-5 | 161.87 |
+| Stress-1 | ext07a | min | nonfinite residual Jacobian | 4 | 0.0 | — | — |
+| Stress-1 | ext07a | xlma | maximum interior-point iterations exceeded | 3 | 80.0 | 5.7958e-5 | 155.26 |
+| Stress-1 | ext07a | xlma | nonfinite interior-point Jacobian | 4 | 0.0 | — | — |
+| Stress-1 | ext07b | fb | line search failed to decrease residual | 1 | 71.0 | 1.0075e-10 | 467.18 |
+| Stress-1 | ext07b | fb | maximum iterations exceeded | 3 | 80.0 | 3.3466e-10 | 467.86 |
+| Stress-1 | ext07b | min | water activity outside feasible thermodynamic domain | 4 | 58.5 | 1.2093e-9 | 5.9917e-12 |
+| Stress-1 | ext07b | min | line search failed to decrease residual | 3 | 40.0 | 3.2435e-10 | 5.4368e-9 |
+| Stress-1 | ext07b | min | maximum iterations exceeded | 3 | 80.0 | 4.0379e-9 | 56.323 |
+| Stress-1 | ext07b | xlma | interior-point line search failed to decrease residual | 6 | 19.5 | 3.4025e-14 | 44.774 |
+| Stress-1 | ext07b | xlma | maximum interior-point iterations exceeded | 2 | 80.0 | 2.2247e-12 | 50.661 |
+| Stress-1 | ext10_60 | fb | maximum iterations exceeded | 16 | 80.0 | 0.0001259 | 0.034107 |
+| Stress-1 | ext10_60 | min | maximum iterations exceeded | 16 | 80.0 | 0.00016681 | 0.014584 |
+| Stress-1 | ext10_60 | xlma | maximum interior-point iterations exceeded | 16 | 80.0 | 0.00016088 | 0.014984 |
+| Stress-3 | sulfate_20C | xlma | interior-point final state failed pure-phase and conservation checks | 1 | 32.0 | 1.0 | 3.7632e-11 |
+| Stress-4 | ext06 | xlma | interior-point line search failed to decrease residual | 1 | 33.0 | 3.5895e-16 | 8.8607 |
+| Stress-4 | ext10_60 | fb | maximum iterations exceeded | 1 | 80.0 | 0.0001259 | 0.034107 |
+| Stress-4 | ext10_60 | min | maximum iterations exceeded | 1 | 80.0 | 0.00016681 | 0.014584 |
+| Stress-4 | ext10_60 | xlma | maximum interior-point iterations exceeded | 1 | 80.0 | 0.00016088 | 0.014984 |
+| Stress-4 | sulfate_20C | xlma | interior-point final state failed pure-phase and conservation checks | 1 | 32.0 | 1.0 | 3.7632e-11 |
 
-## 阶段 4B-2 的切换候选
+## Phase 4B-2 solver-switch candidates
 
-- `fb` 线搜索或迭代上限组有 28 点，末次接受步长中位数 0.0001259。同点独立切至 `min` 通过 0 点。
-- `fb` 线搜索或迭代上限组有 28 点，末次接受步长中位数 0.0001259。同点独立切至 `xlma` 通过 0 点。
-- `min` 线搜索或迭代上限组有 36 点，末次接受步长中位数 0.00016681。同点独立切至 `fb` 通过 8 点。
-- `xlma` 线搜索或迭代上限组有 49 点，末次接受步长中位数 0.00016088。同点独立切至 `fb` 通过 21 点。
-- 记录连续缩步与残差下降率的联合信号，再验证实际在线切换。无相系统的 xLMA 使用共用水相牛顿。临界带先核对 SI、精确清零与证书分类，出现退化边界时单列导数。
+- `fb` had 28 line-search or iteration-limit cases, with median final accepted step 0.0001259. A separate `min` solve passed 0 of those cases.
+- `fb` had 28 line-search or iteration-limit cases, with median final accepted step 0.0001259. A separate `xlma` solve passed 0 of those cases.
+- `min` had 36 line-search or iteration-limit cases, with median final accepted step 0.00016681. A separate `fb` solve passed 8 of those cases.
+- `xlma` had 49 line-search or iteration-limit cases, with median final accepted step 0.00016088. A separate `fb` solve passed 21 of those cases.
+- Record consecutive step reductions and residual decrease rates together, then validate live switching. For phase-free systems, xLMA uses the shared aqueous Newton solver. Near a phase boundary, check SI, exact zeroing, and certificate classification first. Report derivatives at degenerate boundaries separately.
 
-## 复现
+## Reproduction
 
-- Julia 1.12.6，1 线程，BLAS 1 线程，LBTConfig([ILP64] libopenblas64_.dll)。
-- 执行时 Git HEAD `7ee627fff87c33c2363cf67dd77dc8034cdb713e`。SHA-256 记录原始验收使用的脚本和归档。脚本链接指向迁移后的文件，保留历史运行时的哈希。
-- 通用设置 max_iter=80，tol=1e-11，ncp_scale=1，pe_error_tol=1e-4。xLMA 障碍初值 1e-4、下限 1e-15，边界步长系数 0.995。
-- 算法参考 [Leal 等（2016）](https://geg.ethz.ch/publications/computational-methods-for-reactive-transport-model)。
+- Julia 1.12.6, 1 thread, BLAS 1 thread, LBTConfig([ILP64] libopenblas64_.dll).
+- Git HEAD at runtime `7ee627fff87c33c2363cf67dd77dc8034cdb713e`. SHA-256 values record the scripts and archives used for the original acceptance run. Script links point to the relocated files; the historical runtime hashes are preserved.
+- Common settings: max_iter=80, tol=1e-11, ncp_scale=1, pe_error_tol=1e-4. xLMA uses an initial barrier of 1e-4, a floor of 1e-15, and a fraction-to-the-boundary coefficient of 0.995.
+- Method reference: [Leal et al. (2016)](https://geg.ethz.ch/publications/computational-methods-for-reactive-transport-model).
 - [phreeqc386_freeze/cases.json](reference/phreeqc386_freeze/cases.json) `3ed6dde69fec2a5a1440fbe4edccf9d14a4f7210a277e26433f5f5d91441ef6c`
 - [phreeqc386_freeze/provenance.json](reference/phreeqc386_freeze/provenance.json) `a325482ddf5add664020ad45d294db3798dc0e6ac1e9b6430cf87ef41cfd90d5`
 - [phreeqc386_freeze/reference_recheck.json](reference/phreeqc386_freeze/reference_recheck.json) `58f9e8c3fcc0c8e75b34c5f576d9faa12cbdea06fe606c958d5bed76803c2d7f`

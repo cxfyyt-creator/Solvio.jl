@@ -15,7 +15,7 @@ function solver_test_system()
                    redox_mode=:free)
 end
 
-@testset "LMA-NCP 水相、相平衡和纯过程" begin
+@testset "LMA-NCP aqueous speciation, phase equilibrium, and pure process functions" begin
     sys = solver_test_system()
     sol = speciate(sys, Dict{String,Float64}(); pH=7., pe=4.)
     @test sol.converged
@@ -43,7 +43,7 @@ function solver_residual_allocation(r, x, prob, sys, layout, ws)
     return @allocated residual!(r, x, prob, sys, layout, ws)
 end
 
-@testset "常规、Pitzer 配分和残差零分配" begin
+@testset "Standard and Pitzer speciation with zero-allocation residuals" begin
     base = solver_test_system()
     brine = load_database(:pitzer)
     na = compile_system(brine; elements=["Na","Cl"])
@@ -78,7 +78,7 @@ end
     @test isfinite(ForwardDiff.derivative(a -> GeoChem._fb_residual(a, zero(a)),0.))
 end
 
-@testset "PR 气相、外部广延量 AD 和不可行守卫" begin
+@testset "PR gas phases, extensive-input AD, and infeasibility checks" begin
     sys = compile_system(_SOLVER_DB; elements=["Ca","C"], phases=["Calcite","CO2(g)"],redox_mode=:free)
     water = speciate(sys,Dict{String,Float64}(); pe=4.)
     prob = with_phases(water,sys,Dict("Calcite"=>(0.,10.),"CO2(g)"=>(-2.,10.)))
@@ -105,7 +105,7 @@ end
     @test_throws ArgumentError speciate(split,Dict("Fe(+3)"=>0.001))
 end
 
-@testset "自由 pe 的可辨识性与多初值" begin
+@testset "Free pe identifiability from multiple initial guesses" begin
     db = _SOLVER_DB
     salt = compile_system(db; elements=["Na","Cl"],redox_mode=:free)
     salt_r = speciate(salt,Dict("Na"=>0.1,"Cl"=>0.1))
@@ -135,7 +135,7 @@ end
 
 include("redox_cases.jl")
 
-@testset "极端自由 pe 与相互补" begin
+@testset "Extreme free pe and phase complementarity" begin
     sys, prob = ext_rain_problem(52.73)
     rain = equilibrate(sys, prob)
     @test rain.converged
@@ -158,7 +158,7 @@ include("redox_cases.jl")
     end
 end
 
-@testset "PHREEQC PR 高压系数" begin
+@testset "PHREEQC high-pressure Peng–Robinson coefficients" begin
     phase = load_database(:phreeqc).phases["CO2(g)"]
     @test pr_pure_fugacity_coeff(phase.t_c, phase.p_c, phase.omega, 373.15, 500.) ≈
         0.4592253798382 atol=1e-11
@@ -171,7 +171,7 @@ function llnl_activity_allocation(out, sys, I, tc, p)
     return @allocated calc_llnl_activity!(out, sys, I, tc, p)
 end
 
-@testset "活度与热力学 Dual 原地零分配" begin
+@testset "Zero-allocation activity and thermodynamic kernels for Dual inputs" begin
     llnl = compile_system(load_database(:llnl); elements=["Na","Cl","Ca","C(4)"], phases=["Calcite"])
     normal = thermo_test_system()
     pitzer = compile_system(load_database(:pitzer); elements=["Na","Cl"])
@@ -202,7 +202,7 @@ function freeze_high_pitzer_case()
     return sys,with_phases(water,sys,phases)
 end
 
-@testset "高温高盐冷启动必须返回物理解" begin
+@testset "Cold starts at high temperature and salinity return physical solutions" begin
     sys,p=freeze_high_pitzer_case()
     r=equilibrate(sys,p)
     @test r.converged
@@ -215,7 +215,7 @@ end
     @test physical_convergence_check(r.x,r.problem,sys,r.layout,EquilibriumWorkspace(sys))
 end
 
-@testset "无氯 Pitzer 残差零分配" begin
+@testset "Zero-allocation residuals for chloride-free Pitzer" begin
     sys=compile_system(load_database(:pitzer);elements=["Na","S(6)"])
     r=speciate(sys,Dict("Na"=>1.,"S(6)"=>.5);tc=150.,patm=20.)
     dual=ForwardDiff.Dual.(r.x,.3)

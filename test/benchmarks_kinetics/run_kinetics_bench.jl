@@ -192,38 +192,38 @@ display_num(x)=string(x)
 row(io,cells...)=println(io,"| ",join(display_num.(cells)," | ")," |")
 function write_report(path,summary,jacs)
     open(path,"w") do io
-        println(io,"# GeoChem 可微矿物动力学对标\n")
-        println(io,"GeoChem PEA/BDF2 与本机 USGS PHREEQC 3.8.6-17100/CVODE 共用初始 mol/kgw、温压、化学式和矿物摩尔量。每个高精度参考表独立复跑并逐字节校验。GeoChem 时间取 JIT 预热后的求解，PHREEQC 时间含一次进程启动。\n")
-        println(io,"| 场景 | 时间点 | 最大 ΔpH | 最大 Δpe | 最大 Δn mol | 最大元素、O、H−2O、荷余额 mol | 接受 / 拒绝步 | GeoChem s | PHREEQC s |")
+        println(io,"# GeoChem differentiable mineral kinetics benchmarks\n")
+        println(io,"GeoChem PEA/BDF2 and local USGS PHREEQC 3.8.6-17100/CVODE use the same initial mol/kgw, temperature, pressure, chemical formulas, and mineral inventories. Each high-precision reference table reproduced byte for byte in a separate run. GeoChem timings exclude JIT warmup. PHREEQC timings include one process startup.\n")
+        println(io,"| Scenario | Time points | Max ΔpH | Max Δpe | Max Δn mol | Max element, O, H−2O, and charge balance error mol | Accepted / rejected steps | GeoChem s | PHREEQC s |")
         println(io,"|---|---:|---:|---:|---:|---:|---:|---:|---:|")
         for s in summary
             row(io,s.case,s.points,s.dpH,s.dpe,s.dn,s.balance,"$(s.accepted)/$(s.rejected)",s.geo_s,s.ph_s)
         end
-        println(io,"\n- K1 与 K3 使用发行版内置的方解石 PWP 速率。K2 使用 PK2004 同参数 TST，碳酸盐机理给两端相同的 CO₂ 逸度代理。K4 使用发行版的 Williamson–Rimstidt 黄铁矿氧化式及快速平衡 Goethite。库存余额为 GeoChem 各接受步上的最大绝对闭合差，K4 的最大 Δn 包含 Goethite。")
+        println(io,"\n- K1 and K3 use the distributed calcite PWP rate law. K2 uses the same PK2004 TST parameters and CO₂ fugacity proxy for the carbonate mechanism in both engines. K4 uses the distributed Williamson–Rimstidt pyrite oxidation law and fast-equilibrium Goethite. The inventory balance is the largest absolute GeoChem closure error across accepted steps. K4's max Δn includes Goethite.")
         k1,k2,k3,k4=summary
-        println(io,"- K1 最大 ΔCa ",display_num(k1.dca)," mol/kgw，最大 ΔSI(Calcite) ",display_num(k1.dsi),"。")
-        println(io,"- K3 PHREEQC 上一个 Calcite 正库存检查点与首个零库存检查点为 ",
+        println(io,"- K1 max ΔCa ",display_num(k1.dca)," mol/kgw and max ΔSI(Calcite) ",display_num(k1.dsi),".")
+        println(io,"- K3 PHREEQC last positive and first zero Calcite inventory checkpoints: ",
                 join(display_num.(k3.ref_depletion_bracket)," / ")," s。")
-        println(io,"- K4 自由 pe 认证 ",k4.points," / ",k4.points," 个检查点，最大 ΔFe ",
-                display_num(k4.dfe),"、ΔS(VI) ",display_num(k4.dsvi)," mol/kgw，最大 ΔGoethite ",
+        println(io,"- K4 free pe certified at ",k4.points," / ",k4.points," checkpoints. Max ΔFe ",
+                display_num(k4.dfe),", ΔS(VI) ",display_num(k4.dsvi)," mol/kgw, and max ΔGoethite ",
                 display_num(k4.dgo)," mol。")
         for s in summary
-            println(io,"- ",s.case," 高精度参考 SHA-256 `",s.sha,"`，警告 ",s.warnings,
-                "，耗尽事件 ",s.exhausted,"，初始为零的矿物最大增长 ",s.nucleated,
-                " mol，实际最小 / 最大接受步 ",s.dt_min," / ",s.dt_max," s。")
+            println(io,"- ",s.case," high-precision reference SHA-256 `",s.sha,"`, warnings ",s.warnings,
+                ", exhaustion events ",s.exhausted,", maximum growth from zero initial inventory ",s.nucleated,
+                " mol, minimum / maximum accepted step ",s.dt_min," / ",s.dt_max," s.")
         end
-        println(io,"\n## K5 刚性案例雅可比\n")
-        println(io,"| 方法 | 与 256 位中心差分最大绝对差 | 最大相对差（底限 1e-12） | 平衡调用 | Newton 次数 | 接受 / 拒绝步 | s |")
+        println(io,"\n## K5 Jacobians for the stiff case\n")
+        println(io,"| Method | Max absolute difference from 256-bit central differences | Max relative difference (floor 1e-12) | Equilibrium calls | Newton iterations | Accepted / rejected steps | s |")
         println(io,"|---|---:|---:|---:|---:|---:|---:|")
         for s in jacs
             row(io,s.method,s.error_256bit,s.relative_256bit,s.equilibrium_calls,s.newton_iterations,
                 "$(s.accepted_steps)/$(s.rejected_steps)",s.elapsed_s)
         end
-        println(io,"\n精度对比点为 K2 的 t=",first(jacs).at_time,
-                " s。256 位参考用独立中心差分雅可比重求同一局部平衡，固定 Float64 中心点的微小残差偏置。")
-        println(io,"\nPK2004 参数出处 [USGS OFR 2004-1068](https://pubs.usgs.gov/publication/ofr20041068)。Julia ",
-                VERSION,"，",Threads.nthreads()," 线程，BLAS ",BLAS.get_num_threads(),
-                " 线程。PHREEQC 可执行程序 SHA-256 `",bytes2hex(sha256(read(EXE))),"`，数据库 SHA-256 `",
+        println(io,"\nAccuracy is compared at K2 t=",first(jacs).at_time,
+                " s. The 256-bit reference recomputes the same local equilibrium using an independent central-difference Jacobian, holding the small residual offset of the Float64 center point fixed.")
+        println(io,"\nPK2004 parameter source: [USGS OFR 2004-1068](https://pubs.usgs.gov/publication/ofr20041068). Julia ",
+                VERSION,", ",Threads.nthreads()," threads, BLAS ",BLAS.get_num_threads(),
+                " threads. PHREEQC executable SHA-256 `",bytes2hex(sha256(read(EXE))),"`, database SHA-256 `",
                 bytes2hex(sha256(read(DAT))),"`。")
     end
 end

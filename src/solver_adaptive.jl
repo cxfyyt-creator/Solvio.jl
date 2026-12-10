@@ -44,7 +44,8 @@ function _adaptive_trial(s,sys,p,x0,ws,info; monitor=true, legacy_thermal=true, 
         step = _newton_attempt(system,problem,layout,initial,backend,workspace;stop)
         info.attempts += 1
         info.total_iterations += step.iterations
-        info.early_stops += step.reason == "自适应早停"
+        # The hash-locked primary solver still returns the legacy reason text.
+        info.early_stops += step.reason == "\u81ea\u9002\u5e94\u65e9\u505c"
         return step
     end
     return _solve_equilibrium(s.primary,sys,p,x0,ws) do system,problem,layout,initial,backend,workspace,budget
@@ -207,14 +208,14 @@ function equilibrate(s::AdaptiveEquilibriumSolver,sys::CompiledSystem,p::Extensi
                      diagnostics::Union{Nothing,AdaptiveDiagnostics}=nothing)
     s.primary.ncp === :fb && s.collapse_steps>0 && 0<s.collapse_alpha<1 && 0<s.min_progress<1 &&
         isfinite(s.reference_temperature) && isfinite(s.temperature_stride) &&
-        s.temperature_stride>0 && s.continuation_budget>0 || throw(ArgumentError("无效的自适应策略配置"))
+        s.temperature_stride>0 && s.continuation_budget>0 || throw(ArgumentError("invalid adaptive solver configuration"))
     work = ws===nothing ? _solver_workspace(s,sys) : ws
     info = diagnostics===nothing ? AdaptiveDiagnostics() : diagnostics
     info.path,info.total_iterations,info.attempts,info.early_stops = :failed,0,0,0
     info.legacy_thermal_restarts,info.continuation_steps,info.rejected_substeps,info.polished = 0,0,0,false
     nonfinite_seed = x0!==nothing && !all(isfinite,x0)
     if nonfinite_seed
-        length(x0)==length(CoordinateLayout(sys,p)) || throw(DimensionMismatch("x0 坐标长度不匹配"))
+        length(x0)==length(CoordinateLayout(sys,p)) || throw(DimensionMismatch("x0 coordinate length mismatch"))
     end
     initial = nonfinite_seed ? nothing : x0
     primary = _adaptive_trial(s,sys,p,initial,work,info;external_guess=initial!==nothing)
@@ -226,7 +227,7 @@ function equilibrate(s::AdaptiveEquilibriumSolver,sys::CompiledSystem,p::Extensi
             return result
         end
     end
-    if initial!==nothing && (!primary.infeasible || primary.infeasible_reason=="初值超出可行域")
+    if initial!==nothing && (!primary.infeasible || primary.infeasible_reason=="\u521d\u503c\u8d85\u51fa\u53ef\u884c\u57df")
         cold = _adaptive_trial(s,sys,p,nothing,work,info)
         if cold.converged
             result = _adaptive_polish(s,sys,cold,work,info)
@@ -259,7 +260,7 @@ function equilibrate(s::AdaptiveEquilibriumSolver,sys::CompiledSystem,p::Extensi
     end
     if primary.converged
         step = (;x=primary.x,success=false,infeasible=false,iterations=primary.iterations,
-                 norm=primary.max_scaled_residual,reason="耗尽相清零未通过物理复核",last_step=primary.last_step,
+                 norm=primary.max_scaled_residual,reason="depleted-phase cleanup failed physical verification",last_step=primary.last_step,
                  phase_switches=primary.phase_switches)
         return _make_result(sys,primary.problem,primary.layout,step,primary.pe_status;workspace=work)
     end

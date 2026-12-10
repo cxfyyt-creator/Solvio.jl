@@ -141,17 +141,17 @@ function implicit_sensitivity(x_star::Vector{Float64}, u::Vector{Float64};
     return (; dx_du, smooth, kappa, phase_status = statuses)
 end
 
-println("=== 实验 1：案例 01（1 kg 水 + 1 mol 石膏 + 1 mol 硬石膏，25°C） ===")
+println("=== Experiment 1: Case 01 (1 kg water + 1 mol gypsum + 1 mol anhydrite, 25°C) ===")
 u_case01 = [2.0, 2.0, 1.0 / M_WATER + 6.0 * 1.0 + 4.0 * 1.0]
 sol = solve_lma_ncp(u_case01)
 st  = evaluate_state(sol.x, u_case01)
-@printf("收敛: %s | 迭代次数: %d | 最大残差: %.3e\n", sol.converged, sol.iters, sol.rnorm)
-@printf("水质量 W        = %.6f kg   (PHREEQC 参考约 0.964491 kg)\n", st.W)
-@printf("石膏剩余量      = %.6f mol  (PHREEQC 参考约 1.985489 mol) | SI = %.3e\n", st.n_Gyp, st.si_Gyp)
-@printf("硬石膏剩余量    = %.6e mol  (严格归零)                    | SI = %.4f\n", st.n_Anh, st.si_Anh)
-@printf("总溶钙 molality = %.6f mol/kgw | 离子强度 I = %.6f\n\n", st.m_Ca + st.m_CaSO4, sol.x[3])
+@printf("Converged: %s | Iterations: %d | Max residual: %.3e\n", sol.converged, sol.iters, sol.rnorm)
+@printf("Water mass W            = %.6f kg   (PHREEQC reference ≈ 0.964491 kg)\n", st.W)
+@printf("Remaining gypsum        = %.6f mol  (PHREEQC reference ≈ 1.985489 mol) | SI = %.3e\n", st.n_Gyp, st.si_Gyp)
+@printf("Remaining anhydrite     = %.6e mol  (exactly zero)                    | SI = %.4f\n", st.n_Anh, st.si_Anh)
+@printf("Total dissolved Ca      = %.6f mol/kgw | Ionic strength I = %.6f\n\n", st.m_Ca + st.m_CaSO4, sol.x[3])
 
-println("=== 实验 2：隐式微分 vs. ForwardDiff 穿透循环 vs. 中心有限差分 ===")
+println("=== Experiment 2: Implicit differentiation, ForwardDiff through iterations, and central differences ===")
 sen = implicit_sensitivity(sol.x, u_case01)
 J_ad_loop = ForwardDiff.jacobian(v -> solve_lma_ncp(v).x, u_case01)
 
@@ -163,10 +163,10 @@ for j in 1:3
     J_fd[:, j] = (solve_lma_ncp(up).x - solve_lma_ncp(um).x) / (2h)
 end
 
-@printf("可微性证书: smooth=%s | cond(Fx)=%.2e | 相状态=%s\n",
+@printf("Differentiability certificate: smooth=%s | cond(Fx)=%.2e | Phase state=%s\n",
         sen.smooth, sen.kappa, string(sen.phase_status))
-@printf("最大误差 |隐式微分 - AD穿透|: %.3e\n", maximum(abs, sen.dx_du - J_ad_loop))
-@printf("最大误差 |隐式微分 - 有限差分|: %.3e\n", maximum(abs, sen.dx_du - J_fd))
+@printf("Max error |implicit differentiation - unrolled AD|: %.3e\n", maximum(abs, sen.dx_du - J_ad_loop))
+@printf("Max error |implicit differentiation - finite differences|: %.3e\n", maximum(abs, sen.dx_du - J_fd))
 
 for _ in 1:5
     implicit_sensitivity(sol.x, u_case01)
@@ -179,17 +179,17 @@ end
 t_ad  = @elapsed for _ in 1:N_bench
     ForwardDiff.jacobian(v -> solve_lma_ncp(v).x, u_case01)
 end
-@printf("隐式微分平均耗时: %6.2f μs | AD穿透循环平均耗时: %6.2f μs | 加速比: %.1fx\n\n",
+@printf("Mean implicit time: %6.2f μs | Mean unrolled AD time: %6.2f μs | Speedup: %.1fx\n\n",
         1e6 * t_imp / N_bench, 1e6 * t_ad / N_bench, t_ad / t_imp)
 
-println("=== 实验 3：扫描石膏耗尽临界点（1 kg 纯水 + c mol 石膏） ===")
-println("理论解析解：欠饱和区 dW/dc = +0.036032 kg/mol；过饱和区 dW/dc = 0.000000 kg/mol")
+println("=== Experiment 3: Locate the gypsum depletion boundary (1 kg pure water + c mol gypsum) ===")
+println("Analytical solution: dW/dc = +0.036032 kg/mol below saturation and dW/dc = 0.000000 kg/mol above saturation")
 for c in (0.005, 0.015, 0.01585, 0.0165, 0.05)
     u_c = [c, c, 1.0 / M_WATER + 6.0 * c]
     s_c = solve_lma_ncp(u_c; x0 = [-2.2, -2.2, 0.03, 0.0, max(c - 0.015, 0.0), 0.0])
     st_c = evaluate_state(s_c.x, u_c)
     sen_c = implicit_sensitivity(s_c.x, u_c; deg_tol = 5e-4)
     dW_dc = sen_c.smooth ? st_c.W * log(10.0) * dot(sen_c.dx_du[4, :], [1.0, 1.0, 6.0]) : NaN
-    @printf("c=%.5f | n_Gyp=%.5e | SI_Gyp=%+.3e | 状态=%-19s | dW/dc=%+.6f\n",
+    @printf("c=%.5f | n_Gyp=%.5e | SI_Gyp=%+.3e | State=%-19s | dW/dc=%+.6f\n",
             c, st_c.n_Gyp, st_c.si_Gyp, string(sen_c.phase_status[:Gypsum]), dW_dc)
 end

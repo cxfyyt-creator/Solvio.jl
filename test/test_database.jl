@@ -1,4 +1,4 @@
-@testset "数据库记录与分类" begin
+@testset "Database records and classification" begin
     counts = (
         (:phreeqc, (232, 17, 40, 1, 1), 50, 77),
         (:pitzer, (36, 10, 27, 1, 1), 28, 72),
@@ -56,7 +56,7 @@
     @test_throws ArgumentError load_database(:unknown)
 end
 
-@testset "自定义 JSON、严格相字段与缓存刷新" begin
+@testset "Custom JSON, strict phase fields, and cache invalidation" begin
     data = Dict(
         "name" => "tiny",
         "source_file" => "tiny.dat",

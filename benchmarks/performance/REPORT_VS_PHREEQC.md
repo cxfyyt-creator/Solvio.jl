@@ -1,8 +1,8 @@
-# GeoChem / PHREEQC 3.8.6-17100 绝对耗时
+# GeoChem / PHREEQC 3.8.6-17100 absolute runtimes
 
-A 方解石–CO₂ 温压网格 1000 点，B Pitzer 混盐去水 500 点，C 黄铁矿氧化 500 点。各点独立冷启动。A 在高于 100 °C 时从 6 atm 起扫，以维持液相。
+Workload A covers 1000 points on a calcite–CO₂ temperature–pressure grid, B covers 500 points for Pitzer mixed-salt evaporation, and C covers 500 points for pyrite oxidation. Each point starts cold. Above 100 °C, workload A starts its pressure sweep at 6 atm to retain the liquid phase.
 
-| 工作负载 | 执行方式 | 中位 s | μs / 点 | 点 / s | 相对 PHREEQC |
+| Workload | Execution mode | Median s | μs / point | Points / s | Speedup vs PHREEQC |
 |---|---|---:|---:|---:|---:|
 | A | PHREEQC | 1.3034 | 1303.4 | 767.24 | 1.0 |
 | A | PHREEQC empty startup | 0.64969 | 649690.0 | 1.5392 | 1.0 |
@@ -23,15 +23,15 @@ A 方解石–CO₂ 温压网格 1000 点，B Pitzer 混盐去水 500 点，C �
 | C | GeoChem t4 solve | 0.26741 | 534.82 | 1869.8 | 5.0835 |
 | C | GeoChem t4 solve + full implicit | 0.27441 | 548.82 | 1822.1 | 4.9537 |
 
-每个 PHREEQC 工作负载为一次可执行程序调用，空输入基线单列且未减除。PHREEQC 批次内部包含初始液配分，GeoChem 的相同库存准备单列于 CSV，求解与全参数隐式微分各自 JIT 预热后测 5 次，BLAS 均为单线程。
+Each PHREEQC workload uses one executable invocation. Empty-input startup is measured separately and included in the timings. The PHREEQC batch includes initial speciation, while the same GeoChem inventory preparation is listed separately in the CSV. The solve and full implicit differentiation are each timed 5 times after JIT warmup with one BLAS thread.
 
-| 负载 | 误差 <1e-4 | 串并行逐位一致 | 最大 ΔpH | 最大 Δpe | 最大 ΔI | 最大 ΔSI | 最大相量差 mol |
+| Workload | Error <1e-4 | Bitwise serial/parallel agreement | Max ΔpH | Max Δpe | Max ΔI | Max ΔSI | Max phase amount difference mol |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | A | 1000/1000 | 1000/1000 | 2.8526e-6 | — | 4.8302e-7 | 3.9847e-11 | 2.4349e-5 |
 | B | 500/500 | 500/500 | 1.4723e-7 | — | 3.6339e-6 | 7.5768e-7 | 1.9498e-6 |
 | C | 500/500 | 500/500 | 7.8132e-8 | 1.1688e-7 | 3.5092e-8 | 2.9076e-7 | 8.7342e-9 |
 
-任一主要观测量超过绝对阈值的工况均保留；存在未通过工况时，耗时比描述运行负载，不能当作同精度加速比。完整逐点差值包括水质量和水活度。
+Cases exceeding the absolute threshold for any primary observable remain in the data. When cases fail, the runtime ratio compares workloads at their observed accuracy. The full pointwise differences include water mass and water activity.
 
 Julia 1.12.6；PHREEQC executable SHA-256 `0582a09222788d3def5b18a1ea0cc88f31147aa0294303a94bad41f342d6f9a2`。
 - `phreeqc.dat` SHA-256 `3be63aa92ab61fffd70e4bdf39e488bc32c1c1eaa71e1b41a4bf2fd33c1f5624`

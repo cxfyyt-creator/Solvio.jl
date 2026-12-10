@@ -1,4 +1,4 @@
-@testset "灵敏度参数映射与防御" begin
+@testset "Sensitivity parameter mapping and input checks" begin
     db = load_database(:phreeqc)
     sys = compile_system(db; elements=["Ca","S(6)"], phases=["Gypsum"], redox_mode=:free)
     map = SensitivityParamMap(sys; include_Q_target=true, include_si_targets=true)
@@ -42,7 +42,7 @@ function compare_phase4a_derivatives(label,sys,res;
     return sen
 end
 
-@testset "多相与 Pitzer 观测量全导数" begin
+@testset "Total derivatives of multiphase and Pitzer observables" begin
     for (name, label) in (("01",:gypsum),("10",:calcite))
         sys,res = phase4a_mineral_case(label)
         sen = compare_phase4a_derivatives(name,sys,res)
@@ -66,7 +66,7 @@ end
     end
 end
 
-@testset "自由 pe 认证与 Fe 稀释扫描" begin
+@testset "Free pe certification across an Fe dilution series" begin
     sys = phase4a_iron_system()
     res = phase4a_iron_case(sys,1e-3)
     sen = compare_phase4a_derivatives("Fe",sys,res)
@@ -100,13 +100,13 @@ end
     @test salt_sen.certificate.status === :reduced_smooth && all(isnan,salt_sen.dpe_du)
 end
 
-@testset "石膏耗尽临界与一侧解析导数" begin
+@testset "Gypsum depletion boundary and one-sided analytical derivatives" begin
     sys = compile_system(load_database(:phreeqc);elements=["Ca","S(6)"],phases=["Gypsum"],redox_mode=:free)
     base = speciate(sys,Dict{String,Float64}();pe=4.)
     function fully_dissolved(c)
         p = add_reaction(base,sys,"CaSO4:2H2O"=>c)
         r = equilibrate(sys,p)
-        r.converged || error("临界搜索的无固相求解失败")
+        r.converged || error("Aqueous-only solve failed while locating the depletion boundary")
         return r
     end
     low, high = 0.015,0.0165
@@ -148,7 +148,7 @@ function phase4a_implicit_alloc(sys,res,work)
     return @allocated implicit_sensitivity(sys,res;ws=work)
 end
 
-@testset "预分配、失败状态与求导开销" begin
+@testset "Preallocation, failure states, and differentiation cost" begin
     sys,res = phase4a_mineral_case(:calcite)
     map = SensitivityParamMap(sys)
     work = SensitivityWorkspace(sys,res.layout,map)
@@ -171,7 +171,7 @@ end
 end
 
 
-@testset "扩展基准观测量全导数" begin
+@testset "Total derivatives of extended-benchmark observables" begin
     ocean = Dict("Ca"=>0.01066148175579, "Mg"=>0.05508202893223, "Na"=>0.4854115747279,
         "K"=>0.01057874448261, "Cl"=>0.565730059461, "Si"=>7.383650095577e-5,
         "S(6)"=>0.0292643420337, "C(4)"=>0.002220603827042, "N(5)"=>4.847486213628e-6,
@@ -181,14 +181,14 @@ end
                           phases=["Calcite","Dolomite","Coffinite","Uraninite"])
     # Avoid the slope kink at the installed table's 25 °C node.
     sea = speciate(llnl,ocean;tc=75.,patm=50.,pH=8.22,pe=8.451)
-    compare_phase4a_derivatives("LLNL 海水 75 °C",llnl,sea; pressure_sensitive=false)
+    compare_phase4a_derivatives("LLNL seawater 75 °C",llnl,sea; pressure_sensitive=false)
 
     sys, prob = ext_pyrite_problem(0.05)
     at_one = equilibrate(sys,prob)
     # Center pressure differences away from the 1 atm thermodynamic branch point.
     pyrite = equilibrate(sys,with_tp(prob,sys;tc=25.,patm=50.);x0=at_one.x)
     @test pyrite.pe_status === :identified
-    compare_phase4a_derivatives("黄铁矿 50 mmol / 50 atm",sys,pyrite)
+    compare_phase4a_derivatives("Pyrite 50 mmol / 50 atm",sys,pyrite)
 
     co2 = compile_system(load_database(:phreeqc); elements=["C(4)"],
                          phases=["CO2(g)"], redox_mode=:nonredox)
@@ -196,7 +196,7 @@ end
     high = equilibrate(co2,with_phases(base,co2,Dict("CO2(g)"=>(log10(500.),10.))))
     compare_phase4a_derivatives("CO₂ 500 atm",co2,high)
 end
-@testset "非物理水活度禁止发放可微证书" begin
+@testset "Physically infeasible water activity prevents certification" begin
     sys=compile_system(load_database(:phreeqc);elements=["Na","Cl"])
     r=speciate(sys,Dict("Na"=>.01,"Cl"=>.01))
     coordinates=copy(r.x)

@@ -1,9 +1,9 @@
-# v0.1 历史缺陷回归清单
+# v0.1 historical regression checklist
 
-| 状态 | 回归测试及验收判据 |
+| Status | Regression test and acceptance criterion |
 |---|---|
-| 待覆盖 | TST 小库存耗尽时，用同一截断量更新水相增量 y 与矿物库存。水相增加量不得超过可转移库存 |
-| 已覆盖 | 工具副本中 1 cal/mol = 0.004184 kJ/mol。工具测试同时检查 kcal、J、kJ 独立分支 |
-| 待覆盖 | 模式提升改变未知量身份后故意触发求解失败。采用纯输入或按身份校验的回滚，逐项核对身份、库存和模式 |
-| 待文本入口实现 | 带空格或 # 的带引号路径应完整保留。引号内保留字面 #，引号外按语法解析注释 |
-| 待覆盖 | 固相解析温度式以有效表达式是否存在为准。首项为零而后续项非零的表达式应参与求值 |
+| Pending | When a small mineral inventory is exhausted by TST, use the same truncated amount to update the aqueous increment y and the mineral inventory. The aqueous increase must stay within the transferable inventory. |
+| Covered | In the converter copy, 1 cal/mol = 0.004184 kJ/mol. Tool tests also check the independent kcal, J, and kJ branches. |
+| Pending | Deliberately trigger a solver failure after mode promotion changes the unknowns. Use pure inputs or a rollback that checks identities, and verify every identity, inventory, and mode. |
+| Pending text interface | Preserve quoted paths containing spaces or #. Keep # literal inside quotes and recognize comments outside quotes according to the grammar. |
+| Pending | For solids, detect an analytical temperature correction by a valid expression. Evaluate expressions with a zero leading term and nonzero later terms. |

@@ -168,22 +168,22 @@ end
 
 function report_vs(path,timing,checks)
     open(path,"w") do io
-        println(io,"# GeoChem / PHREEQC 3.8.6-17100 绝对耗时\n")
-        println(io,"A 方解石–CO₂ 温压网格 1000 点，B Pitzer 混盐去水 500 点，C 黄铁矿氧化 500 点。各点独立冷启动。A 在高于 100 °C 时从 6 atm 起扫，以维持液相。\n")
-        println(io,"| 工作负载 | 执行方式 | 中位 s | μs / 点 | 点 / s | 相对 PHREEQC |")
+        println(io,"# GeoChem / PHREEQC 3.8.6-17100 absolute runtimes\n")
+        println(io,"Workload A covers 1000 points on a calcite–CO₂ temperature–pressure grid, B covers 500 points for Pitzer mixed-salt evaporation, and C covers 500 points for pyrite oxidation. Each point starts cold. Above 100 °C, workload A starts its pressure sweep at 6 atm to retain the liquid phase.\n")
+        println(io,"| Workload | Execution mode | Median s | μs / point | Points / s | Speedup vs PHREEQC |")
         println(io,"|---|---|---:|---:|---:|---:|")
         for r in timing
             mdrow(io,r.workload,r.method,r.seconds,r.us_per_cell,r.cells_s,r.speedup)
         end
-        println(io,"\n每个 PHREEQC 工作负载为一次可执行程序调用，空输入基线单列且未减除。PHREEQC 批次内部包含初始液配分，GeoChem 的相同库存准备单列于 CSV，求解与全参数隐式微分各自 JIT 预热后测 5 次，BLAS 均为单线程。\n")
-        println(io,"| 负载 | 误差 <1e-4 | 串并行逐位一致 | 最大 ΔpH | 最大 Δpe | 最大 ΔI | 最大 ΔSI | 最大相量差 mol |")
+        println(io,"\nEach PHREEQC workload uses one executable invocation. Empty-input startup is measured separately and included in the timings. The PHREEQC batch includes initial speciation, while the same GeoChem inventory preparation is listed separately in the CSV. The solve and full implicit differentiation are each timed five times after JIT warmup with one BLAS thread.\n")
+        println(io,"| Workload | Error <1e-4 | Bitwise serial/parallel agreement | Max ΔpH | Max Δpe | Max ΔI | Max ΔSI | Max phase amount difference mol |")
         println(io,"|---|---:|---:|---:|---:|---:|---:|---:|")
         for name in ("A","B","C")
             a=filter(r->r.workload==name,checks)
             mdrow(io,name,"$(count(r->r.matched,a))/$(length(a))","$(count(r->r.bitwise,a))/$(length(a))",
                   maxvalue(a,:delta_pH),maxvalue(a,:delta_pe),maxvalue(a,:delta_I),maxvalue(a,:delta_SI),maxvalue(a,:delta_phase))
         end
-        println(io,"\n任一主要观测量超过绝对阈值的工况均保留；存在未通过工况时，耗时比描述运行负载，不能当作同精度加速比。完整逐点差值包括水质量和水活度。")
+        println(io,"\nCases exceeding the absolute threshold for any primary observable remain in the data. When cases fail, the runtime ratio compares workloads at their observed accuracy. The full pointwise differences include water mass and water activity.")
         println(io,"\nJulia ",VERSION,"；PHREEQC executable SHA-256 `",digest(PHREEQC_EXE),"`。")
         for db in ("phreeqc","pitzer")
             p=joinpath(PHREEQC_INSTALL,"database",db*".dat")

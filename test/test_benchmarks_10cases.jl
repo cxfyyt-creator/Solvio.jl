@@ -13,7 +13,7 @@ function _benchmark_blocks(path)
             first(tokens) == "END" && break
             push!(blocks, (kind=first(tokens), id=parse(Int, tokens[2]), body=Vector{String}[]))
         else
-            isempty(blocks) && error("缺少基准输入块")
+            isempty(blocks) && error("Missing benchmark input blocks")
             push!(last(blocks).body, tokens)
         end
     end
@@ -41,7 +41,7 @@ function _benchmark_solution(block)
             pe = parse(Float64, row[2])
         elseif name == "units"
             units = row[2] == "mol/kgw" ? :mol : row[2] == "mmol/kgw" ? :mmol :
-                    error("不支持的基准浓度单位 $(row[2])")
+                    error("Unsupported benchmark concentration unit $(row[2])")
         elseif name in ("water", "-water")
             water = parse(Float64, row[2])
         elseif name == "pressure"
@@ -143,7 +143,7 @@ end
 
 function _benchmark_equilibrate(sys, prob; x0=nothing)
     r = equilibrate(sys, prob; x0)
-    r.converged || error("平衡失败 $(r.infeasible_reason)，迭代 $(r.iterations)，缩放残差 $(r.max_scaled_residual)")
+    r.converged || error("Equilibrium failed: $(r.infeasible_reason). Iterations $(r.iterations). Scaled residual $(r.max_scaled_residual)")
     return r
 end
 
@@ -194,7 +194,7 @@ function _benchmark_case(db, case, audits)
             _audit_stage!(audits, states[id], local_expected, totals[id])
         elseif b.kind == "REACTION_TEMPERATURE"
             row = only(b.body)
-            length(row) == 5 && row[3] == "in" && row[5] == "steps" || error("温度步格式无效")
+            length(row) == 5 && row[3] == "in" && row[5] == "steps" || error("Invalid temperature-step format")
             temps = range(parse(Float64,row[1]), parse(Float64,row[2]); length=parse(Int,row[4]))
             for tc in temps
                 before = states[id]
@@ -226,11 +226,11 @@ function _benchmark_case(db, case, audits)
             states[id] = _benchmark_equilibrate(sys, add_reaction(before, sys, reactant[1]=>amount))
             _audit_stage!(audits, states[id], local_expected, totals[id])
         else
-            error("未支持的基准块 $(b.kind)")
+            error("Unsupported benchmark block $(b.kind)")
         end
     end
     if !isempty(steps)
-        length(steps) == case.stage_semantics.n_stages || error("温度步数不符合案例清单")
+        length(steps) == case.stage_semantics.n_stages || error("Temperature-step count does not match the case manifest")
     end
     return states[case.expected_final_state_id], steps
 end
@@ -290,7 +290,7 @@ function _benchmark_error_extrema(metrics)
             " MAX_ABS_PH=", max_ph, " MAX_ABS_SI=", max_si)
 end
 
-@testset "十案例 PHREEQC 归档与独立守恒审计" begin
+@testset "Ten archived PHREEQC cases and independent conservation audit" begin
     manifest = JSON3.read(read(joinpath(_BENCHMARK_DIR, "cases.json"), String))
     out = mktempdir(; prefix="GeoChem_p3_", cleanup=false)
     println("BENCHMARK_OUTPUT=", out)
@@ -307,7 +307,7 @@ end
             isempty(steps) || _write_benchmark_steps(joinpath(out, "geochem", case.stem*"_steps.csv"), case, steps)
         catch e
             e isa InterruptException && rethrow()
-            @error "案例求解失败" case.id exception=(e,catch_backtrace())
+            @error "Benchmark case failed to solve" case.id exception=(e,catch_backtrace())
             status[case.id] = Dict("status"=>"failed", "reason"=>sprint(showerror,e))
         end
     end

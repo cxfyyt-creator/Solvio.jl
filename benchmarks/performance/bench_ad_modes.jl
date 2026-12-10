@@ -179,17 +179,17 @@ end
 
 function report_ad(path,rows)
     open(path,"w") do io
-        println(io,"# 三种平衡导数方法\n")
-        println(io,"相同的广延参数包含温度、压力、元素、氧、H−2O、电荷及相目标。观测量包含水质量、pH、离子强度、水活度、可认证 pe、水相物种及相量和 SI。\n")
-        println(io,"256 位中心差分在同一中心点保持微小残差偏置，并用独立差分雅可比重求局部平衡。穿透 AD 从共用中心坐标起步，直接对四步泛型 Newton（含嵌套 ForwardDiff 雅可比）求导。中心 FD 为双侧 Float64 非线性重求，跨越切换点的列仍计入误差。")
-        println(io,"Fe 欠定场景中，穿透 AD 故意保留自由 pe 坐标，中心 FD 与 BigFloat 参考固定退化规范，只对可比较的观测量计误差。所有模式均先预热，再测 5 次中位时间和分配。\n")
-        println(io,"| 场景 | 方法 | 最大误差 | 最大归一化差 | μs | Bytes | 耗时 / 隐式 | 有限列 | 跨相列 | FD h/10 归一化差 | 状态 |")
+        println(io,"# Three methods for equilibrium derivatives\n")
+        println(io,"The methods use the same extensive parameters: temperature, pressure, elements, oxygen, H−2O, charge, and phase targets. Observables include water mass, pH, ionic strength, water activity, certifiable pe, aqueous species, phase amounts, and SI.\n")
+        println(io,"The 256-bit reference recomputes local equilibrium with an independent finite-difference Jacobian while holding the small central residual fixed. Unrolled AD differentiates through four generic Newton steps from the same center, using nested ForwardDiff for Jacobians. Central FD recomputes nonlinear equilibrium on both sides in Float64 and includes columns that cross a phase boundary in the error.")
+        println(io,"In the dilute Fe case with unidentifiable pe, unrolled AD retains the free pe coordinate. Central FD and the BigFloat reference fix the degenerate gauge and compare only identifiable observables. Each method is warmed up before five timing and allocation measurements. The table reports medians.\n")
+        println(io,"| Scenario | Method | Max error | Max normalized difference | μs | Bytes | Time / implicit | Finite columns | Phase-crossing columns | FD h/10 normalized difference | Status |")
         println(io,"|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|")
         for r in rows
             mdrow(io,replace(r.case,'|'=>' '),r.method,r.max_abs_error,r.max_normalized_error,r.time_us,
                   r.bytes,r.relative_to_implicit,"$(r.valid_columns)/$(r.columns)",r.branch_crossings,r.fd_h_over_10_normalized,r.status)
         end
-        println(io,"\n归一化误差以 max(1, 参考导数绝对值) 缩放。独立复跑 h/10 检查步长敏感性，该复跑不计入耗时。缺失项表示无有限导数可比较。边界两侧的 BigFloat 结果是各自根的局部斜率。")
+        println(io,"\nErrors are scaled by max(1, absolute reference derivative). An independent h/10 rerun tests step-size sensitivity and is excluded from the timings. A missing entry means no finite derivative was available to compare. BigFloat results on either side of the boundary give the local slope on that branch.")
     end
 end
 

@@ -88,9 +88,9 @@ function phase4a_finite_difference(sys,res,map; richardson=true, steps=nothing)
                                                pe_prescribed=-res.x[res.layout.mh])
         end
         candidate = equilibrate(sys,problem;x0=res.x,solver)
-        candidate.converged || error("参数 $(map.names[j]) 扰动求解失败 $(candidate.infeasible_reason)")
-        candidate.pe_status == res.pe_status || error("有限差分跨越 pe 认证边界")
-        candidate.phase_status == res.phase_status || error("有限差分跨越相切换边界")
+        candidate.converged || error("Solve failed after perturbing parameter $(map.names[j]): $(candidate.infeasible_reason)")
+        candidate.pe_status == res.pe_status || error("Finite difference crossed a pe certification boundary")
+        candidate.phase_status == res.phase_status || error("Finite difference crossed a phase boundary")
         return phase4a_observations(candidate;report_pe)
     end
     for j in eachindex(u)
@@ -138,7 +138,7 @@ function phase4a_high_precision_difference(sys,res,map)
         work = EquilibriumWorkspace(sys,BigFloat)
         f(x,p) = residual!(zeros(BigFloat,n),x,p,sys,res.layout,work)
         anchor = f(source,base)
-        maximum(abs,anchor) < big"1e-10" || error("精确差分的中心点残差过大")
+        maximum(abs,anchor) < big"1e-10" || error("Central residual is too large for high-precision finite differences")
         jacobian = zeros(BigFloat,n,n)
         step_x = big"1e-24"
         for j in 1:n
@@ -166,7 +166,7 @@ function phase4a_high_precision_difference(sys,res,map)
                 end
                 x -= factor \ r
             end
-            error("高精度中心差分的局部平衡求解失败")
+            error("Local equilibrium solve failed for high-precision central differences")
         end
         result = zeros(length(phase4a_observations(res;report_pe)),length(map))
         h = big"1e-17"

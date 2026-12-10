@@ -119,22 +119,22 @@ def build_expected(old, fresh):
     suspicious = [e for e in dropped if not is_phantom(e, old_counts)]
     if suspicious:
         ok = False
-        lines.append("  ✗ 有 {} 个旧条目被判定为待移除，但**不是**幻影相：".format(
+        lines.append("  ✗ {} entries marked for removal are genuine phases:".format(
             len(suspicious)))
         for entry in suspicious[:8]:
             lines.append("      {}".format(json.dumps(entry, ensure_ascii=False)[:150]))
-        lines.append("    => 拒绝移除（可能是转换器丢了真实数据，必须先查清）")
+        lines.append("    => Refusing to remove entries until possible converter data loss is investigated")
     if phantom:
-        lines.append("  ✓ 移除幻影相 {} 个: {}".format(
+        lines.append("  ✓ Removed {} spurious phases: {}".format(
             len(phantom), [p["name"] for p in phantom][:12]))
     if not dropped:
-        lines.append("  无条目被移除")
+        lines.append("  No entries removed")
 
     # ---- 3. Require explicit confirmation for any phase in the new parse that was absent from the old JSON.
     added = [p["name"] for p in fresh_phases if p["name"] not in chosen]
     if added:
         ok = False
-        lines.append("  ✗ 新解析结果里有 {} 个相在旧 JSON 中无对应条目（新增相）: {}".format(
+        lines.append("  ✗ {} phases in the new parse are absent from the original JSON: {}".format(
             len(added), added[:8]))
 
     # ---- 4. Add formula and aqueous_stoich to the existing entries.
@@ -157,7 +157,7 @@ def build_expected(old, fresh):
                 reordered["aqueous_stoich"] = stoich
         expected_phases.append(reordered)
     expected["phases"] = expected_phases
-    lines.append("  期望相数: {} -> {}（原 {} 条）".format(
+    lines.append("  Expected phase count: {} -> {} ({} original entries)".format(
         len(old_phases), len(expected_phases), len(old_phases)))
 
     # ---- 5. Invariants for formula and aqueous_stoich
@@ -167,7 +167,7 @@ def build_expected(old, fresh):
         reactants = list((phase.get("reaction") or {}).items())
         first_reactant = reactants[0][0] if reactants else None
         if phase.get("formula") != first_reactant:
-            bad_formula.append("{}: formula={!r} 首反应物={!r}".format(
+            bad_formula.append("{}: formula={!r}, first reactant={!r}".format(
                 phase["name"], phase.get("formula"), first_reactant))
         # Net stoichiometry must match exactly: products − reactants after dropping the first reactant.
         nu = {}
@@ -178,21 +178,21 @@ def build_expected(old, fresh):
         want = {nm: v for nm, v in nu.items() if abs(v) > 1e-15}
         got = phase.get("aqueous_stoich")
         if got != want:
-            bad_stoich.append("{}: 期望 {!r} 实得 {!r}".format(phase["name"], want, got))
+            bad_stoich.append("{}: expected {!r}, got {!r}".format(phase["name"], want, got))
         # The net stoichiometry excludes the phase itself. An aqueous participant sharing the same name
         # can remain after positional removal, as with {CO2: 1} for CO2(g).
     if bad_formula:
         ok = False
-        lines.append("  ✗ formula != 首个反应物: {} 个，例: {}".format(
+        lines.append("  ✗ formula differs from the first reactant for {} entries, e.g. {}".format(
             len(bad_formula), bad_formula[:3]))
     else:
-        lines.append("  ✓ 所有 formula 均等于其反应的首个反应物")
+        lines.append("  ✓ All formulas match the first reactant in their reaction")
     if bad_stoich:
         ok = False
-        lines.append("  ✗ aqueous_stoich 与 products−反应物 不一致: {} 个，例: {}".format(
+        lines.append("  ✗ aqueous_stoich differs from products−reactants for {} entries, e.g. {}".format(
             len(bad_stoich), bad_stoich[:3]))
     else:
-        lines.append("  ✓ 所有 aqueous_stoich 均等于 products − (反应物去掉第一个)")
+        lines.append("  ✓ All aqueous_stoich values equal products − (reactants excluding the first)")
 
     return expected, lines, ok
 
@@ -248,10 +248,10 @@ def process_database(db_name, dat_name, source_dir, write):
     print("=" * 68)
     print("{}  <-  {}".format(json_path.name, dat_path))
     if not json_path.is_file():
-        print("  ✗ 现有 JSON 不存在: {}".format(json_path))
+        print("  ✗ Existing JSON file not found: {}".format(json_path))
         return False, None
     if not dat_path.is_file():
-        print("  ✗ 源 .dat 不存在: {}".format(dat_path))
+        print("  ✗ Source .dat file not found: {}".format(dat_path))
         return False, None
 
     with open(json_path, encoding="utf-8") as handle:
@@ -263,38 +263,38 @@ def process_database(db_name, dat_name, source_dir, write):
         print(line)
 
     if fresh == expected:
-        mode = "完整重建（与期望精确相等）"
+        mode = "full rebuild (exact match to expected output)"
     else:
         drift = differing_top_level_keys(fresh, expected)
-        mode = "最小改动（完整重建有计划外漂移）"
-        print("  ! 完整重建与期望不相等，差异字段: {}".format(", ".join(drift)))
-        print("  ! 该 JSON 相对当前转换器已经过时；采用新解析结果会顺带改变物理。")
-        print("  ! 因此只写『现有 JSON + formula + aqueous_stoich + 已声明的幻影相移除』。")
+        mode = "minimal changes (full rebuild has unexpected differences)"
+        print("  ! Full rebuild differs from expected output in: {}".format(", ".join(drift)))
+        print("  ! This JSON predates the current converter. Adopting the new parse would alter thermodynamic data.")
+        print("  ! The written data retains the existing JSON plus formula and aqueous_stoich, with declared spurious phases removed.")
 
     if not ok:
-        print("  => 审计未通过，不写入")
+        print("  => Audit failed. Output was left unchanged")
         return False, mode
 
     if write:
         newline, indent, trailing = _write_matching_format(json_path, expected)
-        print("  => [{}] 已写入 {}（indent={} 行尾={} 末尾换行={}）".format(
+        print("  => [{}] Wrote {} (indent={}, line ending={}, final newline={})".format(
             mode, json_path.name, indent, repr(newline), trailing))
     else:
-        print("  => [{}] 审计通过（未写入；加 --write 生效）".format(mode))
+        print("  => [{}] Audit passed. Use --write to save the changes".format(mode))
     return True, mode
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--phreeqc-dir", required=True,
-                        help="PHREEQC 安装目录（含 database/ 子目录）")
+                        help="PHREEQC installation directory containing database/")
     parser.add_argument("--write", action="store_true",
-                        help="审计通过后写回 database/*.json（默认只审计）")
+                        help="write the audited result to database/*.json. Defaults to audit only")
     args = parser.parse_args(argv)
 
     source_dir = pathlib.Path(args.phreeqc_dir) / "database"
     if not source_dir.is_dir():
-        print("找不到源目录: {}".format(source_dir))
+        print("Source directory not found: {}".format(source_dir))
         return 2
 
     all_ok = True
@@ -303,7 +303,7 @@ def main(argv=None):
         all_ok = all_ok and ok
 
     print("=" * 68)
-    print("总体: {}".format("全部通过" if all_ok else "存在未通过项"))
+    print("Overall: {}".format("all checks passed" if all_ok else "some checks failed"))
     return 0 if all_ok else 1
 
 

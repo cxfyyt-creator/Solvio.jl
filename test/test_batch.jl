@@ -1,4 +1,4 @@
-@testset "批量求解接口边界" begin
+@testset "Batch solver interface edge cases" begin
     sys = compile_system(load_database(:phreeqc); elements=["Na","Cl"])
     @test isempty(batch_solve(sys,ExtensiveProblem{Float64}[]))
     @test isempty(batch_sensitivity(sys,EquilibriumResult[]))
@@ -12,7 +12,7 @@ function phase4a_same_state(a,b)
                         (b.x,b.mass_water,b.pH,b.molality,b.phase_moles)))
 end
 
-@testset "千网格串行和任务并发逐位一致" begin
+@testset "Bitwise serial and parallel agreement across a thousand cells" begin
     n = 1000
     sys,problems = phase4a_batch_problems(n)
     serial = batch_solve(sys,problems;threaded=false,ntasks=4)

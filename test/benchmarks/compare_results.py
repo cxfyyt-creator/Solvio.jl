@@ -341,8 +341,8 @@ def compare_temperature_path(case, tol, steps_csv, phreeqc_rows):
 
 def main(argv=None):
     parser = argparse.ArgumentParser()
-    parser.add_argument("--output", required=True, help="门禁运行目录")
-    parser.add_argument("--baseline", default=None, help="用于比较新增/消失失败的基线目录")
+    parser.add_argument("--output", required=True, help="benchmark run directory")
+    parser.add_argument("--baseline", default=None, help="baseline directory for identifying new and resolved failures")
     args = parser.parse_args(argv)
 
     out = pathlib.Path(args.output).resolve()

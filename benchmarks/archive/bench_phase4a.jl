@@ -14,7 +14,7 @@ end
 
 function check_grid_solve(results)
     bad = findall(r -> !r.converged,results)
-    isempty(bad) || error("未收敛网格数 $(length(bad))，首个下标 $(first(bad))")
+    isempty(bad) || error("$(length(bad)) grid cells failed to converge. First index: $(first(bad))")
 end
 
 function implicit_alloc(sys,res,work)
@@ -23,7 +23,7 @@ function implicit_alloc(sys,res,work)
 end
 
 function benchmark_implicit()
-    println("\n典型体系                   implicit μs   central FD μs      speedup    alloc B")
+    println("\nRepresentative systems     implicit μs   central FD μs      speedup    alloc B")
     cases = (
         ("PHREEQC 01", ()->phase4a_mineral_case(:gypsum)),
         ("PHREEQC 10", ()->phase4a_mineral_case(:calcite)),
@@ -36,10 +36,10 @@ function benchmark_implicit()
     )
     for (label,make) in cases
         sys,res = make()
-        res.converged || error("单点基准未收敛 $label")
+        res.converged || error("Single-point benchmark failed to converge: $label")
         map = SensitivityParamMap(sys)
         work = SensitivityWorkspace(sys,res.layout,map)
-        implicit_sensitivity(sys,res;ws=work).certificate.smooth || error("单点基准不可微 $label")
+        implicit_sensitivity(sys,res;ws=work).certificate.smooth || error("Single-point benchmark is not differentiable: $label")
         phase4a_finite_difference(sys,res,map;richardson=false)
         bytes = implicit_alloc(sys,res,work)
         n_ad,n_fd = 320,20
@@ -54,7 +54,7 @@ function benchmark_implicit()
 end
 
 function main(count)
-    count > 0 || error("网格数必须为正")
+    count > 0 || error("Grid cell count must be positive")
     # Julia tasks provide parallelism across cores. Each cell uses single-threaded BLAS for its small matrices.
     BLAS.set_num_threads(1)
     workers = Threads.nthreads()

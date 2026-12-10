@@ -101,7 +101,7 @@ def parse_selected(path) -> tuple:
     for name in header:
         if name in seen:
             raise SelectedOutputError(
-                "duplicate column {!r} in {} — 不能猜测取哪一列".format(name, path))
+                "duplicate column {!r} in {} — cannot select a unique column".format(name, path))
         seen.add(name)
 
     rows = []
@@ -109,7 +109,7 @@ def parse_selected(path) -> tuple:
         cells = _split(line)
         if len(cells) != len(header):
             raise SelectedOutputError(
-                "{}:{} has {} cells, header has {} — 缺列不得当作 0".format(
+                "{}:{} has {} cells, header has {} — missing columns cannot be treated as zero".format(
                     path, lineno, len(cells), len(header)))
         row = {}
         for name, cell in zip(header, cells):

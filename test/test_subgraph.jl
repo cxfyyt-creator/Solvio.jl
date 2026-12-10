@@ -1,4 +1,4 @@
-@testset "严格化学式与水相组成" begin
+@testset "Strict chemical formulas and aqueous composition" begin
     cases = (
         ("CaSO4:2H2O", Dict("Ca"=>1, "S"=>1, "O"=>6, "H"=>4)),
         ("CaSO4·2H2O", Dict("Ca"=>1, "S"=>1, "O"=>6, "H"=>4)),
@@ -26,7 +26,7 @@
     end
 end
 
-@testset "真实体系与静态编译" begin
+@testset "Real systems and static compilation" begin
     db = load_database(:phreeqc)
     gyp = compile_system(db; elements=["Ca", "S(6)"], phases=["Gypsum", "Anhydrite"])
     @test gyp.species_names[1:3] == ["H2O", "H+", "e-"]
@@ -89,7 +89,7 @@ end
     @test nphases(large) == 1 && isempty(large.pitzer_params)
 end
 
-@testset "价态池与多原子计量" begin
+@testset "Oxidation-state pools and polyatomic stoichiometry" begin
     db = load_database(:phreeqc)
     keys = ["Fe(2)", "Fe(+3)"]
     fixed = compile_system(db; elements=keys)
@@ -133,7 +133,7 @@ function fixture_db(extra; phases=Dict{String,PhaseRecord}(), masters=Dict("Ca" 
              masters, phases, Dict{String,String}(), PitzerParamRecord[], Dict{String,String}())
 end
 
-@testset "DAG 防呆与展开一致性" begin
+@testset "DAG input validation and expansion consistency" begin
     ferrous = fixture_species("Fe+2", Dict("Fe+2" => 1.))
     inconsistent = fixture_species("FeOH+", Dict("Fe+2" => 1., "H2O" => 1.);
                                    products=Dict("FeOH+" => 1., "H+" => 1.),
@@ -146,17 +146,17 @@ end
                         Dict("Fe+2"=>1., "Fe+3"=>1., "H2O"=>1., "H+"=>-2.), 0., 0., 0., 0.)
     ambiguous = fixture_db([ferrous, ferric]; phases=Dict("Mixed"=>mixed),
                            masters=Dict("Fe(+2)"=>["Fe+2"], "Fe(+3)"=>["Fe+3"]))
-    @test_throws r"Fe.*无法唯一" compile_system(ambiguous; elements=String[], phases=["Mixed"])
+    @test_throws Regex("Fe.*\u65e0\u6cd5\u552f\u4e00") compile_system(ambiguous; elements=String[], phases=["Mixed"])
 
     cycle = fixture_db([fixture_species("CaOH+", Dict("Ca(OH)2" => 1.)),
                         fixture_species("Ca(OH)2", Dict("CaOH+" => 1.))])
-    @test_throws r"循环.*Ca" compile_system(cycle; elements=["Ca"])
+    @test_throws Regex("\u5faa\u73af.*Ca") compile_system(cycle; elements=["Ca"])
 
     ice = PhaseRecord("Ice", "H2O", 0., 0., Float64[], Dict("unknown" => 1.), 0., 0., 0., 0.)
     @test_throws r"Ice.*unknown" compile_system(fixture_db(SpeciesRecord[]; phases=Dict("Ice"=>ice));
                                                 elements=String[], phases=["Ice"])
     mismatch = PhaseRecord("Ice", "H2O", 0., 0., Float64[], Dict("H2O" => 2.), 0., 0., 0., 0.)
-    @test_throws r"Ice.*计量" compile_system(fixture_db(SpeciesRecord[]; phases=Dict("Ice"=>mismatch));
+    @test_throws Regex("Ice.*\u8ba1\u91cf") compile_system(fixture_db(SpeciesRecord[]; phases=Dict("Ice"=>mismatch));
                                                elements=String[], phases=["Ice"])
     bad = fixture_db([fixture_species("Fake", Dict("Ca+2"=>1.))])
     @test_throws r"Fake" compile_system(bad; elements=["Ca"])
@@ -186,7 +186,7 @@ end
     end
     @test sys.master_dep[species_index(sys,"Ca(OH)2"), :] == [2., -2., 0., 1.]
 end
-@testset "WATEQ4F 铀络合物与多硫化物可达性" begin
+@testset "Reachability of WATEQ4F uranium complexes and polysulfides" begin
     db=load_database(:wateq4f)
     sys=compile_system(db;elements=["Al","Ca","Cl","C(4)","Cu(2)","Fe(2)","Fe(3)",
                                    "Mn(2)","Na","S(6)","U(6)","Zn"],redox_mode=:free)
