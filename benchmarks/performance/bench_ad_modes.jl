@@ -1,4 +1,4 @@
-include(joinpath(@__DIR__,"..","phase4b_arena","run_arena_4b1.jl"))
+include(joinpath(@__DIR__,"..","solver_arena","run_arena_4b1.jl"))
 include(joinpath(ROOT,"test","phase4a_helpers.jl"))
 using ForwardDiff
 
@@ -201,8 +201,9 @@ function main_ad()
         flush(stdout)
         append!(rows,assess(c))
     end
-    write_csv(joinpath(@__DIR__,"results_ad_modes.csv"),rows)
-    report_ad(joinpath(@__DIR__,"REPORT_AD_MODES.md"),rows)
+    output=mkpath(joinpath(BENCHMARK_OUTPUT,"performance"))
+    write_csv(joinpath(output,"results_ad_modes.csv"),rows)
+    report_ad(joinpath(output,"REPORT_AD_MODES.md"),rows)
 end
 
 if abspath(PROGRAM_FILE)==@__FILE__

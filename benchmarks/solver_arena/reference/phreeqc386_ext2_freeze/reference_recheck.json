@@ -1,0 +1,51 @@
+{
+  "ext06": {
+    "exit_code": 0,
+    "same_bytes": true,
+    "sha256": "11925fe45c086a5e91317dec0fb990cbed815ed104ec2b3d594c388d4bbdb772",
+    "pqi_sha256": "863538525bfa039719c0d7a9b57c949880090705e89a3ed0911eb5439b7ed7b0",
+    "version": "║             * PHREEQC-3.8.6 *              ║"
+  },
+  "ext07a": {
+    "exit_code": 0,
+    "same_bytes": true,
+    "sha256": "9d31df38d0c341dab91bda79abc66206038a8fcab6e78b191063849eb1547897",
+    "pqi_sha256": "85758b86fa77d4560e234f1c88b7254e396db7490cd9ef0097ae5e02a1e9d26c",
+    "version": "║             * PHREEQC-3.8.6 *              ║"
+  },
+  "ext07b": {
+    "exit_code": 0,
+    "same_bytes": true,
+    "sha256": "aad51628444f8b54322604a10dcd2c69eb7b71c899918cdf57a328922231373e",
+    "pqi_sha256": "c108e8bfb0d697ea7cea0eceb03d085ba55aa78d6e5fcc4c9344c63181e4f5b7",
+    "version": "║             * PHREEQC-3.8.6 *              ║"
+  },
+  "ext08": {
+    "exit_code": 0,
+    "same_bytes": true,
+    "sha256": "1fb8cb081d18a752e4ae17c5a73f235b2cbfab25149b359d2123a89487ab847b",
+    "pqi_sha256": "46af32eacc944f2914b9de9efacb56f977c38701e7a51c2fe3a7ba5a8c4a9f23",
+    "version": "║             * PHREEQC-3.8.6 *              ║"
+  },
+  "ext09": {
+    "exit_code": 0,
+    "same_bytes": true,
+    "sha256": "8ea41d67fbd451f335fdaba01252325a020e14910394e80bfcdd220d3846d339",
+    "pqi_sha256": "d4a45e390b75f1502997cdd880366f180aaaff9149c5ba73e21cb358579b8705",
+    "version": "║             * PHREEQC-3.8.6 *              ║"
+  },
+  "ext10_25": {
+    "exit_code": 0,
+    "same_bytes": true,
+    "sha256": "7a482fb81bd89edabbbcd9241ff16e3f65f5cf872f327eaf8bde8dd76674325a",
+    "pqi_sha256": "279bf00271fe96d7e11ee96963073005da4cc98eb7a80f0ecde5ed71f83c933b",
+    "version": "║             * PHREEQC-3.8.6 *              ║"
+  },
+  "ext10_60": {
+    "exit_code": 0,
+    "same_bytes": true,
+    "sha256": "c92e72b836eaa0df1d5a61e84bcdff91984aa50554eeb5d83b69d8e0d308d02a",
+    "pqi_sha256": "19e3eb23d87335c951a32853462980670d65b704e927222fda45259364f82c19",
+    "version": "║             * PHREEQC-3.8.6 *              ║"
+  }
+}

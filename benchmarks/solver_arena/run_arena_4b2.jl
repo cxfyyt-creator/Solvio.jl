@@ -174,8 +174,9 @@ function main4b2()
     b=vcat(search4b2(seed),search4b2(trace),search4b2(band),
            search4b2(sample;derivatives=true))
     warm=profile4b2(1000)
-    write_csv(joinpath(@__DIR__,"results_4b2_comparison.csv"),vcat(a,b,warm))
-    report4b2(joinpath(@__DIR__,"REPORT_4B2.md"),a,b,warm)
+    output=mkpath(joinpath(BENCHMARK_OUTPUT,"solver_arena"))
+    write_csv(joinpath(output,"results_4b2_comparison.csv"),vcat(a,b,warm))
+    report4b2(joinpath(output,"REPORT_4B2.md"),a,b,warm)
 end
 
 if abspath(PROGRAM_FILE)==@__FILE__

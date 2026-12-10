@@ -158,9 +158,10 @@ function main()
     official_rows = experiment(official;deduplicate=true)
     stress_rows = vcat(experiment(seed),experiment(trace),experiment(band),
                        experiment(sample;with_sensitivity=true))
-    write_csv(joinpath(@__DIR__,"results_4b1_official_cold.csv"),official_rows)
-    write_csv(joinpath(@__DIR__,"results_4b1_stress.csv"),stress_rows)
-    write_report(joinpath(@__DIR__,"REPORT_4B1.md"),official_rows,stress_rows)
+    output=mkpath(joinpath(BENCHMARK_OUTPUT,"solver_arena"))
+    write_csv(joinpath(output,"results_4b1_official_cold.csv"),official_rows)
+    write_csv(joinpath(output,"results_4b1_stress.csv"),stress_rows)
+    write_report(joinpath(output,"REPORT_4B1.md"),official_rows,stress_rows)
 end
 
 if abspath(PROGRAM_FILE) == @__FILE__

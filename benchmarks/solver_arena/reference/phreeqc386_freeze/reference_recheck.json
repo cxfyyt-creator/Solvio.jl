@@ -1,0 +1,51 @@
+{
+  "ext01a_ex1_wateq4f": {
+    "exit_code": 0,
+    "selected_byte_equal": true,
+    "version_banner": "\u2551             * PHREEQC-3.8.6 *              \u2551",
+    "pqi_sha256": "2851392089a9a64adb0a2a04ea11cd04a8b91b57c774175a2192f94022237132",
+    "selected_sha256": "ac7d3893cf108c60017e7057a86204cc77ad76c3e0a4b160aef8bac1ee108216"
+  },
+  "ext01b_ex1_llnl": {
+    "exit_code": 0,
+    "selected_byte_equal": true,
+    "version_banner": "\u2551             * PHREEQC-3.8.6 *              \u2551",
+    "pqi_sha256": "0ff35e838e781a012a539df746ba9330eb2d817271c3ff7eb3c9ed79a7efcd2e",
+    "selected_sha256": "467f73f28334fd1b31792b70d621a8baa6ab2a3403856fbb12277424908e1571"
+  },
+  "ext02_ex4": {
+    "exit_code": 0,
+    "selected_byte_equal": true,
+    "version_banner": "\u2551             * PHREEQC-3.8.6 *              \u2551",
+    "pqi_sha256": "a4f97be0fa778a924135ba93b2cfa557ba0b61d0515bafd77c9a6eec34c6107f",
+    "selected_sha256": "9d620c3835ee8df4528f6bc63037f9cc080db8b7d8bfd649a63ca41f1f012a69"
+  },
+  "ext03_ex5": {
+    "exit_code": 0,
+    "selected_byte_equal": true,
+    "version_banner": "\u2551             * PHREEQC-3.8.6 *              \u2551",
+    "pqi_sha256": "4e1b1b11cacf34de0dbd0abc618cc18b5568b63db95430f9b208aebb3da904f2",
+    "selected_sha256": "1de9dd8075f7c5df3abf97c3d9c426e26697d4dd8d3ee91e03697d73add8c3ce"
+  },
+  "ext04_ex17b": {
+    "exit_code": 0,
+    "selected_byte_equal": true,
+    "version_banner": "\u2551             * PHREEQC-3.8.6 *              \u2551",
+    "pqi_sha256": "0e9415a28667ee94def7b576b424cfb68c3b245f097f4afc0e02694213e1cd38",
+    "selected_sha256": "290fb53a1139d1d0cdeeb04bba8faa3ad92c8de55391428f5d2aa10eb34527a3"
+  },
+  "ext04_ex17b_dolomite": {
+    "exit_code": 0,
+    "selected_byte_equal": true,
+    "version_banner": "\u2551             * PHREEQC-3.8.6 *              \u2551",
+    "pqi_sha256": "3d912ab59aa6425d57eba748a65a12b82dae3d3bd294aedd427df3c0937ba97b",
+    "selected_sha256": "dcbadc5c6e81fabab253ad60d57211c04400fdfedfa170c5ef879255863b62ad"
+  },
+  "ext05_ex22": {
+    "exit_code": 0,
+    "selected_byte_equal": true,
+    "version_banner": "\u2551             * PHREEQC-3.8.6 *              \u2551",
+    "pqi_sha256": "a0cbbc9ddd339a62aad9f1aa1477837f0f7338ec38ae92c13455f02dfea4b573",
+    "selected_sha256": "28a5c7ef7a34e04aaa9a4f4eae42acf00ce8827366f4424eb08d905c29517f59"
+  }
+}

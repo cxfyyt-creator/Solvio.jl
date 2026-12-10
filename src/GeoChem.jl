@@ -1,4 +1,4 @@
-"""面向储层温压域的原生 Julia 地球化学内核。"""
+"""Pure Julia geochemical equilibrium, certified implicit sensitivities, and closed mineral kinetics."""
 module GeoChem
 
 using JSON3

@@ -1,7 +1,13 @@
 # Closed-system PEA: equilibrium inventory equals initial equilibrium inventory
 # plus the stoichiometric amount released by the slow phases.
+"""Abstract type for mineral surface models returning reactive area in square metres."""
 abstract type AbstractSurfaceAreaModel end
 
+"""
+    ConstantArea(area)
+
+Use a constant reactive surface area in m².
+"""
 struct ConstantArea{T<:Real} <: AbstractSurfaceAreaModel
     area::T
     function ConstantArea(area::T) where {T<:Real}
@@ -10,6 +16,11 @@ struct ConstantArea{T<:Real} <: AbstractSurfaceAreaModel
     end
 end
 
+"""
+    MassProportionalArea(specific_area_m2_g, molar_mass_g_mol; seed_area=0)
+
+Scale surface area with nonnegative stock in moles. Add the seed area in m² in the precipitation direction.
+"""
 struct MassProportionalArea{T<:Real} <: AbstractSurfaceAreaModel
     specific_area_m2_g::T
     molar_mass_g_mol::T
@@ -22,6 +33,11 @@ struct MassProportionalArea{T<:Real} <: AbstractSurfaceAreaModel
     end
 end
 
+"""
+    ShrinkingCoreArea(area, n0; exponent=2/3, seed_area=0, eps_smooth=1e-15)
+
+Scale the reference area in m² by a smoothed power of the molar stock fraction. A seed area can support precipitation at zero stock.
+"""
 struct ShrinkingCoreArea{T<:Real} <: AbstractSurfaceAreaModel
     area::T
     n0::T
@@ -49,8 +65,14 @@ function surface_area(m::ShrinkingCoreArea,n;precipitating=false)
     return m.area*value+(precipitating ? m.seed_area : zero(n))
 end
 
+"""Abstract type for mineral rate models. Net dissolution has positive sign and units of mol/s."""
 abstract type AbstractRateLaw end
 
+"""
+    TSTMechanism(log_k25, Ea_kJ_mol; catalysts=(), p=1, q=1)
+
+Define one transition-state mechanism. The base-10 reference rate is in mol/m²/s at 298.15 K. Supply catalyst species and their activity exponents as pairs, and affinity exponents as `p` and `q`.
+"""
 struct TSTMechanism{T<:Real,C<:Tuple}
     log_k25::T
     Ea_kJ_mol::T
@@ -67,6 +89,11 @@ struct TSTMechanism{T<:Real,C<:Tuple}
     end
 end
 
+"""
+    TSTRateLaw(mechanisms, area; allow_precipitation=true, precipitation_scale=1, affinity_smoothing=1e-12, names=())
+
+Combine one or more TST mechanisms with a surface model. The precipitation multiplier applies only at supersaturation, and the smoothing width regularizes sublinear affinity powers near equilibrium.
+"""
 struct TSTRateLaw{M<:Tuple,A<:AbstractSurfaceAreaModel,T<:Real,N<:Tuple} <: AbstractRateLaw
     mechanisms::M
     area::A
@@ -93,11 +120,17 @@ struct CustomRateLaw{F,P} <: AbstractRateLaw
 end
 CustomRateLaw(f;params=nothing,requires_pe=false) = CustomRateLaw(f,params,requires_pe)
 
+"""A kinetics parameter library with source metadata and mineral records indexed by normalized names and aliases."""
 struct KineticsDatabase
     metadata::JSON3.Object
     minerals::Dict{String,JSON3.Object}
 end
 _kinetic_key(s) = replace(lowercase(strip(String(s))),'_'=>'-')
+"""
+    load_kinetics_db([path])
+
+Load the supplied kinetics file, defaulting to the bundled PK2004 library. Return a `KineticsDatabase` with alias lookup.
+"""
 function load_kinetics_db(path=joinpath(@__DIR__,"..","database","kinetics_pk2004.json"))
     raw=JSON3.read(read(path,String))
     raw.schema_version==1 && raw.reference_temperature_K==298.15 ||
@@ -110,6 +143,11 @@ function load_kinetics_db(path=joinpath(@__DIR__,"..","database","kinetics_pk200
     end
     return KineticsDatabase(raw,entries)
 end
+"""
+    tst_rate_law(db, name; area=ConstantArea(1), kwargs...)
+
+Build a `TSTRateLaw` from a mineral name or alias. Additional keywords configure the law's precipitation and affinity options.
+"""
 function tst_rate_law(db::KineticsDatabase,name;area=ConstantArea(1.),kwargs...)
     row=get(db.minerals,_kinetic_key(name),nothing)
     row===nothing && throw(ArgumentError("no PK2004 fit for $name"))
@@ -118,6 +156,7 @@ function tst_rate_law(db::KineticsDatabase,name;area=ConstantArea(1.),kwargs...)
     return TSTRateLaw(mechanisms,area;names=(row.name,row.aliases...),kwargs...)
 end
 
+"""Local equilibrium observables passed to native rate functions. Use the `kinetic_*` accessors to read activities, molalities, phase saturation, and certified pe."""
 struct KineticState{T<:Real}
     system::CompiledSystem
     log10_activity::Vector{T}
@@ -141,8 +180,23 @@ function _phase_pe_coefficient(sys,p)
                sys.phase_offsets[p]:sys.phase_offsets[p+1]-1;init=0.)
 end
 
+"""
+    kinetic_log_activity(state, name)
+
+Return the base-10 activity of a compiled aqueous species.
+"""
 kinetic_log_activity(s::KineticState,name) = s.log10_activity[_state_species(s,name)]
+"""
+    kinetic_molality(state, name)
+
+Return the molality in mol/kgw of a compiled aqueous species.
+"""
 kinetic_molality(s::KineticState,name) = s.molality[_state_species(s,name)]
+"""
+    kinetic_si(state[, phase])
+
+Return the saturation index of the current mineral or a compiled phase selected by name or index.
+"""
 function kinetic_si(s::KineticState,p::Integer=s.mineral_index)
     s.reduced && abs(_phase_pe_coefficient(s.system,p))>1e-12 &&
         throw(_KineticFailure("phase saturation depends on uncertified pe"))
@@ -153,6 +207,11 @@ function kinetic_si(s::KineticState,name::AbstractString)
     i===nothing && throw(ArgumentError("diagnostic phase $name was not compiled"))
     return kinetic_si(s,i)
 end
+"""
+    kinetic_pe(state)
+
+Return certified or prescribed pe. Throw when the equilibrium leaves pe unresolved.
+"""
 function kinetic_pe(s::KineticState)
     return s.pe===nothing ? throw(_KineticFailure("rate requires certified or prescribed pe")) : s.pe
 end
@@ -199,6 +258,11 @@ function kinetic_rate(law::AbstractRateLaw,n,state,tc,patm)
     return _primal_value(n)<=0 && _primal_value(r)>0 ? zero(r) : r
 end
 
+"""
+    KineticMineral(name, initial_moles, law)
+
+Associate a diagnostic phase with its nonnegative initial inventory in moles and its net dissolution law.
+"""
 struct KineticMineral{L<:AbstractRateLaw}
     name::String
     initial_moles::Float64
@@ -209,6 +273,11 @@ struct KineticMineral{L<:AbstractRateLaw}
     end
 end
 
+"""
+    KineticProblem(base, minerals; solver=AdaptiveEquilibriumSolver())
+
+Construct a closed PEA inventory from an extensive equilibrium problem and a collection of kinetic minerals. The base uses free pH, variable water mass, and a separate charge balance. Kinetic minerals are compiled for saturation diagnostics and excluded from active equilibrium phases.
+"""
 struct KineticProblem{M<:Tuple,S<:AbstractEquilibriumSolver}
     base::ExtensiveProblem{Float64}
     minerals::M
@@ -257,6 +326,7 @@ struct _KineticFailure <: Exception
 end
 Base.showerror(io::IO,e::_KineticFailure)=print(io,e.msg)
 
+"""Counters for equilibrium calls, Newton work, accepted and rejected time steps, Jacobians, and finite-difference fallbacks within one kinetic calculation."""
 Base.@kwdef mutable struct KineticStatistics
     equilibrium_calls::Int = 0
     newton_iterations::Int = 0

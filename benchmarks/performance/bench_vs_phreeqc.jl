@@ -1,4 +1,4 @@
-include(joinpath(@__DIR__,"..","phase4b_arena","run_arena_4b1.jl"))
+include(joinpath(@__DIR__,"..","solver_arena","run_arena_4b1.jl"))
 
 const TRIALS=5
 const PHREEQC_INSTALL=get(ENV,"GEOCHEM_PHREEQC_DIR",raw"C:\Program Files\USGS\phreeqc-3.8.6-17100-x64")
@@ -232,8 +232,9 @@ function main_vs()
             append!(checks,validation(name,native,g1[name].vals,g4[name].vals,sys,configs))
             println("PHREEQC ",name," ",length(native),"/",length(configs))
         end
-        write_csv(joinpath(@__DIR__,"results_vs_phreeqc.csv"),vcat(timing,checks))
-        report_vs(joinpath(@__DIR__,"REPORT_VS_PHREEQC.md"),timing,checks)
+        output=mkpath(joinpath(BENCHMARK_OUTPUT,"performance"))
+        write_csv(joinpath(output,"results_vs_phreeqc.csv"),vcat(timing,checks))
+        report_vs(joinpath(output,"REPORT_VS_PHREEQC.md"),timing,checks)
     end
 end
 

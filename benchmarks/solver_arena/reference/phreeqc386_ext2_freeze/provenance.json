@@ -1,0 +1,758 @@
+{
+  "git_head": "f7af3f96fb3af0c7cf2c56ad823bc369fcc90116",
+  "working_tree_changes": [
+    " M .gitignore",
+    " M database/wateq4f.json",
+    " M src/activity.jl",
+    " M src/residual.jl",
+    " M src/sensitivity.jl",
+    " M src/solver.jl",
+    " M src/subgraph.jl",
+    " M src/thermo.jl",
+    " M test/test_activity.jl",
+    " M test/test_sensitivity.jl",
+    " M test/test_solver.jl",
+    " M test/test_subgraph.jl",
+    " M test/test_thermo.jl",
+    " M tools/test_dat2json_v02.py"
+  ],
+  "exe": "C:\\Program Files\\USGS\\phreeqc-3.8.6-17100-x64\\bin\\ClrRelease\\phreeqc.exe",
+  "exe_sha256": "0582a09222788d3def5b18a1ea0cc88f31147aa0294303a94bad41f342d6f9a2",
+  "python": "3.13.9 | packaged by Anaconda, Inc. | (main, Oct 21 2025, 19:09:58) [MSC v.1929 64 bit (AMD64)]",
+  "manifest_sha256": "f2361e908acf8a71aad3f44abfc9868cf1836c22b82dafbcf8d8aecc113d409e",
+  "sources": {
+    "activity.jl": "254779c7152897138ccc407168c4a99acf230089c14b7dd6435b454efcf79eb2",
+    "database.jl": "a449c95c9441518ff8b038963ffba0be36c04e8d82b21001e9cbb5b67fa33150",
+    "GeoChem.jl": "bfba9f7de6125a0f9973c214856ea23490cee4b77bbdded1a3f8baa329e90ba3",
+    "residual.jl": "4487bd3a00f2d393f961a724f63c24f1b18b5117068e0e5c6618a34fcbc57369",
+    "sensitivity.jl": "664786b3676eaf73831e357f00924da7ebd3ece6d253608eb0b73af63efcbb7f",
+    "solver.jl": "67219f57182fdd1c729b47123668dba191e7cad2e3e2caad1a2bcd44e0323f8f",
+    "subgraph.jl": "f4f849d87a2617c3e00b0d4bb04ed957ad38912606c9de30c1fbe0335c24ea58",
+    "thermo.jl": "ae2a734e0970ae1eea83aa1ae5e3e6035454a7a69a165502d282d561fb66ed51",
+    "workspace.jl": "7f811de2b759ab1ab817c121f499a39b1413234cee626a4ea1e3a3d7aec13d8a"
+  },
+  "usgs_examples": {
+    "ex7": "a141d7af8c6f937189bfa6b7edab7011e54ce2794b84cb012cd9faa2fafa365e",
+    "ex18": "19a76542d7d93393c83e5bd94ab8ed6138d78ff5216ebf778c57866256d8463f"
+  },
+  "selected_phase_fields": {
+    "ext06": {
+      "Gypsum": {
+        "formula": "CaSO4:2H2O",
+        "analytic": {
+          "coeffs": [
+            82.381,
+            0.0,
+            -3804.5,
+            -29.9952
+          ]
+        },
+        "delta_h": {
+          "value": -0.456056,
+          "unit": "kJ"
+        },
+        "Vm": {
+          "coeffs": [
+            73.9
+          ],
+          "units": "cm3/mol"
+        },
+        "pr_eos": null
+      },
+      "Anhydrite": {
+        "formula": "CaSO4",
+        "analytic": {
+          "coeffs": [
+            5.009,
+            -0.0221,
+            -796.4
+          ]
+        },
+        "delta_h": null,
+        "Vm": {
+          "coeffs": [
+            46.1
+          ],
+          "units": "cm3/mol"
+        },
+        "pr_eos": null
+      },
+      "Mirabilite": {
+        "formula": "Na2SO4:10H2O",
+        "analytic": {
+          "coeffs": [
+            -301.9326,
+            -0.16232,
+            0.0,
+            141.078
+          ]
+        },
+        "delta_h": null,
+        "Vm": {
+          "coeffs": [
+            216.0
+          ],
+          "units": "cm3/mol"
+        },
+        "pr_eos": null
+      },
+      "Glauberite": {
+        "formula": "Na2Ca(SO4)2",
+        "analytic": {
+          "coeffs": [
+            218.142,
+            0.0,
+            -9285.0,
+            -77.735
+          ]
+        },
+        "delta_h": null,
+        "Vm": {
+          "coeffs": [
+            100.4
+          ],
+          "units": "cm3/mol"
+        },
+        "pr_eos": null
+      },
+      "Thenardite": {
+        "formula": "Na2SO4",
+        "analytic": {
+          "coeffs": [
+            57.185,
+            0.086024,
+            0.0,
+            -30.8341,
+            0.0,
+            -7.6905e-05
+          ]
+        },
+        "delta_h": null,
+        "Vm": {
+          "coeffs": [
+            52.9
+          ],
+          "units": "cm3/mol"
+        },
+        "pr_eos": null
+      },
+      "Halite": {
+        "formula": "NaCl",
+        "analytic": {
+          "coeffs": [
+            159.605,
+            0.084294,
+            -3975.6,
+            -66.857,
+            0.0,
+            -4.9364e-05
+          ]
+        },
+        "delta_h": null,
+        "Vm": {
+          "coeffs": [
+            27.1
+          ],
+          "units": "cm3/mol"
+        },
+        "pr_eos": null
+      }
+    },
+    "ext07a": {
+      "Calcite": {
+        "formula": "CaCO3",
+        "analytic": {
+          "coeffs": [
+            8.481,
+            -0.032644,
+            -2133.0
+          ]
+        },
+        "delta_h": {
+          "value": -9.610648000000001,
+          "unit": "kJ"
+        },
+        "Vm": {
+          "coeffs": [
+            36.9
+          ],
+          "units": "cm3/mol"
+        },
+        "pr_eos": null
+      },
+      "CO2(g)": {
+        "formula": "CO2",
+        "analytic": {
+          "coeffs": [
+            10.5624,
+            -0.023547,
+            -3972.8,
+            0.0,
+            587460.0,
+            1.9194e-05
+          ]
+        },
+        "delta_h": {
+          "value": -19.982784,
+          "unit": "kJ"
+        },
+        "Vm": null,
+        "pr_eos": {
+          "T_c": 304.2,
+          "P_c": 72.8,
+          "Omega": 0.225
+        }
+      }
+    },
+    "ext07b": {
+      "Gypsum": {
+        "formula": "CaSO4:2H2O",
+        "analytic": {
+          "coeffs": [
+            93.7,
+            0.00599,
+            -4000.0,
+            -35.019
+          ]
+        },
+        "delta_h": {
+          "value": -0.456056,
+          "unit": "kJ"
+        },
+        "Vm": {
+          "coeffs": [
+            73.9
+          ],
+          "units": "cm3/mol"
+        },
+        "pr_eos": null
+      },
+      "Anhydrite": {
+        "formula": "CaSO4",
+        "analytic": {
+          "coeffs": [
+            84.9,
+            0.0,
+            -3135.12,
+            -31.79
+          ]
+        },
+        "delta_h": {
+          "value": -7.1546400000000006,
+          "unit": "kJ"
+        },
+        "Vm": {
+          "coeffs": [
+            46.1
+          ],
+          "units": "cm3/mol"
+        },
+        "pr_eos": null
+      },
+      "Barite": {
+        "formula": "BaSO4",
+        "analytic": {
+          "coeffs": [
+            -282.43,
+            -0.08972,
+            5822.0,
+            113.08
+          ]
+        },
+        "delta_h": {
+          "value": 26.5684,
+          "unit": "kJ"
+        },
+        "Vm": {
+          "coeffs": [
+            52.9
+          ],
+          "units": "cm3/mol"
+        },
+        "pr_eos": null
+      }
+    },
+    "ext08": {
+      "Quartz": {
+        "formula": "SiO2",
+        "analytic": {
+          "coeffs": [
+            0.077698,
+            0.010612,
+            3465.1,
+            -4.3551,
+            -721380.0
+          ]
+        },
+        "delta_h": {
+          "value": 137.85861599999998,
+          "unit": "kJ"
+        },
+        "Vm": null,
+        "pr_eos": null
+      },
+      "Calcite": {
+        "formula": "CaCO3",
+        "analytic": {
+          "coeffs": [
+            -149.78,
+            -0.04837,
+            4897.4,
+            60.458,
+            76.464
+          ]
+        },
+        "delta_h": {
+          "value": -107.5911416,
+          "unit": "kJ"
+        },
+        "Vm": null,
+        "pr_eos": null
+      },
+      "Dolomite": {
+        "formula": "CaMg(CO3)2",
+        "analytic": {
+          "coeffs": [
+            -317.82,
+            -0.098179,
+            10845.0,
+            126.57,
+            169.32
+          ]
+        },
+        "delta_h": {
+          "value": -250.8939784,
+          "unit": "kJ"
+        },
+        "Vm": null,
+        "pr_eos": null
+      },
+      "Anhydrite": {
+        "formula": "CaSO4",
+        "analytic": {
+          "coeffs": [
+            -209.86,
+            -0.078823,
+            5096.9,
+            85.642,
+            79.594
+          ]
+        },
+        "delta_h": {
+          "value": -77.72616800000002,
+          "unit": "kJ"
+        },
+        "Vm": null,
+        "pr_eos": null
+      },
+      "K-Feldspar": {
+        "formula": "KAlSi3O8",
+        "analytic": {
+          "coeffs": [
+            -1.0684,
+            0.013111,
+            11671.0,
+            -9.9129,
+            -1585500.0
+          ]
+        },
+        "delta_h": {
+          "value": -100.1683072,
+          "unit": "kJ"
+        },
+        "Vm": null,
+        "pr_eos": null
+      },
+      "Albite": {
+        "formula": "NaAlSi3O8",
+        "analytic": {
+          "coeffs": [
+            -11.694,
+            0.014429,
+            13784.0,
+            -7.2866,
+            -1613600.0
+          ]
+        },
+        "delta_h": {
+          "value": -216.9500232,
+          "unit": "kJ"
+        },
+        "Vm": null,
+        "pr_eos": null
+      },
+      "Kaolinite": {
+        "formula": "Al2Si2O5(OH)4",
+        "analytic": {
+          "coeffs": [
+            16.835,
+            -0.0078939,
+            7763.6,
+            -12.19,
+            -323540.0
+          ]
+        },
+        "delta_h": {
+          "value": -635.043336,
+          "unit": "kJ"
+        },
+        "Vm": null,
+        "pr_eos": null
+      }
+    },
+    "ext09": {
+      "Calcite": {
+        "formula": "CaCO3",
+        "analytic": {
+          "coeffs": [
+            17.118,
+            -0.046528,
+            -3496.0
+          ]
+        },
+        "delta_h": {
+          "value": -9.610648000000001,
+          "unit": "kJ"
+        },
+        "Vm": {
+          "coeffs": [
+            36.9
+          ],
+          "units": "cm3/mol"
+        },
+        "pr_eos": null
+      },
+      "Dolomite": {
+        "formula": "CaMg(CO3)2",
+        "analytic": {
+          "coeffs": [
+            31.283,
+            -0.0898,
+            -6438.0
+          ]
+        },
+        "delta_h": {
+          "value": -39.480224,
+          "unit": "kJ"
+        },
+        "Vm": {
+          "coeffs": [
+            64.5
+          ],
+          "units": "cm3/mol"
+        },
+        "pr_eos": null
+      },
+      "Gypsum": {
+        "formula": "CaSO4:2H2O",
+        "analytic": {
+          "coeffs": [
+            93.7,
+            0.00599,
+            -4000.0,
+            -35.019
+          ]
+        },
+        "delta_h": {
+          "value": -0.456056,
+          "unit": "kJ"
+        },
+        "Vm": {
+          "coeffs": [
+            73.9
+          ],
+          "units": "cm3/mol"
+        },
+        "pr_eos": null
+      },
+      "Goethite": {
+        "formula": "FeOOH",
+        "analytic": null,
+        "delta_h": {
+          "value": -60.584320000000005,
+          "unit": "kJ"
+        },
+        "Vm": {
+          "coeffs": [
+            20.84
+          ],
+          "units": "cm3/mol"
+        },
+        "pr_eos": null
+      },
+      "Pyrite": {
+        "formula": "FeS2",
+        "analytic": null,
+        "delta_h": {
+          "value": 47.2792,
+          "unit": "kJ"
+        },
+        "Vm": {
+          "coeffs": [
+            23.48
+          ],
+          "units": "cm3/mol"
+        },
+        "pr_eos": null
+      }
+    },
+    "ext10": {
+      "Goethite": {
+        "formula": "FeOOH",
+        "analytic": null,
+        "delta_h": {
+          "value": -60.584320000000005,
+          "unit": "kJ"
+        },
+        "Vm": null,
+        "pr_eos": null
+      },
+      "Gibbsite": {
+        "formula": "Al(OH)3",
+        "analytic": null,
+        "delta_h": {
+          "value": -95.3952,
+          "unit": "kJ"
+        },
+        "Vm": null,
+        "pr_eos": null
+      },
+      "Gypsum": {
+        "formula": "CaSO4:2H2O",
+        "analytic": {
+          "coeffs": [
+            68.2401,
+            0.0,
+            -3221.51,
+            -25.0627,
+            0.0
+          ]
+        },
+        "delta_h": {
+          "value": -0.456056,
+          "unit": "kJ"
+        },
+        "Vm": null,
+        "pr_eos": null
+      },
+      "Tenorite": {
+        "formula": "CuO",
+        "analytic": null,
+        "delta_h": {
+          "value": -63.764160000000004,
+          "unit": "kJ"
+        },
+        "Vm": null,
+        "pr_eos": null
+      },
+      "Smithsonite": {
+        "formula": "ZnCO3",
+        "analytic": null,
+        "delta_h": {
+          "value": -18.242240000000002,
+          "unit": "kJ"
+        },
+        "Vm": null,
+        "pr_eos": null
+      },
+      "Manganite": {
+        "formula": "MnOOH",
+        "analytic": null,
+        "delta_h": null,
+        "Vm": null,
+        "pr_eos": null
+      },
+      "Pyrochroite": {
+        "formula": "Mn(OH)2",
+        "analytic": null,
+        "delta_h": null,
+        "Vm": null,
+        "pr_eos": null
+      }
+    }
+  },
+  "database": {
+    "phreeqc": {
+      "source_file": "phreeqc.dat",
+      "schema": "0.2",
+      "dat": "C:\\Program Files\\USGS\\phreeqc-3.8.6-17100-x64\\database\\phreeqc.dat",
+      "dat_sha256": "3be63aa92ab61fffd70e4bdf39e488bc32c1c1eaa71e1b41a4bf2fd33c1f5624",
+      "json_sha256": "5bfca2b6293aa8ec52045b0d8c568a3d95486ee06d11a030953eb5044d9fdda4",
+      "equal_after_conversion": true,
+      "differences": {}
+    },
+    "pitzer": {
+      "source_file": "pitzer.dat",
+      "schema": "0.2",
+      "dat": "C:\\Program Files\\USGS\\phreeqc-3.8.6-17100-x64\\database\\pitzer.dat",
+      "dat_sha256": "c3f441bea195bc85322bceed9b3d31bab300a7a725dc9e811523970d124fb7fa",
+      "json_sha256": "98f4dc9ec8c31ea4058a0900857546993865d0629e6e4dc90e8ed1ec63b8aef5",
+      "equal_after_conversion": false,
+      "differences": {
+        "species": {
+          "json_only": [],
+          "dat_converted_only": [],
+          "changed_records": {
+            "(H2Sg)2": [
+              "products"
+            ],
+            "Br-": [
+              "viscosity"
+            ],
+            "H+": [
+              "dw"
+            ],
+            "H2Sg": [
+              "products"
+            ],
+            "Hdg": [
+              "products"
+            ],
+            "Mtg": [
+              "products"
+            ],
+            "Ntg": [
+              "products"
+            ],
+            "Oxg": [
+              "products"
+            ]
+          }
+        }
+      }
+    },
+    "wateq4f": {
+      "source_file": "wateq4f.dat",
+      "schema": "0.2",
+      "dat": "C:\\Program Files\\USGS\\phreeqc-3.8.6-17100-x64\\database\\wateq4f.dat",
+      "dat_sha256": "e494d597d9ddc463564ffedba73cf13f4a5a3e01e6f403dcd6a2aed72bb0f5f2",
+      "json_sha256": "6b0fcd4a547b394940ef5d109dfae3c02e100021dfacb553ab532caabad758d8",
+      "equal_after_conversion": true,
+      "differences": {}
+    },
+    "llnl": {
+      "source_file": "llnl.dat",
+      "schema": "0.2",
+      "dat": "C:\\Program Files\\USGS\\phreeqc-3.8.6-17100-x64\\database\\llnl.dat",
+      "dat_sha256": "1a371d03502eecd41ca6cec71e97648952f4548f15e2d1ca78161dba25c131d5",
+      "json_sha256": "ec2c1faf2ae4e562570b7006f97500de60fc64f3df9dc2fe8dbd4c31e4674dbd",
+      "equal_after_conversion": false,
+      "differences": {
+        "phases": {
+          "json_only": [],
+          "dat_converted_only": [],
+          "changed_records": {
+            "(UO2)2As2O7": [
+              "formula",
+              "reaction"
+            ],
+            "(UO2)2Cl3": [
+              "formula",
+              "reaction"
+            ],
+            "(UO2)2P2O7": [
+              "formula",
+              "reaction"
+            ],
+            "(UO2)3(AsO4)2": [
+              "formula",
+              "reaction"
+            ],
+            "(UO2)3(PO4)2": [
+              "formula",
+              "reaction"
+            ],
+            "(UO2)3(PO4)2:4H2O": [
+              "formula",
+              "reaction"
+            ],
+            "(VO)3(PO4)2": [
+              "formula",
+              "reaction"
+            ],
+            "Clinoptilolite-NH4": [
+              "formula",
+              "reaction"
+            ],
+            "Clinoptilolite-dehy-NH4": [
+              "formula",
+              "reaction"
+            ],
+            "Soddyite": [
+              "formula",
+              "reaction"
+            ],
+            "UO2.3333(beta)": [
+              "formula",
+              "reaction"
+            ],
+            "UO2.6667": [
+              "formula",
+              "reaction"
+            ]
+          }
+        },
+        "species": {
+          "json_only": [],
+          "dat_converted_only": [],
+          "changed_records": {
+            "(NH4)2Sb2S4": [
+              "products"
+            ],
+            "(NpO2)2(OH)2+2": [
+              "products"
+            ],
+            "(NpO2)3(OH)5+": [
+              "products"
+            ],
+            "(PuO2)2(OH)2+2": [
+              "products"
+            ],
+            "(PuO2)3(OH)5+": [
+              "products"
+            ],
+            "(TcO(OH)2)2": [
+              "products"
+            ],
+            "(UO2)11(CO3)6(OH)12-2": [
+              "products"
+            ],
+            "(UO2)2(OH)2+2": [
+              "products"
+            ],
+            "(UO2)2CO3(OH)3-": [
+              "products"
+            ],
+            "(UO2)2OH+3": [
+              "products"
+            ],
+            "(UO2)3(CO3)6-6": [
+              "products"
+            ],
+            "(UO2)3(OH)4+2": [
+              "products"
+            ],
+            "(UO2)3(OH)5+": [
+              "products"
+            ],
+            "(UO2)3(OH)5CO2+": [
+              "products"
+            ],
+            "(UO2)3(OH)7-": [
+              "products"
+            ],
+            "(UO2)3O(OH)2(HCO3)+": [
+              "products"
+            ],
+            "(UO2)4(OH)7+": [
+              "products"
+            ],
+            "(VO)2(OH)2+2": [
+              "products"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

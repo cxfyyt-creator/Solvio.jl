@@ -7,7 +7,7 @@
 - Stress-1 Ext-07a 第 9 点从 log10(m_CO₂)=4.18 开始，渗透水活度计算已溢出，水活度行残差 −Inf，首个非有限雅可比项落在水活度行与 Cl 坐标。第 10 点则从 log10(m_Cl)=3.48 起步，初期 γ 方向单步限幅至 3.74e-5。
 - Stress-1 Ext-07b 第 13 点初始 log10(m_BaSO₄)=8.65，氧守恒差约 1.79e9 mol，第 20 步试探已撞到坐标水活度上界 10³，最终缩放残差 467.86。恢复阶段舍弃此类外部坐标，使用同一组物理库存重新初始化。
 
-诊断脚本 `diagnose_4b2.jl` 从冻结提交载入观测副本，和原始求解器逐坐标核对。
+诊断脚本 [diagnose_4b2.jl](diagnose_4b2.jl) 从冻结提交载入观测副本，和原始求解器逐坐标核对。
 
 ## 四算法实测
 
@@ -81,5 +81,5 @@
 | adaptive | 21 / 3 / 0 | 64503.0 | 7.6492e-11 |
 
 Julia 1.12.6，1 线程，BLAS 1 线程。所有耗时用于同次运行内比较。
-- `test/benchmarks_ext/runs/phreeqc386_freeze/cases.json` `3ed6dde69fec2a5a1440fbe4edccf9d14a4f7210a277e26433f5f5d91441ef6c`
-- `test/benchmarks_ext2/runs/phreeqc386_ext2_freeze/cases.json` `09b5eb0885b343b81c928c2f209e8e162b234008351c16dd3a0693d8f2504ebf`
+- [phreeqc386_freeze/cases.json](reference/phreeqc386_freeze/cases.json) `3ed6dde69fec2a5a1440fbe4edccf9d14a4f7210a277e26433f5f5d91441ef6c`
+- [phreeqc386_ext2_freeze/cases.json](reference/phreeqc386_ext2_freeze/cases.json) `09b5eb0885b343b81c928c2f209e8e162b234008351c16dd3a0693d8f2504ebf`

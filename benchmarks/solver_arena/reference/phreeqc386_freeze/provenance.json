@@ -1,0 +1,233 @@
+{
+  "git_head": "f7af3f96fb3af0c7cf2c56ad823bc369fcc90116",
+  "protected_git_status": [
+    " M database/wateq4f.json",
+    " M src/activity.jl",
+    " M src/residual.jl",
+    " M src/sensitivity.jl",
+    " M src/solver.jl",
+    " M src/subgraph.jl",
+    " M src/thermo.jl"
+  ],
+  "src_sha256": {
+    "activity.jl": "254779c7152897138ccc407168c4a99acf230089c14b7dd6435b454efcf79eb2",
+    "database.jl": "a449c95c9441518ff8b038963ffba0be36c04e8d82b21001e9cbb5b67fa33150",
+    "GeoChem.jl": "bfba9f7de6125a0f9973c214856ea23490cee4b77bbdded1a3f8baa329e90ba3",
+    "residual.jl": "4487bd3a00f2d393f961a724f63c24f1b18b5117068e0e5c6618a34fcbc57369",
+    "sensitivity.jl": "664786b3676eaf73831e357f00924da7ebd3ece6d253608eb0b73af63efcbb7f",
+    "solver.jl": "67219f57182fdd1c729b47123668dba191e7cad2e3e2caad1a2bcd44e0323f8f",
+    "subgraph.jl": "f4f849d87a2617c3e00b0d4bb04ed957ad38912606c9de30c1fbe0335c24ea58",
+    "thermo.jl": "ae2a734e0970ae1eea83aa1ae5e3e6035454a7a69a165502d282d561fb66ed51",
+    "workspace.jl": "7f811de2b759ab1ab817c121f499a39b1413234cee626a4ea1e3a3d7aec13d8a"
+  },
+  "exe": "C:\\Program Files\\USGS\\phreeqc-3.8.6-17100-x64\\bin\\ClrRelease\\phreeqc.exe",
+  "exe_sha256": "0582a09222788d3def5b18a1ea0cc88f31147aa0294303a94bad41f342d6f9a2",
+  "python": "3.13.9 | packaged by Anaconda, Inc. | (main, Oct 21 2025, 19:09:58) [MSC v.1929 64 bit (AMD64)]",
+  "manifest_sha256": "f2361e908acf8a71aad3f44abfc9868cf1836c22b82dafbcf8d8aecc113d409e",
+  "sources": {
+    "ex1": {
+      "path": "C:\\Program Files\\USGS\\phreeqc-3.8.6-17100-x64\\examples\\ex1",
+      "sha256": "7692ea78abb9505885affa1f69ef9702e7b642f666d8e92c5ad346cbb24b7324"
+    },
+    "ex4": {
+      "path": "C:\\Program Files\\USGS\\phreeqc-3.8.6-17100-x64\\examples\\ex4",
+      "sha256": "3d22daadfe1b3252e9a33a502e6b4030cd321feeab717d6f537c1614d1d8f18d"
+    },
+    "ex5": {
+      "path": "C:\\Program Files\\USGS\\phreeqc-3.8.6-17100-x64\\examples\\ex5",
+      "sha256": "e2543c435e8836397ea9baeaf01121740eae26509752e9b91d764e40f9c71d41"
+    },
+    "ex17b": {
+      "path": "C:\\Program Files\\USGS\\phreeqc-3.8.6-17100-x64\\examples\\ex17b",
+      "sha256": "44ff6b643fed79feb46ffd8da3879e8179a41e075b138165f0a67d1ff145299a"
+    },
+    "ex22": {
+      "path": "C:\\Program Files\\USGS\\phreeqc-3.8.6-17100-x64\\examples\\ex22",
+      "sha256": "0c8e7256bd7a10f1a591b0e9b93f679e58f75b8d5f95ffdca52f5a45a950284f"
+    }
+  },
+  "database": {
+    "phreeqc": {
+      "source_file": "phreeqc.dat",
+      "schema": "0.2",
+      "dat": "C:\\Program Files\\USGS\\phreeqc-3.8.6-17100-x64\\database\\phreeqc.dat",
+      "dat_sha256": "3be63aa92ab61fffd70e4bdf39e488bc32c1c1eaa71e1b41a4bf2fd33c1f5624",
+      "json_sha256": "5bfca2b6293aa8ec52045b0d8c568a3d95486ee06d11a030953eb5044d9fdda4",
+      "equal_after_conversion": true,
+      "differences": {}
+    },
+    "pitzer": {
+      "source_file": "pitzer.dat",
+      "schema": "0.2",
+      "dat": "C:\\Program Files\\USGS\\phreeqc-3.8.6-17100-x64\\database\\pitzer.dat",
+      "dat_sha256": "c3f441bea195bc85322bceed9b3d31bab300a7a725dc9e811523970d124fb7fa",
+      "json_sha256": "98f4dc9ec8c31ea4058a0900857546993865d0629e6e4dc90e8ed1ec63b8aef5",
+      "equal_after_conversion": false,
+      "differences": {
+        "species": {
+          "json_only": [],
+          "dat_converted_only": [],
+          "changed_records": {
+            "(H2Sg)2": [
+              "products"
+            ],
+            "Br-": [
+              "viscosity"
+            ],
+            "H+": [
+              "dw"
+            ],
+            "H2Sg": [
+              "products"
+            ],
+            "Hdg": [
+              "products"
+            ],
+            "Mtg": [
+              "products"
+            ],
+            "Ntg": [
+              "products"
+            ],
+            "Oxg": [
+              "products"
+            ]
+          }
+        }
+      }
+    },
+    "wateq4f": {
+      "source_file": "wateq4f.dat",
+      "schema": "0.2",
+      "dat": "C:\\Program Files\\USGS\\phreeqc-3.8.6-17100-x64\\database\\wateq4f.dat",
+      "dat_sha256": "e494d597d9ddc463564ffedba73cf13f4a5a3e01e6f403dcd6a2aed72bb0f5f2",
+      "json_sha256": "6b0fcd4a547b394940ef5d109dfae3c02e100021dfacb553ab532caabad758d8",
+      "equal_after_conversion": true,
+      "differences": {}
+    },
+    "llnl": {
+      "source_file": "llnl.dat",
+      "schema": "0.2",
+      "dat": "C:\\Program Files\\USGS\\phreeqc-3.8.6-17100-x64\\database\\llnl.dat",
+      "dat_sha256": "1a371d03502eecd41ca6cec71e97648952f4548f15e2d1ca78161dba25c131d5",
+      "json_sha256": "ec2c1faf2ae4e562570b7006f97500de60fc64f3df9dc2fe8dbd4c31e4674dbd",
+      "equal_after_conversion": false,
+      "differences": {
+        "phases": {
+          "json_only": [],
+          "dat_converted_only": [],
+          "changed_records": {
+            "(UO2)2As2O7": [
+              "formula",
+              "reaction"
+            ],
+            "(UO2)2Cl3": [
+              "formula",
+              "reaction"
+            ],
+            "(UO2)2P2O7": [
+              "formula",
+              "reaction"
+            ],
+            "(UO2)3(AsO4)2": [
+              "formula",
+              "reaction"
+            ],
+            "(UO2)3(PO4)2": [
+              "formula",
+              "reaction"
+            ],
+            "(UO2)3(PO4)2:4H2O": [
+              "formula",
+              "reaction"
+            ],
+            "(VO)3(PO4)2": [
+              "formula",
+              "reaction"
+            ],
+            "Clinoptilolite-NH4": [
+              "formula",
+              "reaction"
+            ],
+            "Clinoptilolite-dehy-NH4": [
+              "formula",
+              "reaction"
+            ],
+            "Soddyite": [
+              "formula",
+              "reaction"
+            ],
+            "UO2.3333(beta)": [
+              "formula",
+              "reaction"
+            ],
+            "UO2.6667": [
+              "formula",
+              "reaction"
+            ]
+          }
+        },
+        "species": {
+          "json_only": [],
+          "dat_converted_only": [],
+          "changed_records": {
+            "(NH4)2Sb2S4": [
+              "products"
+            ],
+            "(NpO2)2(OH)2+2": [
+              "products"
+            ],
+            "(NpO2)3(OH)5+": [
+              "products"
+            ],
+            "(PuO2)2(OH)2+2": [
+              "products"
+            ],
+            "(PuO2)3(OH)5+": [
+              "products"
+            ],
+            "(TcO(OH)2)2": [
+              "products"
+            ],
+            "(UO2)11(CO3)6(OH)12-2": [
+              "products"
+            ],
+            "(UO2)2(OH)2+2": [
+              "products"
+            ],
+            "(UO2)2CO3(OH)3-": [
+              "products"
+            ],
+            "(UO2)2OH+3": [
+              "products"
+            ],
+            "(UO2)3(CO3)6-6": [
+              "products"
+            ],
+            "(UO2)3(OH)4+2": [
+              "products"
+            ],
+            "(UO2)3(OH)5+": [
+              "products"
+            ],
+            "(UO2)3(OH)5CO2+": [
+              "products"
+            ],
+            "(UO2)3(OH)7-": [
+              "products"
+            ],
+            "(UO2)3O(OH)2(HCO3)+": [
+              "products"
+            ],
+            "(UO2)4(OH)7+": [
+              "products"
+            ],
+            "(VO)2(OH)2+2": [
+              "products"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

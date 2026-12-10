@@ -16,8 +16,9 @@ struct ArenaPoint
 end
 
 const ROOT = normpath(joinpath(@__DIR__,"..",".."))
-const ARCHIVE_FIRST = joinpath(ROOT,"test","benchmarks_ext","runs","phreeqc386_freeze")
-const ARCHIVE_SECOND = joinpath(ROOT,"test","benchmarks_ext2","runs","phreeqc386_ext2_freeze")
+const ARCHIVE_FIRST = joinpath(@__DIR__,"reference","phreeqc386_freeze")
+const ARCHIVE_SECOND = joinpath(@__DIR__,"reference","phreeqc386_ext2_freeze")
+const BENCHMARK_OUTPUT = get(ENV,"GEOCHEM_BENCHMARK_OUTPUT",joinpath(ROOT,"benchmarks","runs"))
 archived_cases(path) = JSON3.read(read(joinpath(path,"cases.json")))
 numeric_fields(r) = Dict{String,Float64}(string(k)=>v for (k,v) in pairs(r) if v isa Real)
 phase_specs(cfg) = Dict(String(k)=>(Float64(v[1]),Float64(v[2])) for (k,v) in pairs(cfg.phases))

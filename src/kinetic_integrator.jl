@@ -1,3 +1,8 @@
+"""
+    KineticSolver(; method=:bdf2, jacobian=:analytic, dt0=0.1, dt_min=1e-10, dt_max=1e8, rtol=1e-5, atol=1e-12, max_steps=100000, max_newton=14, adaptive=true)
+
+Configure backward Euler (`:be`) or variable-step BDF2, analytical or finite-difference Jacobians, step sizes in seconds, and stock error tolerances.
+"""
 Base.@kwdef struct KineticSolver
     method::Symbol = :bdf2
     jacobian::Symbol = :analytic
@@ -11,6 +16,7 @@ Base.@kwdef struct KineticSolver
     adaptive::Bool = true
 end
 
+"""Saved time points in seconds, a mineral-by-time matrix of stocks in moles, equilibrium snapshots, accepted step sizes, solver statistics, maximum inventory error, and one depletion time or `nothing` per mineral."""
 struct KineticResult
     time::Vector{Float64}
     moles::Matrix{Float64}

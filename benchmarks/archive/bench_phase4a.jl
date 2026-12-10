@@ -2,7 +2,7 @@ using GeoChem
 using LinearAlgebra
 using Printf
 
-include(joinpath(@__DIR__,"..","test","phase4a_helpers.jl"))
+include(joinpath(@__DIR__,"..","..","test","phase4a_helpers.jl"))
 
 function timed_batch(label, run_batch, count)
     GC.gc()

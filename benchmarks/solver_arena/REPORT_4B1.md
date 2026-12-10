@@ -136,19 +136,19 @@
 ## 复现
 
 - Julia 1.12.6，1 线程，BLAS 1 线程，LBTConfig([ILP64] libopenblas64_.dll)。
-- 执行时 Git HEAD `7ee627fff87c33c2363cf67dd77dc8034cdb713e`。文件 SHA-256 识别用于验收的工作树与归档。
+- 执行时 Git HEAD `7ee627fff87c33c2363cf67dd77dc8034cdb713e`。SHA-256 记录原始验收使用的脚本和归档。脚本链接指向迁移后的文件，保留历史运行时的哈希。
 - 通用设置 max_iter=80，tol=1e-11，ncp_scale=1，pe_error_tol=1e-4。xLMA 障碍初值 1e-4、下限 1e-15，边界步长系数 0.995。
 - 算法参考 [Leal 等（2016）](https://geg.ethz.ch/publications/computational-methods-for-reactive-transport-model)。
-- `test/benchmarks_ext/runs/phreeqc386_freeze/cases.json` `3ed6dde69fec2a5a1440fbe4edccf9d14a4f7210a277e26433f5f5d91441ef6c`
-- `test/benchmarks_ext/runs/phreeqc386_freeze/provenance.json` `a325482ddf5add664020ad45d294db3798dc0e6ac1e9b6430cf87ef41cfd90d5`
-- `test/benchmarks_ext/runs/phreeqc386_freeze/reference_recheck.json` `58f9e8c3fcc0c8e75b34c5f576d9faa12cbdea06fe606c958d5bed76803c2d7f`
-- `test/benchmarks_ext2/runs/phreeqc386_ext2_freeze/cases.json` `09b5eb0885b343b81c928c2f209e8e162b234008351c16dd3a0693d8f2504ebf`
-- `test/benchmarks_ext2/runs/phreeqc386_ext2_freeze/provenance.json` `a4a04dd3e04318406e1f4e489219085b7f85bafbc78e7e4346f761335c74c224`
-- `test/benchmarks_ext2/runs/phreeqc386_ext2_freeze/reference_recheck.json` `9484913bf859ede6427eee37941a370edb185a9bf13164ad97bda6c45360580c`
+- [phreeqc386_freeze/cases.json](reference/phreeqc386_freeze/cases.json) `3ed6dde69fec2a5a1440fbe4edccf9d14a4f7210a277e26433f5f5d91441ef6c`
+- [phreeqc386_freeze/provenance.json](reference/phreeqc386_freeze/provenance.json) `a325482ddf5add664020ad45d294db3798dc0e6ac1e9b6430cf87ef41cfd90d5`
+- [phreeqc386_freeze/reference_recheck.json](reference/phreeqc386_freeze/reference_recheck.json) `58f9e8c3fcc0c8e75b34c5f576d9faa12cbdea06fe606c958d5bed76803c2d7f`
+- [phreeqc386_ext2_freeze/cases.json](reference/phreeqc386_ext2_freeze/cases.json) `09b5eb0885b343b81c928c2f209e8e162b234008351c16dd3a0693d8f2504ebf`
+- [phreeqc386_ext2_freeze/provenance.json](reference/phreeqc386_ext2_freeze/provenance.json) `a4a04dd3e04318406e1f4e489219085b7f85bafbc78e7e4346f761335c74c224`
+- [phreeqc386_ext2_freeze/reference_recheck.json](reference/phreeqc386_ext2_freeze/reference_recheck.json) `9484913bf859ede6427eee37941a370edb185a9bf13164ad97bda6c45360580c`
 - `Manifest-v1.12.toml` `f2361e908acf8a71aad3f44abfc9868cf1836c22b82dafbcf8d8aecc113d409e`
 - `src/residual.jl` `75a9f9315e63ebc63366892ecf8d37b87a8e44d88feb1dffea30257e96e96f68`
 - `src/solver.jl` `7180a8ccf4a8a146f471d7953699a49adec4aa84b1e34f9f721f966376139e4e`
 - `src/solver_xlma.jl` `7d6d1394c5b061db96265426940acd1ff61f7cf55ebf7b5ff753781470f9ede0`
-- `prototypes/phase4b_arena/inputs.jl` `8441e02e9b162f8f25dea4d28a2666ea64dc4631fe026bb36977b8af6679dc2a`
-- `prototypes/phase4b_arena/run_arena_4b1.jl` `692940cf20bc1a554b28ef200536b5b5b553c1424e1b4b493fe2abe7eb62cd0d`
-- `prototypes/phase4b_arena/report.jl` `6b96186162d0f97e7ba8291f30981bcab127b441525dd058fabad338a8c32a1b`
+- [inputs.jl](inputs.jl) `8441e02e9b162f8f25dea4d28a2666ea64dc4631fe026bb36977b8af6679dc2a`
+- [run_arena_4b1.jl](run_arena_4b1.jl) `692940cf20bc1a554b28ef200536b5b5b553c1424e1b4b493fe2abe7eb62cd0d`
+- [report.jl](report.jl) `6b96186162d0f97e7ba8291f30981bcab127b441525dd058fabad338a8c32a1b`

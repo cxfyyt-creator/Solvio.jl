@@ -1,10 +1,31 @@
+# Operating system and editor state
 .DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/
+*.swp
+*~
+
+# Local Python and benchmark products
 __pycache__/
 *.py[cod]
 *.log
 *.tmp
+*.pqo
 /output/
 /outputs/
 /validation_runs/
 /test/benchmarks_ext/runs/
 /test/benchmarks_ext2/runs/
+/benchmarks/runs/
+/.julia_depot/
+/LocalPreferences.toml
+/Manifest.toml
+
+# Large local scratch data
+/*.h5
+/*.hdf5
+/*.jld2
+/*.zip
+/*.7z
