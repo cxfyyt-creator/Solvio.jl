@@ -1558,7 +1558,7 @@
    "charge": 0.0,
    "log_k_25C": 0.7,
    "delta_h": {
-    "value": -17.9912,
+    "value": -4.3,
     "unit": "kJ"
    }
   },
@@ -1574,7 +1574,7 @@
    "charge": 0.0,
    "log_k_25C": -0.08,
    "delta_h": {
-    "value": 5.8576,
+    "value": 1.4,
     "unit": "kJ"
    }
   },
@@ -1590,7 +1590,7 @@
    "charge": 0.0,
    "log_k_25C": 0.8,
    "delta_h": {
-    "value": 30.1248,
+    "value": 7.2,
     "unit": "kJ"
    }
   },
@@ -1606,7 +1606,7 @@
    "charge": 0.0,
    "log_k_25C": 0.6,
    "delta_h": {
-    "value": 30.961600000000004,
+    "value": 7.4,
     "unit": "kJ"
    }
   },
@@ -1622,7 +1622,7 @@
    "charge": 0.0,
    "log_k_25C": 0.91,
    "delta_h": {
-    "value": 23.012,
+    "value": 5.5,
     "unit": "kJ"
    }
   },
@@ -1638,7 +1638,7 @@
    "charge": 0.0,
    "log_k_25C": 0.91,
    "delta_h": {
-    "value": 18.828,
+    "value": 4.5,
     "unit": "kJ"
    }
   },
@@ -2040,7 +2040,7 @@
    "charge": 0.0,
    "log_k_25C": 45.23,
    "delta_h": {
-    "value": -1209.1760000000002,
+    "value": -289.0,
     "unit": "kJ"
    },
    "Vm": {
@@ -2101,7 +2101,7 @@
    "charge": 0.0,
    "log_k_25C": 66.8,
    "delta_h": {
-    "value": -2020.872,
+    "value": -483.0,
     "unit": "kJ"
    },
    "Vm": {
@@ -2132,7 +2132,7 @@
    "charge": 0.0,
    "log_k_25C": 477.19,
    "delta_h": {
-    "value": -14074.976,
+    "value": -3364.0,
     "unit": "kJ"
    },
    "Vm": {
@@ -2235,7 +2235,7 @@
    "charge": 0.0,
    "log_k_25C": 19.66,
    "delta_h": {
-    "value": -543.9200000000001,
+    "value": -130.0,
     "unit": "kJ"
    },
    "Vm": {
@@ -2450,7 +2450,7 @@
    "charge": 0.0,
    "log_k_25C": 4.35,
    "delta_h": {
-    "value": 4.89528,
+    "value": 1.17,
     "unit": "kJ"
    },
    "analytic": {
@@ -2589,7 +2589,7 @@
    "charge": 0.0,
    "log_k_25C": 20.96,
    "delta_h": {
-    "value": -560.6560000000001,
+    "value": -134.0,
     "unit": "kJ"
    },
    "Vm": {
@@ -2657,7 +2657,7 @@
    "charge": 0.0,
    "log_k_25C": 11.33,
    "delta_h": {
-    "value": -347.272,
+    "value": -83.0,
     "unit": "kJ"
    },
    "Vm": {
@@ -2718,7 +2718,7 @@
    "charge": 0.0,
    "log_k_25C": 27.86,
    "delta_h": {
-    "value": -861.904,
+    "value": -206.0,
     "unit": "kJ"
    },
    "Vm": {
@@ -2768,7 +2768,7 @@
    "charge": 0.0,
    "log_k_25C": -3.803,
    "delta_h": {
-    "value": 104.60000000000001,
+    "value": 25.0,
     "unit": "kJ"
    },
    "Vm": {
@@ -3138,7 +3138,7 @@
    "charge": 0.0,
    "log_k_25C": -7.834,
    "delta_h": {
-    "value": -25.811096,
+    "value": -6.169,
     "unit": "kJ"
    },
    "Vm": {
@@ -3558,7 +3558,7 @@
    "charge": 0.0,
    "log_k_25C": 0.9,
    "delta_h": {
-    "value": 33.472,
+    "value": 8.0,
     "unit": "kJ"
    },
    "analytic": {
@@ -3599,7 +3599,7 @@
    "charge": 0.0,
    "log_k_25C": -6.43,
    "delta_h": {
-    "value": -136.6076,
+    "value": -32.65,
     "unit": "kJ"
    },
    "Vm": {

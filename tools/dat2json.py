@@ -244,21 +244,19 @@ def attr_num(attrs, key):
 
 
 def attr_dh(attrs):
-    """Parse -delta_h <num> [kcal|kJ|cal|J] in kJ/mol. Match case-insensitively to retain LLNL -delta_H."""
+    """Parse delta_h in kJ/mol, the PHREEQC default when the unit is omitted."""
     for a in attrs:
-        m = re.search(r'-?delta[_ ]?h\s+([-\d.eE+]+)', a, re.IGNORECASE)
-        if m:
-            v = float(m.group(1))
-            is_kj = bool(re.search(r'-?delta[_ ]?h\s+[-\d.eE+]+\s+[kK][jJ]', a))
-            is_cal = bool(re.search(r'-?delta[_ ]?h\s+[-\d.eE+]+\s+[cC]al', a))
-            is_j = bool(re.search(r'-?delta[_ ]?h\s+[-\d.eE+]+\s+[jJ]\b', a))
-            if is_kj:
-                return v
-            if is_cal:
-                return v * KCAL_TO_KJ / 1000.0
-            if is_j:
-                return v / 1000.0
-            return v * KCAL_TO_KJ  # PHREEQC defaults to kcal
+        match = re.search(r'(?:^|;)\s*-?delta[_ ]?h\s+([-\d.eE+]+)(?:\s+([a-z][a-z/]*))?',
+                          a, re.IGNORECASE)
+        if match:
+            value = float(match[1])
+            unit = (match[2] or 'kJ').lower()
+            # PHREEQC uses the k prefix for kilo and c for calories.
+            if not unit.startswith('k'):
+                value /= 1000.0
+            if 'c' in unit:
+                value *= KCAL_TO_KJ
+            return value
     return None
 
 

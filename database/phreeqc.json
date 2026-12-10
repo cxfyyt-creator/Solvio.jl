@@ -6276,7 +6276,7 @@
    "charge": 0.0,
    "log_k_25C": 0.7,
    "delta_h": {
-    "value": -17.9912,
+    "value": -4.3,
     "unit": "kJ"
    },
    "activity": {
@@ -6297,7 +6297,7 @@
    "charge": 0.0,
    "log_k_25C": -0.08,
    "delta_h": {
-    "value": 5.8576,
+    "value": 1.4,
     "unit": "kJ"
    },
    "activity": {
@@ -6318,7 +6318,7 @@
    "charge": 0.0,
    "log_k_25C": 0.6,
    "delta_h": {
-    "value": -10.0416,
+    "value": -2.4,
     "unit": "kJ"
    },
    "activity": {
@@ -6339,7 +6339,7 @@
    "charge": 0.0,
    "log_k_25C": 0.8,
    "delta_h": {
-    "value": 30.1248,
+    "value": 7.2,
     "unit": "kJ"
    },
    "activity": {
@@ -6360,7 +6360,7 @@
    "charge": 0.0,
    "log_k_25C": 0.6,
    "delta_h": {
-    "value": 30.961600000000004,
+    "value": 7.4,
     "unit": "kJ"
    },
    "activity": {
@@ -6381,7 +6381,7 @@
    "charge": 0.0,
    "log_k_25C": 0.91,
    "delta_h": {
-    "value": 23.012,
+    "value": 5.5,
     "unit": "kJ"
    },
    "activity": {
@@ -6402,7 +6402,7 @@
    "charge": 0.0,
    "log_k_25C": 0.91,
    "delta_h": {
-    "value": 18.828,
+    "value": 4.5,
     "unit": "kJ"
    },
    "activity": {
@@ -8535,7 +8535,7 @@
    "charge": 0.0,
    "log_k_25C": 1.57,
    "delta_h": {
-    "value": 5.732080000000001,
+    "value": 1.37,
     "unit": "kJ"
    },
    "Vm": {
@@ -8562,7 +8562,7 @@
    "charge": 0.0,
    "log_k_25C": 0.9,
    "delta_h": {
-    "value": 35.564,
+    "value": 8.5,
     "unit": "kJ"
    },
    "Vm": {
@@ -8748,7 +8748,7 @@
    "charge": 0.0,
    "log_k_25C": -7.93,
    "delta_h": {
-    "value": 38.0744,
+    "value": 9.1,
     "unit": "kJ"
    },
    "analytic": {
@@ -8956,7 +8956,7 @@
    "charge": 0.0,
    "log_k_25C": -7.93,
    "delta_h": {
-    "value": 38.0744,
+    "value": 9.1,
     "unit": "kJ"
    },
    "analytic": {

@@ -86,6 +86,15 @@ end
     @test db.phases["Gypsum"].vm == 73.9
 end
 
+@testset "Pitzer magnesite saturation at 34.5 degrees Celsius" begin
+    sys = compile_system(load_database(:pitzer); elements=["Na", "Cl", "Mg", "C(4)"],
+                         phases=["Magnesite"], redox_mode=:fixed)
+    solution = speciate(sys, Dict("Na"=>0.1, "Cl"=>0.102, "Mg"=>0.001, "C(4)"=>0.001);
+                        tc=34.5, patm=1.0, pH=6.5, pe=4.0)
+    # High-precision selected output from PHREEQC 3.8.6-17100 with pitzer.dat.
+    @test isapprox(only(solution.phase_si), -2.578950599775; atol=2e-6, rtol=0)
+end
+
 @testset "Thermodynamic AD and central finite differences" begin
     sys = thermo_test_system()
     functions = (

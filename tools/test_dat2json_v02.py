@@ -4,6 +4,16 @@ from tools.dat2json import attr_dh, parse_llnl, parse_rxn_ordered
 
 
 class EnthalpyUnitTests(unittest.TestCase):
+    def test_unitless_delta_h_defaults_to_kilojoules(self):
+        self.assertEqual(attr_dh(["delta_h -6.169"]), -6.169)
+        self.assertEqual(attr_dh(["log_k 0; -delta_H +1.25e1"]), 12.5)
+
+    def test_explicit_units_are_case_insensitive(self):
+        for unit, expected in (("KCAL/mol", 4.184), ("CAL/MOL", 0.004184),
+                               ("j/MOL", 0.001), ("KJ/mol", 1.0)):
+            with self.subTest(unit=unit):
+                self.assertAlmostEqual(attr_dh([f"-delta_H 1 {unit}"]), expected)
+
     def test_cal(self):
         self.assertAlmostEqual(attr_dh(["-delta_h 1 cal"]), 0.004184)
 
