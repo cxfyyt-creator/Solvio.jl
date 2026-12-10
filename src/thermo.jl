@@ -1,4 +1,4 @@
-# 水物性与体积约定参照 PHREEQC v3.8.6 utilities.cpp、prep.cpp 与 read.cpp。
+# Water properties and volume conventions follow PHREEQC v3.8.6 utilities.cpp, prep.cpp, and read.cpp.
 const LN10 = log(10.0)
 const GFW_WATER = 0.018016
 const AH2O_FACTOR = 0.017
@@ -10,7 +10,7 @@ const T_REF_K = 298.15
 _primal_value(x::Real) = x
 _primal_value(x::ForwardDiff.Dual) = _primal_value(ForwardDiff.value(x))
 
-"""检查储层计算范围。温度以 °C 输入，绝对压力以 atm 输入。"""
+"""Check the reservoir calculation domain. Supply temperature in °C and absolute pressure in atm."""
 @inline function validate_tp(tc::Real, patm::Real)
     0 <= _primal_value(tc) <= 300 && 0 < _primal_value(patm) <= 1000 ||
         throw(DomainError((tc, patm), "有效范围为 0–300 °C 且 0 < P ≤ 1000 atm"))
@@ -24,7 +24,7 @@ end
 end
 
 @inline function _kell_at_1atm(tc)
-    # Kell (1975), 1 atm 液水。多项式输出 kg/m³。
+    # Kell (1975) correlation for liquid water at 1 atm. The polynomial returns kg/m³.
     p = evalpoly(tc, (999.83952, 16.945176, -7.9870401e-3,
                       -46.170461e-6, 105.56302e-9, -280.54253e-12))
     return 1e-3 * p / (1 + 16.879850e-3 * tc)
@@ -48,7 +48,7 @@ end
 
 @inline function _compression(dp, coefficients)
     p0, p1, p2, p3 = coefficients
-    # ΔP³√|ΔP| 给出亚饱和侧的液水延拓，并在饱和线上保留连续导数。
+    # ΔP³√|ΔP| extends the liquid-water branch below saturation while retaining a continuous derivative at saturation.
     root = iszero(_primal_value(dp)) ? zero(dp) : sqrt(abs(dp))
     change = dp * (p0 + dp * (p1 + dp * (p2 + p3 * root)))
     slope = p0 + dp * (2p1 + dp * (3p2 + 3.5p3 * root))
@@ -66,7 +66,7 @@ end
         if _primal_value(tc) <= 90
             return kell_saturated + change, slope
         end
-        # Kell 与上游高温纯水饱和式在 90–130 °C 内平滑衔接。
+        # Blend the Kell correlation with the upstream high-temperature saturation formulation for pure water over 90–130 °C.
         u = (tc - 90) / 40
         weight = u^3 * (10 + u * (-15 + 6u))
         return kell_saturated + weight * (_wagner_pruss_saturation(tk) - kell_saturated) + change, slope
@@ -84,13 +84,13 @@ end
     return dielectric, c / denominator
 end
 
-"""纯液水密度（g/cm³）。饱和压力以下沿液水支延拓。"""
+"""Pure liquid-water density in g/cm³, extrapolated along the liquid branch below saturation pressure."""
 @inline function water_density(tc::Real, patm::Real)
     validate_tp(tc, patm)
     return first(_density_terms(tc, patm))
 end
 
-"""Bradley–Pitzer 纯水相对介电常数。"""
+"""Bradley–Pitzer relative permittivity of pure water."""
 @inline function water_dielectric(tc::Real, patm::Real)
     validate_tp(tc, patm)
     return first(_dielectric_terms(tc, patm))
@@ -107,7 +107,7 @@ end
     return (; rho, eps, A, B, rho_p, eps_bar, tk, coupling, inverse_length)
 end
 
-"""纯水密度、相对介电常数与摩尔质量标度的 Debye–Hückel A、B。"""
+"""Pure-water density, relative permittivity, and molar-mass-scaled Debye–Hückel A and B parameters."""
 @inline function debye_huckel_params(tc::Real, patm::Real)
     validate_tp(tc, patm)
     water = _water_debye(tc, patm)
@@ -126,7 +126,7 @@ end
     return logk_25C - delta_h / (PHREEQC_R_KJ_MOL_K * LN10) * (inv(tk) - inv(T_REF_K))
 end
 
-"""以解析式计算水相或相的 logK，系数全零或缺失时使用 van't Hoff 式。"""
+"""Evaluate the analytical logK expression for an aqueous species or phase. Use the van't Hoff relation if the coefficients are absent or all zero."""
 @inline function eval_analytic_logk(logk_25C::Real, delta_h::Real, coeffs, tc::Real)
     _validate_tc(tc)
     return _temperature_logk(logk_25C, delta_h, coeffs, tc + 273.15)
@@ -177,7 +177,7 @@ end
     i == 1 && return state.water_volume + neutral
     raw = @inbounds sys.vm[i]
     isempty(raw) && return neutral
-    # 原表 Vm 系数为 SUPCRT 参数，前五项沿用上游读取器的单位换算。
+    # The tabulated Vm coefficients use the SUPCRT convention. The first five terms use the original reader's unit conversions.
     v = neutral + 4.184004 * raw[1] + 4184.004 * _coefficient(raw, 2) / state.pb +
         (41.84004 * _coefficient(raw, 3) + 418400.4 * _coefficient(raw, 4) / state.pb) /
         state.temp_shift - 1e5 * _coefficient(raw, 5) * state.born
@@ -196,8 +196,8 @@ end
 """
     calc_species_logk!(out, sys, tc, patm; I=zero(eltype(out)))
 
-原地更新物种反应的 logK。1 atm 及以下压力修正为零，在 1 atm 采用该支的导数。
-编译后的基底行没有质量作用方程。
+Update species reaction logK in place. The pressure correction is zero at and below 1 atm. At 1 atm, use the derivative on that branch.
+Compiled basis rows have no mass-action equation.
 """
 function calc_species_logk!(out::AbstractVector{T}, sys::CompiledSystem, tc::Real,
                             patm::Real; I::Real=zero(T)) where {T<:Real}
@@ -226,7 +226,7 @@ function calc_species_logk!(out::AbstractVector{T}, sys::CompiledSystem, tc::Rea
     return out
 end
 
-"""用相净水相反应的 CSR 计量累加反应体积，原地更新相的 logK。"""
+"""Update phase logK in place by accumulating reaction volumes from the CSR representation of net aqueous stoichiometry."""
 function calc_phase_logk!(out::AbstractVector{T}, sys::CompiledSystem, tc::Real,
                           patm::Real; I::Real=zero(T)) where {T<:Real}
     validate_tp(tc, patm)

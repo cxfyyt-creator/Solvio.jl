@@ -61,7 +61,7 @@ function _benchmark_phases(block)
                 for row in block.body)
 end
 
-# 物理审计重新从数据库化学式与原始相坐标汇总，不读取 residual! 或其矩阵。
+# The physical audit recomputes inventories from database formulas and the original phase coordinates, independently of residual! and its matrices.
 function _audit_add!(ledger, source, factor=1)
     for (key, amount) in source
         ledger[key] = get(ledger, key, BigFloat(0)) + BigFloat(factor)*amount
@@ -165,7 +165,7 @@ function _benchmark_case(db, case, audits)
             states[id] = speciate(sys, s.m; s.tc, s.patm, s.mass_water, s.pH, s.fixed_pH, s.pe,
                                    s.charge_element, s.units)
             totals[id] = _audit_inventory(states[id])
-            # 初始总量以输入浓度和指定水质量计算，独立于求解后建账。
+            # Compute initial totals from the input concentrations and specified water mass, independently of the solved inventory.
             prescribed = copy(totals[id])
             scale = BigFloat(s.mass_water) * (s.units === :mmol ? BigFloat(1)/1000 : BigFloat(1))
             adjustable = s.charge_element === nothing ? "" : GeoChem._element_parent(s.charge_element)

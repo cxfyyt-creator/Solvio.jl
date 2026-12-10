@@ -1,25 +1,25 @@
 #!/usr/bin/env python3
-"""dat2json.py v2 - 用官方 PHREEQC .dat 重建 GeoChem JSON 数据库（schema 0.2，完整无损）。
+"""dat2json.py v2 - Rebuild GeoChem schema 0.2 JSON losslessly from official PHREEQC .dat files.
 
-v2 相对 v1 的修复（2026-08 审计）：
-1. 物种 `-Vm`（SUPCRT/Millero 偏摩尔体积参数）不再丢弃 —— 之前只转了相的 -Vm
-2. 属性匹配大小写不敏感 —— llnl.dat 的 `-delta_H`（大写）之前全部丢失（1215 个相焓为 0）
-3. RATES/BASIC 原始文本保留（phreeqc/wateq4f/llnl 的动力学表达式）
-4. LLNL_AQUEOUS_MODEL_PARAMETERS 表（dh_a/dh_b/bdot/co2_coefs）保留
-5. NAMED_EXPRESSIONS（-add_logk 引用的命名表达式）保留
-6. 物种 `-no_check` / `-mole_balance` / `-alt_names` / `-llnl_gamma` / `-CO2_llnl_gamma` / `-add_logk` 保留
-7. GAS_PHASE 块不再"切了不用"（保留原始条目）
-8. phase `-Vm` 记录单位（cm3/mol 等）
-9. dw / viscosity 继续保留（v1 已转，但 loader 未读 —— 见 types.jl/loader.jl v0.2 更新）
+Changes from v1 (August 2026 audit):
+1. Retain species `-Vm` values (SUPCRT/Millero partial molar volumes). The earlier converter retained only phase -Vm.
+2. Match attributes case-insensitively. The earlier parser dropped uppercase `-delta_H` in llnl.dat, leaving 1215 phase enthalpies at 0.
+3. Preserve raw RATES/BASIC text (kinetic expressions from phreeqc, wateq4f, and llnl).
+4. Preserve LLNL_AQUEOUS_MODEL_PARAMETERS tables (dh_a/dh_b/bdot/co2_coefs).
+5. Preserve NAMED_EXPRESSIONS referenced by -add_logk.
+6. Preserve species `-no_check`, `-mole_balance`, `-alt_names`, `-llnl_gamma`, `-CO2_llnl_gamma`, and `-add_logk`.
+7. Preserve the original records in GAS_PHASE blocks.
+8. Record units for phase `-Vm` (cm3/mol and others).
+9. Keep dw and viscosity. The v1 converter already retained them; see types.jl/loader.jl for the v0.2 loader update.
 
-用法: python dat2json.py <input.dat> <output.json> <dbname>
-配套完整性审计: python audit_conversion.py（对比 .dat 属性与 JSON 消费字段）
+Usage: python dat2json.py <input.dat> <output.json> <dbname>
+Completeness audit: python audit_conversion.py (compare .dat attributes with fields retained in JSON).
 """
 import json, sys, re, os
 sys.stdout.reconfigure(encoding='utf-8')
 KCAL_TO_KJ = 4.184
 
-# ========== 块识别 ==========
+# ========== Block recognition ==========
 BLOCK_HEADERS = [
     'SOLUTION_MASTER_SPECIES', 'SOLUTION_SPECIES', 'PHASES',
     'EXCHANGE_MASTER_SPECIES', 'EXCHANGE_SPECIES',
@@ -27,25 +27,25 @@ BLOCK_HEADERS = [
     'RATES', 'KINETICS', 'PITZER', 'LLNL_AQUEOUS_MODEL_PARAMETERS',
     'NAMED_EXPRESSIONS', 'KNOBS', 'SELECTED_OUTPUT', 'USER_GRAPH',
     'PRINT', 'END',
-    # 下面两个块头此前未被识别，导致块内容泄漏到**上一个块**里，制造幻影条目：
-    #   phreeqc.dat / pitzer.dat 的 GAS_BINARY_PARAMETERS 紧跟在 PHASES 之后，
-    #   它的表头与 10 行交互参数被当成相，产生 10 个幻影相 `H2O(g)`
+    # Ignoring either of these headers caused its contents to leak into the preceding block:
+    #   GAS_BINARY_PARAMETERS follows PHASES in phreeqc.dat and pitzer.dat.
+    #   Its header and 10 interaction rows were parsed as phases, creating 10 spurious `H2O(g)` entries.
     #   （reaction = products = {H2O(g): 1.0}, log_k = 0）。
-    #   Julia 侧 ph_dict[name] 后者覆盖前者，于是**真实的 H2O(g) 相被幻影相覆盖**：
-    #   log_k 1.506 -> 0、T_c 647.3 -> 0、P_c 217.6 -> 0，PR EOS 参数全丢。
-    #   MEAN_GAMMAS 同样紧跟 SURFACE_SPECIES，会污染表面物种表。
-    # 这两个块目前**不被消费**（求解器尚未建模气体二元交互参数与平均活度系数），
-    # 但必须被正确切分出去，否则污染相邻块。
+    #   The later entries overwrote the real H2O(g) in Julia's ph_dict[name]:
+    #   log_k 1.506 -> 0, T_c 647.3 -> 0, and P_c 217.6 -> 0, losing the PR EOS parameters.
+    #   MEAN_GAMMAS likewise follows SURFACE_SPECIES and can contaminate the surface species table.
+    # The solver currently consumes neither binary gas interaction parameters nor mean activity coefficients.
+    # Recognize both blocks to keep their records out of adjacent blocks.
     'GAS_BINARY_PARAMETERS', 'MEAN_GAMMAS',
 ]
-# 这些块内嵌条目（'=' 或非缩进行分隔），其余为"表/原始文本"块
+# These blocks contain entries separated by '=' or unindented lines. Other blocks are tables or raw text.
 RXN_BLOCKS = ('SOLUTION_SPECIES', 'EXCHANGE_SPECIES', 'SURFACE_SPECIES')
 HEADER_BLOCKS = ('PHASES', 'GAS_PHASE', 'KINETICS', 'RATES')
 RAW_BLOCKS = ('RATES', 'KINETICS', 'NAMED_EXPRESSIONS')
 
 
 def parse_blocks(dat_path):
-    """把 .dat 切成顶层块。返回 {块名: [原始行]}（行保留原样，注释/空行也保留）。"""
+    """Split a .dat file into top-level blocks. Return {block_name: [raw_lines]}, preserving comments and blank lines."""
     with open(dat_path, encoding='utf-8', errors='replace') as handle:
         lines = handle.read().split('\n')
     blocks = {}
@@ -68,10 +68,10 @@ def parse_blocks(dat_path):
 
 
 def collect_entries(entries, split_by='rxn'):
-    """把块条目切分为条目。
-    split_by='rxn': 含'='的行=新条目（物种，兼容两种格式）
-    split_by='header': 非缩进行=新条目（相/master）
-    注释里的 '=' 不误判（按 '#' 切分后再判断）。
+    """Split a block into entries.
+    split_by='rxn': a line containing '=' starts a species entry (both formats are supported).
+    split_by='header': an unindented line starts a phase or master-species entry.
+    Split at '#' before checking for '=' so comments do not start new entries.
     """
     result = []
     cur = None
@@ -86,7 +86,7 @@ def collect_entries(entries, split_by='rxn'):
             cur = {'raw': raw.strip(), 'attrs': []}
         else:
             if cur is not None:
-                # 属性行去注释、去空白；保留原行以便正则提取
+                # Strip comments and whitespace from attributes. Keep the original line for regex extraction.
                 cur['attrs'].append(raw.split('#')[0].strip())
     if cur is not None:
         result.append(cur)
@@ -94,14 +94,14 @@ def collect_entries(entries, split_by='rxn'):
 
 
 def parse_formula(formula):
-    """化学式 -> 元素字典。
+    """Parse a chemical formula into a dictionary of elements.
 
-    水合表示（``CaSO4:2H2O``、``MgSO4·7H2O``）按**加法**合并各段，
-    每段可有前导乘法系数（``2H2O`` = 2 个 H2O）。
+    Add the contributions of each hydrate group, as in ``CaSO4:2H2O`` and ``MgSO4·7H2O``.
+    A group can start with a multiplier (``2H2O`` represents two H2O).
 
-    R4.2 修复：旧实现 ``.replace(':', '')`` 把 ``CaSO4:2H2O`` 变成
-    ``CaSO42H2O``，于是 ``O42`` 被当成下标、2 mol 结晶水被静默并入 O，
-    与 Julia 侧 ``_phase_elements`` 的结果不一致（那才是守恒账本的来源）。
+    R4.2 fix: the former ``.replace(':', '')`` turned ``CaSO4:2H2O`` into
+    ``CaSO42H2O``, which treated ``O42`` as a subscript and silently merged the water of hydration into O.
+    This disagreed with Julia's ``_phase_elements``, which supplies the conservation inventory.
     """
     s = formula.replace('·', ':')
     if ':' in s:
@@ -163,12 +163,12 @@ def charge_from_name(name):
 
 
 def parse_rxn_ordered(raw):
-    """解析 'A + B = C + D' -> (reactants 有序列表 [(名, 系数)], products 字典)。
+    """Parse 'A + B = C + D' into an ordered list of reactant (name, coefficient) pairs and a product dictionary.
 
-    **顺序必须保留**：PHREEQC 约定左端**第一个**反应物是该相自身的化学式，
-    剔除它必须按位置、不能按名字——因为气相/固相的化学式可以与某个水溶物种
-    同名（如 ``CO2(g)`` 的反应写作 ``CO2 = CO2``，左边是气体、右边是水溶 CO2）。
-    按名字剔除会把两者一起抵消，得到退化的零化学计量。
+    Preserve order: PHREEQC uses the first reactant for the phase formula.
+    Remove it by position because a solid or gas formula can share the name of an aqueous species.
+    For example, ``CO2(g)`` is written as ``CO2 = CO2``, with gaseous CO2 on the left and aqueous CO2 on the right.
+    Removing by name would cancel both and yield zero net stoichiometry.
     """
     # Inline comments are not part of PHREEQC's equation. Leaving them in the
     # right-hand side creates phantom product species from annotation words.
@@ -202,17 +202,17 @@ def parse_rxn_ordered(raw):
 
 
 def parse_rxn(raw):
-    """解析 'A + B = C + D' -> (reactants, products)。（保留原有接口）"""
+    """Parse 'A + B = C + D' into (reactants, products), preserving the original interface."""
     ordered, prod = parse_rxn_ordered(raw)
     return {nm: c for nm, c in ordered}, prod
 
 
 def aqueous_stoich(reactants_ordered, products):
-    """净化学计量 nu_i = products_i − reactants_i（**不含相自身**）。
+    """Net stoichiometry nu_i = products_i − reactants_i, excluding the phase itself.
 
-    相自身 = ``reactants_ordered[0]``，按位置剔除。见 ``parse_rxn_ordered`` 的说明。
-    这是 IAP/SI、PP Jacobian 与温压反应体积的**唯一权威来源**；
-    Julia 侧不得再从无序 ``Dict`` 重新推导。
+    Remove the phase itself at ``reactants_ordered[0]``. See ``parse_rxn_ordered``.
+    This is the source of stoichiometry for IAP/SI, the PP Jacobian, and reaction volumes at temperature and pressure.
+    Do not reconstruct it from an unordered Julia ``Dict``.
     """
     nu = {}
     for nm, coef in products.items():
@@ -222,10 +222,10 @@ def aqueous_stoich(reactants_ordered, products):
     return {nm: value for nm, value in nu.items() if abs(value) > 1e-15}
 
 
-# ========== 属性提取（全部大小写不敏感） ==========
+# ========== Case-insensitive attribute extraction ==========
 
 def _find_attr(attrs, key):
-    """找 -key 或 key 的属性行（大小写不敏感）。返回整行或 None。"""
+    """Find a -key or key attribute, ignoring case. Return the entire line or None."""
     k = key.lower()
     for a in attrs:
         m = re.match(r'-?\s*([A-Za-z_0-9]+)', a)
@@ -235,7 +235,7 @@ def _find_attr(attrs, key):
 
 
 def attr_num(attrs, key):
-    """-key <num> -> float（兼容无 - 前缀的 wateq4f 风格）"""
+    """Parse -key <num> as a float. Accept the WATEQ4F form without a leading hyphen."""
     for a in attrs:
         m = re.search(r'-?%s\s+([-\d.eE+]+)' % key, a, re.IGNORECASE)
         if m:
@@ -244,7 +244,7 @@ def attr_num(attrs, key):
 
 
 def attr_dh(attrs):
-    """-delta_h <num> [kcal|kJ|cal|J] -> kJ/mol（大小写不敏感，修 llnl 的 -delta_H 丢失）"""
+    """Parse -delta_h <num> [kcal|kJ|cal|J] in kJ/mol. Match case-insensitively to retain LLNL -delta_H."""
     for a in attrs:
         m = re.search(r'-?delta[_ ]?h\s+([-\d.eE+]+)', a, re.IGNORECASE)
         if m:
@@ -258,7 +258,7 @@ def attr_dh(attrs):
                 return v * KCAL_TO_KJ / 1000.0
             if is_j:
                 return v / 1000.0
-            return v * KCAL_TO_KJ  # PHREEQC 默认 kcal
+            return v * KCAL_TO_KJ  # PHREEQC defaults to kcal
     return None
 
 
@@ -284,9 +284,9 @@ def attr_gamma(attrs):
 
 
 def attr_vm(attrs):
-    """-Vm <coeffs...> [unit] -> (coeffs, unit)。单位: cm3/mol(默认)/dm3/mol/m3/mol/J/bar/mol。
-    单位含数字（cm3/mol）但必须含字母，否则无单位的系数列表末尾数字会被误吞为"单位"
-    （如 -Vm ... -6.12e-3 1 的末位 1）。两步：先试带单位，失败则整体当系数。"""
+    """Parse -Vm <coeffs...> [unit] into (coeffs, unit). Units: cm3/mol (default), dm3/mol, m3/mol, or J/bar/mol.
+    A unit can contain digits, as in cm3/mol, but must contain a letter. Otherwise a trailing numeric coefficient
+    such as 1 in -Vm ... -6.12e-3 1 could be mistaken for a unit. Try parsing with a unit first, then as coefficients only."""
     for a in attrs:
         m = re.search(r'-?[Vv][Mm]\s+([-\d.eE+ ]+?)\s*([a-zA-Z0-9/]*[a-zA-Z][a-zA-Z0-9/]*)\s*$', a)
         unit = None
@@ -316,7 +316,7 @@ def attr_num_list(attrs, key, max_n=None):
 
 
 def attr_flags(attrs, *keys):
-    """布尔属性（-no_check 等）"""
+    """Read a boolean attribute such as -no_check."""
     for a in attrs:
         m = re.match(r'-?\s*([A-Za-z_0-9]+)', a)
         if m and m.group(1).lower() in keys:
@@ -344,7 +344,7 @@ def attr_alt_names(attrs):
 
 
 def attr_add_logk(attrs):
-    """-add_logk <name> [coef] -> [{name, coef}]（可多个）"""
+    """Parse one or more -add_logk <name> [coef] attributes into [{name, coef}]."""
     out = []
     for a in attrs:
         m = re.search(r'-?add_logk\s+([A-Za-z_][\w]*)(?:\s+([-\d.eE+]+))?', a, re.IGNORECASE)
@@ -358,7 +358,7 @@ def attr_single(attrs, key):
     return attr_num(attrs, key)
 
 
-# ========== 各块解析器 ==========
+# ========== Block parsers ==========
 
 def parse_master_species(entries):
     result = []
@@ -390,7 +390,7 @@ def parse_species(entries, db_name):
         rct, prod = parse_rxn(raw)
         if not rct or not prod:
             continue
-        # PHREEQC 定义的是 "=" 右边的物种（产物）
+        # PHREEQC defines the species on the product side of "=".
         name = raw.split('=')[-1].strip() if '=' in raw else raw.strip()
         name = re.sub(r'\s*\([cC]harge\)', '', name).strip()
         name = name.split()[0] if name.split() else name
@@ -432,7 +432,7 @@ def parse_species(entries, db_name):
         lg = attr_single(attrs, 'llnl_gamma')
         if lg is not None:
             entry['llnl_gamma'] = lg
-        # -CO2_llnl_gamma 是布尔标志（无值，标记 CO2 相关半反应的 gamma 处理）
+        # -CO2_llnl_gamma is a valueless flag for the gamma treatment of CO2-related half-reactions.
         if attr_flags(attrs, 'co2_llnl_gamma'):
             entry['co2_llnl_gamma'] = True
         al = attr_add_logk(attrs)
@@ -463,10 +463,10 @@ def parse_phases(entries, db_name):
         if rct is None:
             ordered, prod = [(name, 1.0)], {name: 1.0}
             rct = {name: 1.0}
-        # 相反应身份：PHREEQC 约定"左端第一个反应物就是该相的化学式"。
-        # 已对 4 个数据库共 1694 个相逐一核实：首反应物系数恒为 1，
-        # 唯一"看起来像水溶液物种"的 H2O 恰好就是 H2O(g) / Ice 的正确化学式。
-        # 写成**显式字段**是为了让下游（尤其是 Julia 的无序 Dict）不必再靠迭代顺序猜。
+        # PHREEQC uses the first reactant on the left-hand side as the phase formula.
+        # Across 1694 phases in four databases, the first reactant coefficient was always 1.
+        # H2O resembles an aqueous species name but is the correct formula for H2O(g) and Ice.
+        # Store the formula explicitly so downstream consumers need not infer it from iteration order in an unordered Julia Dict.
         formula = ordered[0][0] if ordered else name
         lgk = attr_num(attrs, 'log_k') or 0.0
         dH = attr_dh(attrs)
@@ -477,8 +477,8 @@ def parse_phases(entries, db_name):
             'formula': formula,
             'reaction': rct,
             'products': prod,
-            # 净化学计量（已剔除相自身）。IAP/SI、PP Jacobian 与温压反应体积
-            # 共用这一份数据，避免三处各自从无序 Dict 重新推导而分叉。
+            # Net stoichiometry excludes the phase itself. IAP/SI, the PP Jacobian, and reaction volumes
+            # share this record to avoid divergent reconstructions from unordered dictionaries.
             'aqueous_stoich': aqueous_stoich(ordered, prod),
             'charge': 0.0,
             'log_k_25C': lgk,
@@ -489,7 +489,7 @@ def parse_phases(entries, db_name):
             entry['analytic'] = {'coeffs': an}
         if vm:
             entry['Vm'] = {'coeffs': vm, 'units': vm_unit}
-        # PR EOS 气相参数（ref: gases.cpp:382-406）
+        # Peng–Robinson EOS gas parameters (see gases.cpp:382-406)
         tc = attr_num(attrs, 'T_c') or 0.0
         pc = attr_num(attrs, 'P_c') or 0.0
         om = attr_num(attrs, 'Omega') or 0.0
@@ -529,8 +529,8 @@ def parse_master_species_generic(entries, prefix):
 
 
 def parse_pitzer(entries):
-    """解析 PITZER 块。格式: -TYPE 后跟多行 '物种A 物种B [物种C] a0 a1 ... a5'。
-    类型: b0 b1 b2 c0 theta lambda zeta psi macinnes redox pe alphas mu eta etheta use_etheta aphi"""
+    """Parse a PITZER block. A -TYPE header precedes lines of 'speciesA speciesB [speciesC] a0 a1 ... a5'.
+    Types: b0 b1 b2 c0 theta lambda zeta psi macinnes redox pe alphas mu eta etheta use_etheta aphi"""
     result = []
     cur_type = None
     for raw in entries:
@@ -559,10 +559,10 @@ def parse_pitzer(entries):
 
 
 def parse_rates(entries):
-    """RATES 块 -> {相名: 原始 BASIC 文本}（含注释与缩进，供未来解释器使用）。
-    条目名 = 非缩进、非注释、非 '-' 开头、不含 '='、不以数字开头的行。
-    注意：BASIC 编号行（'1 REM ...'、'10 dif_temp = ...'）在 .dat 里通常不缩进，
-    必须排除（不以数字开头 + 不含 '='）。"""
+    """Map RATES phase names to raw BASIC text, including comments and indentation for a future interpreter.
+    An entry name starts an unindented line with no leading comment marker, hyphen, or digit, and no '='.
+    Numbered BASIC statements such as '1 REM ...' and '10 dif_temp = ...' are often unindented in .dat files.
+    Exclude them from the entry-name rule by checking for leading digits and '='."""
     result = {}
     cur = None
     buf = []
@@ -585,9 +585,9 @@ def parse_rates(entries):
 
 
 def parse_named_expressions(entries):
-    """NAMED_EXPRESSIONS 块 -> {名称: 原始块文本}。
-    条目名在 .dat 里可能缩进（'\tLog_K_O2'），判据改为：去空白后是标识符
-    （字母/下划线开头、无 '-'、无 '='），属性行以 '-' 开头。"""
+    """Map NAMED_EXPRESSIONS names to their original block text.
+    Names can be indented, as in '\tLog_K_O2'. After stripping whitespace, identify names by
+    an initial letter or underscore and the absence of '-' and '='. Attribute lines start with '-'."""
     result = {}
     cur = None
     buf = []
@@ -614,7 +614,7 @@ def parse_named_expressions(entries):
 
 
 def parse_llnl(entries):
-    """LLNL_AQUEOUS_MODEL_PARAMETERS -> {key: [数值表]}（temperatures/dh_a/dh_b/bdot/co2_coefs 等）"""
+    """Map LLNL_AQUEOUS_MODEL_PARAMETERS keys to numeric tables such as temperatures/dh_a/dh_b/bdot/co2_coefs."""
     result = {}
     cur = None
     buf = []
@@ -637,7 +637,7 @@ def parse_llnl(entries):
 
 
 def parse_gas_phase(entries):
-    """GAS_PHASE 块（数据库内少见）-> 原始条目保留"""
+    """Preserve the original GAS_PHASE records. This block is uncommon in the databases."""
     result = []
     for e in collect_entries(entries, 'header'):
         raw = e['raw']

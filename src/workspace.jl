@@ -1,4 +1,4 @@
-"""固定排列的平衡未知量及对应的元素、物种或相下标。"""
+"""Fixed ordering of equilibrium unknowns and their corresponding element, species, or phase indices."""
 struct CoordinateLayout
     kinds::Vector{Symbol}
     indices::Vector{Int}
@@ -21,7 +21,7 @@ CoordinateLayout(args::Vararg{Any,14}) = CoordinateLayout(args..., :fb)
 
 Base.length(layout::CoordinateLayout) = length(layout.kinds)
 
-"""查找给定类型和目标下标的坐标。未编译时返回 nothing。"""
+"""Look up a coordinate by kind and target index. Return `nothing` if the coordinate was not compiled."""
 function coordinate_index(layout::CoordinateLayout, kind::Symbol, index::Integer=1)
     return findfirst(i -> layout.kinds[i] === kind && layout.indices[i] == index, eachindex(layout.kinds))
 end
@@ -33,7 +33,7 @@ struct _EquilibriumThermoCache
     phases::Vector{Float64}
 end
 
-"""每项求解任务独占的水相、相平衡及 Pitzer 数值暂存区。"""
+"""Task-local numerical scratch space for aqueous state, phase equilibrium, and Pitzer calculations."""
 struct EquilibriumWorkspace{T<:Real}
     species_logk::Vector{T}
     log10_gamma::Vector{T}

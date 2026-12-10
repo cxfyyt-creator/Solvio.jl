@@ -20,7 +20,7 @@ end
 @testset "纯水物性、温压域与平衡常数" begin
     db = load_database(:phreeqc)
     sys = thermo_test_system()
-    # PHREEQC v3.8.6 的 Bradley–Pitzer / 水密度参考点。
+    # PHREEQC v3.8.6 reference points for the Bradley–Pitzer relation and water density.
     water_ref = ((25., 0.99704301, 78.38441784, 0.51002479, 0.32849063),
                  (75., 0.97483715, 62.26514985, 0.56452093, 0.33725519))
     species_ref = ("CaSO4" => (2.25, 2.38948068526145),

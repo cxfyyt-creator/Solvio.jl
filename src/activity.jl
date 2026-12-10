@@ -1,7 +1,7 @@
 """
     species_log10_gamma(z, gflag, dha, dhb, I, dh_A, dh_B)
 
-计算常规物种活度系数的十进对数。离子强度非正时取稀释极限及有限的零切向。
+Return the base-10 log of the activity coefficient for the standard model. At nonpositive ionic strength, use the dilute limit with a finite zero tangent.
 """
 @inline function species_log10_gamma(z::Real, gflag::Integer, dha::Real, dhb::Real,
                                     I::Real, dh_A::Real, dh_B::Real)
@@ -15,7 +15,7 @@
     throw(ArgumentError("未知活度模型标记 $gflag"))
 end
 
-"""常规模型的线性水活度。求和仅包括编译后的溶质下标。"""
+"""Linear water activity for the standard model, summed over compiled solute indices."""
 function aqueous_water_activity(sys::CompiledSystem, molality::AbstractVector{T}) where {T<:Real}
     Base.require_one_based_indexing(molality)
     length(molality) == nspecies(sys) || throw(DimensionMismatch("molality 长度不匹配"))
@@ -26,7 +26,7 @@ function aqueous_water_activity(sys::CompiledSystem, molality::AbstractVector{T}
     return one(T) - AH2O_FACTOR * total
 end
 
-"""原地计算 Davies、扩展 Debye–Hückel 与中性盐析的 log10 γ。"""
+"""Compute log10 γ in place for the Davies, extended Debye–Hückel, and neutral-species salting-out models."""
 function calc_standard_activity!(out::AbstractVector{T}, sys::CompiledSystem,
                                  I::Real, dh_A::Real, dh_B::Real) where {T<:Real}
     Base.require_one_based_indexing(out)
@@ -41,7 +41,7 @@ end
 
 @inline _llnl_interpolate(values, lo, f) = values[lo] + f * (values[lo+1] - values[lo])
 
-"""原地计算 PHREEQC LLNL B-dot 与 Drummond CO₂ 的 log10 γ。"""
+"""Compute log10 γ in place for the PHREEQC LLNL B-dot model and Drummond CO₂ correction."""
 function calc_llnl_activity!(out::AbstractVector{T}, sys::CompiledSystem,
                              I::Real, tc::Real, patm::Real) where {T<:Real}
     Base.require_one_based_indexing(out)
@@ -83,7 +83,7 @@ end
     return calc_standard_activity!(out, sys, I, dh.A, dh.B)
 end
 
-"""每个计算任务独占的 Pitzer 暂存，T 与调用方的输出标量类型一致。"""
+"""Task-local Pitzer scratch space with the same scalar type T as the caller's output."""
 struct PitzerScratch{T<:Real}
     param_vals::Vector{T}
     ln_gamma::Vector{T}
@@ -107,7 +107,7 @@ PitzerScratch(sys::CompiledSystem, ::Type{T}=Float64) where {T<:Real} = PitzerSc
            _coefficient(coeffs, 6) * (invt - invref) * (invt + invref)
 end
 
-# 第二个结果是 y G′(y)/2。小 y 时两者分别求级数，避免相减失精。
+# The second result is y G′(y)/2. At small y, evaluate each series separately to avoid cancellation.
 @inline function _pitzer_g_gp(y)
     if abs(_primal_value(y)) <= 0.125
         power = one(y)
@@ -125,8 +125,8 @@ end
     return g, e - g
 end
 
-# PHREEQC v3.8.6 pitzer.cpp 的 Harvie 近似系数。以标量 Clenshaw 递推
-# 同时算 J 和 xJ′，避免暂存数组或在 AD 内再次调用 AD。
+# Use the Harvie approximation coefficients from PHREEQC v3.8.6 pitzer.cpp. A scalar
+# Clenshaw recurrence evaluates J and xJ′ together without scratch arrays or nested AD.
 const _PITZER_J_LOW = (
     1.925154014814667, -0.060076477753119, -0.029779077456514,
     -0.007299499690937, 0.000388260636404, 0.000636874599598,
@@ -171,8 +171,8 @@ const _PITZER_J_MATCH = _pitzer_j_chebyshev(_PITZER_J_TINY)
 
 @inline function _pitzer_j(x)
     if _primal_value(x) < _PITZER_J_TINY
-        # x² log(x) 的小参数形式与正常近似值、一阶导数相接；
-        # 避免 Chebyshev 常数的舍入误差在极稀时被 I⁻¹ 放大。
+        # The small-argument form of x² log(x) matches the main approximation in value and first derivative.
+        # This avoids amplification of rounding error in the Chebyshev constant by I⁻¹ at extreme dilution.
         ratio = x / _PITZER_J_TINY
         j0, xj0 = _PITZER_J_MATCH
         slope = xj0 - 2j0
@@ -237,7 +237,7 @@ function _pitzer_parameter_sums!(gamma, vals, sys, m, tk, strength, root, big_z)
             csum += product * c
             osmotic += big_z * product * c
         elseif kind === :lambda
-            # 重复中性物种的 λii 在渗透项中只计半权。
+            # Neutral-species self-interactions λii carry half weight in the osmotic term.
             multiplicity = i == j ? 1 : 2
             gamma[i] += multiplicity * p * mj
             gamma[j] += multiplicity * p * mi
@@ -280,9 +280,9 @@ end
 """
     calc_pitzer_activity!(out, sys, molality, tc, patm, scratch) -> aw
 
-原地更新 Pitzer log10 γ，并由输入溶质直接计算离子强度与水活度。调用方可为
-同一编译系统并行提供独立 scratch。精确零离子强度使用有限的零切向约定；
-非零强度下仍计算零浓度示踪物种，以保留组成雅可比。
+Update Pitzer log10 γ in place and compute ionic strength and water activity directly from the solutes.
+Parallel calls on the same compiled system require separate scratch space. At exactly zero ionic strength,
+use a finite zero tangent. At nonzero ionic strength, include zero-concentration tracers in the composition Jacobian.
 """
 function calc_pitzer_activity!(out::AbstractVector{T}, sys::CompiledSystem,
                                molality::AbstractVector{<:Real}, tc::Real, patm::Real,
@@ -333,7 +333,7 @@ function calc_pitzer_activity!(out::AbstractVector{T}, sys::CompiledSystem,
     @inbounds for i in 1:nspecies(sys)
         out[i] = gamma[i] / LN10
     end
-    # 直接计算 φ∑m = ∑m + 2 OSMOT，保留无限稀释时的水活度切向。
+    # Compute φ∑m = ∑m + 2 OSMOT directly to retain the water-activity tangent at infinite dilution.
     return convert(T, exp(-(sum_m + 2osmotic) / 55.50837))
 end
 
@@ -346,7 +346,7 @@ end
 """
     calc_activity!(out, sys, molality, I, tc, patm; pitzer_scratch=nothing) -> aw
 
-按编译系统选择常规模型、LLNL B-dot 或 Pitzer。Pitzer 路径使用 molality 重新计算 I。
+Select the standard, LLNL B-dot, or Pitzer model from the compiled system. The Pitzer path recomputes I from molality.
 """
 function calc_activity!(out::AbstractVector{T}, sys::CompiledSystem, molality::AbstractVector{<:Real},
                         I::Real, tc::Real, patm::Real; pitzer_scratch=nothing) where {T<:Real}

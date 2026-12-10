@@ -69,7 +69,7 @@ function phase4a_fd_steps(u,map)
     return steps
 end
 
-# 双步长中心差分用 Richardson 去掉 O(h²)，各扰动仍要求求解在同一物理支。
+# Use Richardson extrapolation with two central-difference step sizes to cancel O(h²) error. Each perturbation must converge on the same physical branch.
 function phase4a_finite_difference(sys,res,map; richardson=true, steps=nothing)
     u = GeoChem._pack_sensitivity_parameters!(zeros(length(map)),res.problem,map)
     h = steps === nothing ? phase4a_fd_steps(u,map) : steps
@@ -126,9 +126,9 @@ function phase4a_batch_problems(n)
     return sys,problems
 end
 
-# 用高精度中心差分审计返回点的切线。在无缓冲水中，单独改变阳/阴离子库存
-# 可产生 O(1e6) 的 pH 导数。固定返回点的微小残差缺陷，避免工作精度舍入
-# 与改变中心平衡点所致的误差。局部参考求解器只用差分雅可比。
+# Audit the tangent at the returned point with high-precision central differences. In unbuffered water,
+# perturbing a single cation or anion inventory can give pH derivatives of O(1e6). Hold the small residual
+# defect fixed at the returned point to avoid shifting the reference equilibrium through rounding. The local reference solver uses only finite-difference Jacobians.
 function phase4a_high_precision_difference(sys,res,map)
     return setprecision(BigFloat,256) do
         n = length(res.x)

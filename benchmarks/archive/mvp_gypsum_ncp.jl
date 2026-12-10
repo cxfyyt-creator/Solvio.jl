@@ -3,11 +3,11 @@ using Printf
 using ForwardDiff
 
 const M_WATER   = 0.018016   # kg/mol
-const A_DH      = 0.5092     # 25°C Davies A 参数
+const A_DH      = 0.5092     # Davies A parameter at 25°C
 const LOGK_AQ   = 2.30       # Ca2+ + SO4^2- = CaSO4(aq)
 const LOGK_GYP  = -4.58      # CaSO4:2H2O = Ca2+ + SO4^2- + 2H2O
 const LOGK_ANH  = -4.36      # CaSO4 = Ca2+ + SO4^2-
-const NCP_SCALE = 1.0        # 矿物量尺度因子 s
+const NCP_SCALE = 1.0        # Phase amount scaling factor s
 
 _val(x::Real) = float(x)
 _val(x::ForwardDiff.Dual) = _val(ForwardDiff.value(x))

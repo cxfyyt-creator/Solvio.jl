@@ -1,10 +1,10 @@
-"""平衡常数对命名表达式的线性引用。"""
+"""A weighted reference to a named expression in a logK record."""
 struct NamedLogKTerm
     name::String
     coefficient::Float64
 end
 
-"""物种的种类、热力学参数及正向反应两侧计量。焓以 kJ/mol 存储。"""
+"""Species type, thermodynamic parameters, and stoichiometry on both sides of the forward reaction. Enthalpy is in kJ/mol."""
 struct SpeciesRecord
     name::String
     kind::Symbol
@@ -31,7 +31,7 @@ function SpeciesRecord(name, kind, charge, dha, dhb, gflag, logk, enthalpy, anal
                          reactants, products, mole_balance, vm, vm_units, terms, is_master, 0x00)
 end
 
-"""相的化学式、热力学参数和净水相计量，正号代表产物。"""
+"""Phase formula, thermodynamic parameters, and net aqueous stoichiometry, with positive coefficients for products."""
 struct PhaseRecord
     name::String
     formula::String
@@ -45,7 +45,7 @@ struct PhaseRecord
     vm::Float64
 end
 
-"""Pitzer 参数类型、相互作用物种及温度系数。"""
+"""Pitzer parameter type, interacting species, and temperature coefficients."""
 struct PitzerParamRecord
     typ::String
     species::Vector{String}
@@ -61,7 +61,7 @@ struct LLNLActivityParameters
     co2_coefs::NTuple{5,Float64}
 end
 
-"""热力学数据库快照。缓存可共享该快照，其容器字段按只读方式使用。"""
+"""Thermodynamic database snapshot. The cache may share it across callers. Treat its containers as read-only."""
 struct Database
     name::String
     source_file::String
@@ -125,7 +125,7 @@ function _species_kinds(records)
     kinds = Dict("H2O" => :solvent, "e-" => :electron, "X-" => :exchange)
     for record in records
         name = String(record.name)
-        # 发行库中的交换和表面位点作为普通物种记录保存。
+        # The distributed databases store exchange and surface sites as ordinary species records.
         startswith(name, "Hfo_") && (kinds[name] = :surface)
     end
     changed = true
@@ -156,7 +156,7 @@ function _species_record(record, kind, is_master)
     volume = get(record, :Vm, (;))
     terms = NamedLogKTerm[NamedLogKTerm(String(term.name), Float64(term.coef))
                           for term in get(record, :add_logk, ())]
-    # schema 0.2 以模型和 a/b 描述显式 DH 参数，没有独立的 gflag。
+    # Schema 0.2 represents explicit DH parameters with the model and a/b values; there is no separate gflag.
     charge = Float64(record.charge)
     gflag = if kind in (:solvent, :electron)
         3
@@ -168,7 +168,7 @@ function _species_record(record, kind, is_master)
         1
     end
     llnl_gflag = get(record, :co2_llnl_gamma, false) ? 0x08 : haskey(record, :llnl_gamma) ? 0x07 : 0x00
-    # PHREEQC 未声明 -gamma 的中性水相物种使用 0.1 盐析系数。
+    # PHREEQC uses a salting-out coefficient of 0.1 for neutral aqueous species without an explicit -gamma.
     default_b = kind === :aqueous && iszero(charge) ? 0.1 : 0.0
     return SpeciesRecord(
         String(record.name), kind, charge,
@@ -198,7 +198,7 @@ end
 
 function _master_species_name(name, species_names)
     name in species_names && return name
-    # 部分主物种表使用 Cu+1，而物种记录使用等价的一价简写 Cu+。
+    # Some master-species tables use Cu+1, while species records use the equivalent shorthand Cu+.
     alias = if occursin(r"[+-]1$", name)
         chop(name)
     elseif !isempty(name) && last(name) in ('+', '-')
@@ -271,8 +271,8 @@ end
 """
     load_database(name_or_path; cache=true)
 
-按符号加载包内数据库，或只读加载自定义 schema 0.2 文件。缓存按规范化绝对
-路径和修改时间索引。需要独立副本时可关闭缓存。
+Load a bundled database by symbol or read a custom schema 0.2 file. The cache is keyed by
+normalized absolute path and modification time. Disable caching to obtain an independent copy.
 """
 function load_database(name_or_path::Union{Symbol,AbstractString}; cache::Bool=true)
     path = if name_or_path isa Symbol

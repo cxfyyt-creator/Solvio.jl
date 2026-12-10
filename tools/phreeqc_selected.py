@@ -1,14 +1,14 @@
-"""PHREEQC 高精度 selected output：生成输入、运行、解析。
+"""Generate PHREEQC input, run PHREEQC, and parse high-precision selected output.
 
-为什么需要它：历史 `.pqo` 文本里的 pH 只有 3 位小数、SI 只有 2 位小数，
-无法支撑计划 §13.3 的验收阈值（pH/pe 1e-4、SI 1e-5）。因此对标必须改用
-`SELECTED_OUTPUT ... -high_precision true` 的制表符分隔输出。
+Legacy .pqo output reports pH to three decimals and SI to two. That precision is insufficient for the
+acceptance thresholds in plan §13.3 (pH/pe 1e-4 and SI 1e-5). Use tab-separated output from
+`SELECTED_OUTPUT ... -high_precision true` for comparisons.
 
-设计要点：
-* `SELECTED_OUTPUT` 块放在输入最前面，使其作用于全部阶段；PHREEQC 的
-  SELECTED_OUTPUT 跨 `END` 保持，多阶段案例（05/06/07）因此每阶段一行。
-* `-reset false` 让每一行都保留，02 的 51 个温度状态才不会被覆盖成一行。
-* 解析严格：缺列、重复列、无法解析的数值都抛异常，绝不把 NaN 当 0。
+Design:
+* Put `SELECTED_OUTPUT` first so it applies to every stage. PHREEQC retains it across `END`,
+  so multistage cases (05/06/07) produce one output row per stage.
+* `-reset false` preserves each row, including all 51 temperature states in case 02.
+* Missing or duplicate columns and unparseable numbers raise errors. NaN is never interpreted as zero.
 """
 
 from __future__ import annotations
@@ -16,12 +16,12 @@ from __future__ import annotations
 import pathlib
 import subprocess
 
-#: PHREEQC 对"该相未参与本次计算"的 SI 约定值（实测为 -999.999）。
+#: PHREEQC SI sentinel for a phase excluded from the calculation (observed as -999.999).
 SI_NOT_REPORTED = -999.0
 
 
 class SelectedOutputError(RuntimeError):
-    """selected output 缺失、格式异常或数值不可解析。"""
+    """Selected output is missing, malformed, or contains an unparseable value."""
 
 
 def _phase_names(case: dict) -> list:
@@ -33,7 +33,7 @@ def _phase_names(case: dict) -> list:
 
 
 def build_selected_block(case: dict, csv_path) -> str:
-    """按案例清单构造 SELECTED_OUTPUT 块。"""
+    """Build the SELECTED_OUTPUT block from the case manifest."""
     lines = [
         "SELECTED_OUTPUT 1",
         "    -file {}".format(str(csv_path).replace("\\", "/")),
@@ -60,12 +60,12 @@ def build_selected_block(case: dict, csv_path) -> str:
 
 
 def augment_input(original_text: str, case: dict, csv_path) -> str:
-    """在原始输入前插入 SELECTED_OUTPUT；不改动原始化学内容。"""
+    """Prepend SELECTED_OUTPUT while preserving the original chemical input."""
     return build_selected_block(case, csv_path) + original_text
 
 
 def run_phreeqc(phreeqc_exe, database, input_path, pqo_path):
-    """运行 PHREEQC。返回 CompletedProcess；调用方负责检查输出。"""
+    """Run PHREEQC and return a CompletedProcess. The caller checks the output."""
     return subprocess.run(
         [str(phreeqc_exe), str(input_path), str(pqo_path), str(database)],
         capture_output=True,
@@ -81,10 +81,10 @@ def _split(line: str) -> list:
 
 
 def parse_selected(path) -> tuple:
-    """解析 selected-output CSV。
+    """Parse a selected-output CSV file.
 
-    返回 `(header, rows)`，`rows` 是 `list[dict[str, float]]`。
-    缺列（只有表头没有数据）、重复列名、不可解析的数值都抛 SelectedOutputError。
+    Return `(header, rows)`, where `rows` is a `list[dict[str, float]]`.
+    Raise SelectedOutputError for missing data or columns, duplicate column names, or unparseable values.
     """
     path = pathlib.Path(path)
     if not path.is_file():
@@ -128,10 +128,10 @@ def parse_selected(path) -> tuple:
 
 
 def last_row(rows: list) -> dict:
-    """最后一个计算阶段（PHREEQC 每个计算一行）。"""
+    """Return the final calculation stage. PHREEQC emits one row per calculation."""
     return rows[-1]
 
 
 def si_is_reported(value: float) -> bool:
-    """PHREEQC 用 -999.999 表示该相未参与本次计算。"""
+    """PHREEQC uses -999.999 for a phase excluded from the calculation."""
     return value > SI_NOT_REPORTED

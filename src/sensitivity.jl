@@ -1,4 +1,4 @@
-"""外部灵敏度参数顺序。气相的 si 参数表示输入对数分压。"""
+"""Ordering of external sensitivity parameters. For gas phases, the input SI parameter is the base-10 log of partial pressure."""
 struct SensitivityParamMap
     system::CompiledSystem
     names::Vector{Symbol}
@@ -23,10 +23,10 @@ end
 
 Base.length(map::SensitivityParamMap) = length(map.names)
 
-"""返回参数的一基下标。未包含时返回 nothing。"""
+"""Return the one-based parameter index, or `nothing` when the parameter is absent."""
 param_index(map::SensitivityParamMap, name::Symbol) = findfirst(==(name), map.names)
 
-"""平衡状态的物理分支、自由 pe 降级信息和均衡后雅可比一范数条件估计。"""
+"""Physical branch, reduced free-pe status, and one-norm condition estimate of the equilibrated Jacobian."""
 struct DifferentiabilityCertificate
     status::Symbol
     smooth::Bool
@@ -38,7 +38,7 @@ struct DifferentiabilityCertificate
     phase_margins::Vector{Tuple{Float64,Float64}}
 end
 
-"""状态及物理观测量对外部参数的导数快照。"""
+"""Snapshot of state and observable derivatives with respect to external parameters."""
 struct SensitivityResult
     certificate::DifferentiabilityCertificate
     param_map::SensitivityParamMap
@@ -56,7 +56,7 @@ end
 
 struct _LocalSensitivityTag end
 
-"""任务独占的局部 AD、均衡化和观测量累积暂存区。"""
+"""Task-local scratch space for local AD, equilibration, and accumulation of observables."""
 struct SensitivityWorkspace{D,C}
     system::CompiledSystem
     param_map::SensitivityParamMap
@@ -246,8 +246,8 @@ end
                          act_tol=1e-7, cond_tol=1e12, include_Q_target=false,
                          include_si_targets=false)
 
-沿收敛的局部物理分支求导。未辨识的 pe 固定在求解时的规范，导数输出为 NaN；
-压力拐点沿热力学接口的低压支。提供工作区时，其参数开关须与调用一致。
+Differentiate along the converged physical branch. When pe is unidentifiable, retain the gauge used by the solve and return NaN for pe derivatives.
+At a pressure kink, use the low-pressure branch of the thermodynamic interface. Any workspace must match the requested parameter options.
 """
 function implicit_sensitivity(sys::CompiledSystem, res::EquilibriumResult;
                               ws=nothing, deg_rel_tol::Float64=1e-7, deg_si_tol::Float64=1e-7,
@@ -318,13 +318,13 @@ function implicit_sensitivity(sys::CompiledSystem, res::EquilibriumResult;
                              dy[5:4+s,:],dy[5+s:4+2s,:],dy[5+2s:4+2s+p,:],dy[5+2s+p:4+2s+2p,:])
 end
 
-"""提供反应输运耦合所需的绝对摩尔量和水相观测导数。"""
+"""Return derivatives of absolute mole amounts and aqueous observables for reactive transport coupling."""
 function coupled_extensive_sensitivities(sen::SensitivityResult)
     return (; sen.dmoles_du, sen.dphase_moles_du, sen.dW_du, sen.dpH_du,
             sen.certificate, sen.param_map)
 end
 
-"""分块计算局部灵敏度，每个任务独占并复用一套 AD 暂存区。"""
+"""Compute local sensitivities in chunks. Each task owns and reuses its AD workspace."""
 function batch_sensitivity(sys::CompiledSystem, results::AbstractVector{EquilibriumResult};
                            threaded::Bool=true, ntasks::Int=Threads.nthreads(),
                            include_Q_target::Bool=false, include_si_targets::Bool=false, kwargs...)

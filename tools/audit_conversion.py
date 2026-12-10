@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""audit_conversion.py - 数据库转写完整性审计。
+"""audit_conversion.py - Audit database conversion completeness.
 
-对比 .dat 源文件中的属性关键词与转换后 JSON 实际消费的字段，
-把"转换丢了什么"暴露为差集。用法:
+Compare attribute keywords in the source .dat file with the fields retained in the converted JSON.
+Report attributes lost in conversion. Usage:
     python audit_conversion.py <dat_path> <json_path> [--verbose]
 
-检查维度：
-1. 每块（SOLUTION_SPECIES/PHASES/EXCHANGE_SPECIES/SURFACE_SPECIES/RATES/PITZER/
-   LLNL_AQUEOUS_MODEL_PARAMETERS/NAMED_EXPRESSIONS/GAS_PHASE）的属性关键词出现次数
-2. JSON 中对应字段的条目数
-3. 输出差集（.dat 有而 JSON 没有的）
+Checks:
+1. Count attribute-keyword occurrences within each block (SOLUTION_SPECIES/PHASES/EXCHANGE_SPECIES/SURFACE_SPECIES/RATES/PITZER/
+   LLNL_AQUEOUS_MODEL_PARAMETERS/NAMED_EXPRESSIONS/GAS_PHASE).
+2. Count JSON entries containing the corresponding fields.
+3. Report attributes found in the .dat file but missing from the JSON.
 
-判定规则：某属性在 .dat 出现 N 次，JSON 对应字段条目数应 >= N（物种属性按条目记，
-同一条目多值只算一次）。差集为空 = 完整；否则列出缺失项。
+If an attribute occurs N times in the .dat file, at least N JSON entries should have a corresponding field.
+Count species attributes once per entry, even if they have multiple values. Report any shortfall.
 """
 import json, sys, re, os
 from collections import Counter
@@ -28,9 +28,9 @@ BLOCK_HEADERS = [
     'PRINT', 'END',
 ]
 
-# 属性关键词 → (目标块, JSON 字段名列表, 计数方式 per_entry)
-# gamma 对 llnl 库特殊：-llnl_gamma 值同时充当 DH a0（activity 字段由旧版混合行为填充），
-# 满足条件 = activity 或 llnl_gamma 任一存在。
+# Attribute keyword → (target block, list of JSON fields, per_entry counting mode)
+# In LLNL databases, -llnl_gamma also provides the Debye–Hückel a0 (the older converter populated activity in mixed cases).
+# Count either activity or llnl_gamma.
 ATTR_MAP = {
     'log_k':       ('all', ['log_k_25C'], True),
     'delta_h':     ('all', ['delta_h'], True),
@@ -54,7 +54,7 @@ ATTR_MAP = {
     'Omega':       ('ph', ['pr_eos.Omega'], True),
 }
 
-# 需要负向断言避免串扰的键（-CO2_llnl_gamma 不应计入 llnl_gamma；llnl_gamma 不应计入 gamma）
+# Use negative lookarounds to avoid cross-matches between -CO2_llnl_gamma, llnl_gamma, and gamma.
 LOOKBEHIND_KEYS = ('gamma', 'llnl_gamma', 'co2_llnl_gamma')
 
 
@@ -75,9 +75,9 @@ def parse_blocks(dat_path):
 
 
 def count_attr_in_block(lines, key):
-    """统计块内出现属性 key 的条目数（按条目计一次，与 JSON 字段计数同口径）。
-    条目分隔：含 '=' 的行（rxn 块）或非缩进行（header 块）。
-    key 带负向断言时避免子串串扰（如 llnl_gamma 不匹配 CO2_llnl_gamma）。"""
+    """Count entries containing the attribute key in a block, once per entry, to match JSON field counts.
+    Lines containing '=' start entries in reaction blocks. Unindented lines start entries in header blocks.
+    Negative lookarounds prevent substring matches, such as llnl_gamma matching CO2_llnl_gamma."""
     if key in LOOKBEHIND_KEYS:
         pat = re.compile(r'(?<![\w-])-?\s*' + re.escape(key) + r'\b', re.IGNORECASE)
     else:
@@ -110,8 +110,8 @@ def count_attr_in_block(lines, key):
 
 
 def json_field_count(db, fields):
-    """统计 JSON 里字段覆盖的条目数。fields 可以是单个字符串或列表（任一命中即算）。
-    field 支持点路径（pr_eos.T_c）。0 值/False 也算"字段存在"（只排除 None/空容器）。"""
+    """Count JSON entries with any requested field. Accept one field name or a list of alternatives.
+    Dotted field paths such as pr_eos.T_c are supported. Zero and False count as present; None and empty containers do not."""
     if isinstance(fields, str):
         fields = [fields]
     n = 0
@@ -172,7 +172,7 @@ def audit(dat_path, json_path, verbose=False):
             issues.append((key, dat_n, json_n))
         print(f"  [{status:7s}] {key:24s} .dat条目={dat_n:5d}  JSON字段={json_n:5d}")
 
-    # 特殊块检查：RATES / LLNL / NAMED_EXPRESSIONS
+    # Check the special RATES and LLNL blocks and NAMED_EXPRESSIONS.
     def rate_names(blk_lines):
         names = []
         for raw in blk_lines:

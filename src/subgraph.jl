@@ -93,19 +93,19 @@ end
 """
     parse_formula_strict(formula; context="")
 
-解析标准元素、括号、分数下标及冒号或间隔号分隔的水合段。非法输入带上下文报错。
+Parse standard element symbols, parentheses, fractional subscripts, and hydrate groups separated by a colon or middle dot. Invalid input raises a contextual error.
 """
 parse_formula_strict(formula::AbstractString; context::AbstractString="") =
     _parse_formula(formula, context, false)
 
-"""移除水相物种名的末尾电荷并解析真实元素组成。电子不含原子。"""
+"""Strip the trailing charge from an aqueous species name and parse its elemental composition. Electrons contain no atoms."""
 function parse_species_composition(sp::SpeciesRecord)
     sp.name == "e-" && return Dict{String,Float64}()
     formula = replace(sp.name, r"(?:[+-][0-9]+|[+-]+)$" => "")
     return parse_formula_strict(formula; context="水相物种 $(sp.name)")
 end
 
-"""按活跃物种下标索引的 Pitzer 参数。"""
+"""Pitzer parameters indexed by active species."""
 struct CompiledPitzerParam
     typ::String
     species::Vector{Int}
@@ -114,20 +114,20 @@ struct CompiledPitzerParam
     alpha::Float64
 end
 
-"""编译后的温度平衡常数参数。"""
+"""Compiled temperature-dependent equilibrium constant parameters."""
 struct LogKExpression
     logk_25C::Float64
     delta_h::Float64
     analytic::Vector{Float64}
 end
 
-"""编译后的命名 logK 表达式及其权重。"""
+"""Compiled named logK expressions and their weights."""
 struct CompiledLogKTerm
     coefficient::Float64
     expression::LogKExpression
 end
 
-"""一次编译得到的静态化学系统。数组和查询表按只读方式使用。"""
+"""Static chemical system produced by compilation. Treat its arrays and lookup tables as read-only."""
 struct CompiledSystem
     database_name::String
     total_species::Int
@@ -182,15 +182,15 @@ struct CompiledSystem
     database::Database
 end
 
-"""活跃物种数，含基底和溶剂。"""
+"""Number of active species, including basis species and the solvent."""
 nspecies(sys::CompiledSystem) = length(sys.species_names)
-"""已声明的相数。"""
+"""Number of declared phases."""
 nphases(sys::CompiledSystem) = length(sys.phase_names)
-"""独立非 H/O 守恒池数。"""
+"""Number of independent conservation pools excluding H and O."""
 nelements(sys::CompiledSystem) = length(sys.elements)
-"""返回活跃物种的 1 基下标，找不到时返回 nothing。"""
+"""Return the one-based active species index, or `nothing` if absent."""
 species_index(sys::CompiledSystem, name::AbstractString) = get(sys.species_indices, name, nothing)
-"""返回相的 1 基下标，找不到时返回 nothing。"""
+"""Return the one-based phase index, or `nothing` if absent."""
 phase_index(sys::CompiledSystem, name::AbstractString) = get(sys.phase_lookup, name, nothing)
 
 function Base.show(io::IO, sys::CompiledSystem)
@@ -222,8 +222,8 @@ function _phase_pool(db, parent, phases, compositions, masters, valences, mode)
     mode === :free && return parent
     length(states) == 1 && return only(states)
 
-    # 从相反应向后查找价态主物种，例如 CO2(g) → CO2 → CO3-2。
-    # 经过电子的转化不能证实价态，出现多个价态时由调用者显式选池。
+    # Trace the phase reaction back to oxidation-state master species, for example CO2(g) → CO2 → CO3-2.
+    # An electron-transfer path cannot establish an oxidation state. If multiple states remain, the caller must select a pool explicitly.
     pending = String[]
     for (phase, atoms) in zip(phases, compositions)
         haskey(atoms, parent) || continue
@@ -298,7 +298,7 @@ function _basis(db, elements, phases, compositions, mode, excluded)
     end
     blocked_valences = Set{String}()
     if mode !== :free
-        # 显式独立价态池不接受未声明的价态主物种作为跨池捷径。
+        # Explicit independent oxidation-state pools reject shortcuts through undeclared master species in other pools.
         for pool in pools
             parent = _element_parent(pool)
             mode === :fixed && pool == parent && continue
@@ -322,15 +322,15 @@ function _reaction_dependencies(db, basis, excluded, blocked_valences, mode)
         if mode === :nonredox && "e-" in tokens
             continue
         end
-        # 无其他参与者的恒等式仅声明物种，不能自行产生。
+        # Identity reactions without other participants declare a species but cannot produce it.
         if isempty(tokens) && get(sp.reaction_products, name, 0.0) == get(sp.reaction_reactants, name, 0.0)
             continue
         end
         deps[name] = sort!(collect(tokens))
     end
 
-    # 先递归剔除缺边的节点，剩余节点才有资格参与 Kahn 前向可达性。
-    # 因此没有外部缺边的互依赖环不会被误判为普通的不可达节点。
+    # Recursively remove nodes with missing edges before applying Kahn's forward reachability pass.
+    # This distinguishes closed dependency cycles from ordinary unreachable nodes.
     while true
         missing = String[name for (name, tokens) in deps
                          if any(token -> token ∉ base && !haskey(deps, token), tokens)]
@@ -448,7 +448,7 @@ function _element_inventory(records, physical, pools, master, nspecial, mode)
             end
         end
     end
-    # 每个独立池都有唯一自己的化学基底列，因此检查对角量即可验证满行秩。
+    # Each independent pool has its own unique chemical basis column, so the diagonal entries establish full row rank.
     for row in eachindex(pools)
         matrix[row, row + nspecial] > 0 ||
             throw(ArgumentError("主物种缺少对应元素池 $(pools[row]) 的正计量"))
@@ -479,7 +479,7 @@ function _compile_phases(phases, compositions, indices, physical, elem_matrix, p
             isapprox(target, actual; atol=1e-9, rtol=1e-9) ||
                 throw(ArgumentError("相 $(phase.name) 的公式和水相反应计量不一致，$key 为 $target 和 $actual"))
         end
-        # 对只有一个池的元素直接保留公式的精确值。分池元素由反应投影分配。
+        # For single-pool elements, retain the exact value from the formula. Allocate elements split across pools by reaction projection.
         for (row, pool) in enumerate(pools)
             parent = _element_parent(pool)
             group = findall(key -> _element_parent(key) == parent, pools)
@@ -599,7 +599,7 @@ _atom_vector(compositions, atom) = [get(atoms, atom, 0.0) for atoms in compositi
 """
     compile_system(db; elements, phases=[], redox_mode=:fixed, exclude_species=[])
 
-从主物种出发编译水相 DAG、相引用、守恒计量与 Pitzer 子表，不包含温压和浓度状态。
+Compile the aqueous DAG, phase references, conservation stoichiometry, and Pitzer subtables from the master species. Temperature, pressure, and composition are evaluated separately.
 """
 function compile_system(db::Database;
                         elements::AbstractVector{<:AbstractString},

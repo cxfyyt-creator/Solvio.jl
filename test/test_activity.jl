@@ -59,7 +59,7 @@ end
     gamma_pm = 10^((salt_out[species_index(salt, "Na+")] + salt_out[species_index(salt, "Cl-")]) / 2)
     @test abs(last(salt_out) - 0.89318) < 1e-4
     @test abs(gamma_pm - 0.714) < 0.002
-    # KCl 的参照系数来自完整数据库，即使 K+ 不在这个子系统内。
+    # The KCl reference coefficients come from the full database even though K+ is absent from this subsystem.
     @test species_index(salt, "K+") === nothing
     @test isapprox(10^salt_out[species_index(salt, "Cl-")], 0.5698354473; atol=3e-6, rtol=0)
     @test isapprox(10^salt_out[species_index(salt, "Na+")], 0.8948829768; atol=3e-6, rtol=0)

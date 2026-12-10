@@ -1,34 +1,34 @@
 #!/usr/bin/env python3
-"""rebuild_databases.py - 从 PHREEQC .dat 重建 JSON 数据库，并做**逐项差异审计**。
+"""rebuild_databases.py - Rebuild JSON databases from PHREEQC .dat files and audit each difference.
 
-用途：转换器（``dat2json.py``）改动后，需要重建已发布的 JSON 数据库。
-重建必须是**可证明的最小改动**——除了显式声明的改动，一个字节都不该变。
+Use after changes to the converter (``dat2json.py``) require regenerating the published JSON databases.
+Prove that the rebuild changes only the explicitly declared fields and entries.
 
-## 审计方式
+## Audit procedure
 
-不做"文本 diff"，而是**构造期望结果再精确比较**：
+Construct the expected output and compare it exactly with the new parse.
 
-1. 以**现有 JSON** 为基准（不是以新解析结果为基准），逐相补上 ``formula``
-   （插在 ``name`` 之后）与 ``aqueous_stoich``（插在 ``products`` 之后），
-   与转换器输出顺序一致。
-2. 可选地移除**幻影相**——即解析泄漏产生的假条目。判定必须同时满足：
-   * ``reaction == products == {name: 1.0}``（自反、无真实反应）
+1. Start with the existing JSON. For each phase, add ``formula``
+   after ``name`` and ``aqueous_stoich`` after ``products``,
+   matching the converter's key order.
+2. Optionally remove spurious phases caused by records leaking across blocks. Require all of:
+   * ``reaction == products == {name: 1.0}`` (an identity with no actual reaction).
    * ``log_k_25C == 0``
-   * 名字是**块头**，或该名字在旧表里**重复出现**
-   三者缺一不可；任何一个不满足就拒绝移除，并打印出来。
-3. 期望结果与实际新解析结果做**精确相等**比较：
-   * 相等 -> 完整重建是合法的最小改动，直接用新解析结果。
-   * 不等 -> 完整重建引入了计划外改动（例如仓库里的 JSON 相对当前转换器已经过时），
-     此时**不采用**新解析结果，退回"最小改动"结果，并把差异字段大声报出来。
-4. 最终写入前再校验 ``formula`` 不变式：非空、且等于 ``reaction`` 的首个反应物。
+   * The name is a block header or occurs more than once in the old data.
+   Reject the removal and report it if any of the three criteria is unmet.
+3. Compare the expected result exactly with the new parse:
+   * Equal -> the full rebuild is the expected minimal change. Use the new parse.
+   * Different -> the full rebuild introduces undeclared differences, for example when the repository JSON is older than the converter.
+     Use the minimal-change result and report the differing fields.
+4. Before writing, verify that ``formula`` is nonempty and equals the first reactant in ``reaction``.
 
-这样"顺带改变物理"在结构上不可能发生：写入的内容永远是
-"现有 JSON + formula + 已声明的幻影相移除"。
+These checks constrain the written result to
+the existing JSON plus formula fields and the explicitly declared removals of spurious phases.
 
-用法::
+Usage::
 
-    python tools/rebuild_databases.py --phreeqc-dir "<安装目录>"           # 只审计
-    python tools/rebuild_databases.py --phreeqc-dir "<安装目录>" --write   # 审计通过后写入
+    python tools/rebuild_databases.py --phreeqc-dir "<installation-directory>"           # Audit only
+    python tools/rebuild_databases.py --phreeqc-dir "<installation-directory>" --write   # Write after a passing audit
 """
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ import dat2json  # noqa: E402
 PACKAGE_ROOT = pathlib.Path(__file__).resolve().parent.parent
 DB_DIR = PACKAGE_ROOT / "database"
 
-# JSON 文件名 -> 源 .dat 文件名（同一个 stem，但显式列出以防将来分叉）
+# Map JSON filenames to source .dat filenames explicitly, even though their stems currently match.
 DATABASES = {
     "phreeqc": "phreeqc.dat",
     "llnl": "llnl.dat",
@@ -56,15 +56,15 @@ DATABASES = {
 BLOCK_HEADER_SET = frozenset(dat2json.BLOCK_HEADERS)
 
 
-# ------------------------------------------------------------------ 幻影相判定
+# ------------------------------------------------------------------ Spurious phase detection
 
 def is_phantom(entry, name_counts):
-    """该相条目是否是解析泄漏产生的幻影相。
+    """Determine whether a phase entry was introduced by records leaking across blocks.
 
-    必须同时满足三条，缺一不可：
-      * reaction == products == {name: 1.0}   （自反，没有真实反应）
-      * log_k_25C == 0                        （真实相即使自反也有 logK，如 CO2(g) = -1.468）
-      * 名字是块头，或该名字在旧表里重复出现     （GAS_BINARY_PARAMETERS / 重复的 H2O(g)）
+    Require all three conditions:
+      * reaction == products == {name: 1.0}   (an identity with no actual reaction)
+      * log_k_25C == 0                        (real identity phases can have a nonzero logK, e.g. CO2(g) = -1.468)
+      * The name is a block header or occurs more than once in the old data (GAS_BINARY_PARAMETERS or repeated H2O(g)).
     """
     name = entry.get("name")
     if entry.get("log_k_25C") != 0:
@@ -78,15 +78,15 @@ def is_phantom(entry, name_counts):
     return name in BLOCK_HEADER_SET or name_counts.get(name, 0) > 1
 
 
-# ------------------------------------------------------------------ 期望结果构造
+# ------------------------------------------------------------------ Expected output construction
 
 def build_expected(old, fresh):
-    """按**显式声明**的改动构造期望数据库，并报告做了什么。
+    """Construct the expected database from explicitly declared changes and report them.
 
-    做法：以**现有 JSON** 为基准，逐个相名挑出"真实条目"，其余旧条目视为待移除，
-    且必须能证明是幻影相。新解析结果只用来提供 ``formula`` 与"哪些反应才是真的"。
+    For each phase name in the existing JSON, choose its genuine entry and mark the remaining entries for removal.
+    Verify each removal is spurious. Use the new parse only for ``formula`` and to identify genuine reactions.
 
-    返回 (expected, report_lines, ok)
+    Return (expected, report_lines, ok).
     """
     lines = []
     ok = True
@@ -96,25 +96,25 @@ def build_expected(old, fresh):
     old_phases = old.get("phases", [])
     old_counts = Counter(p["name"] for p in old_phases)
 
-    # ---- 1. 逐名挑出真实条目；其余旧条目进入待移除
+    # ---- 1. Select the genuine entry for each name and mark the remaining old entries for removal.
     chosen = {}
     dropped = []
     for entry in old_phases:
         name = entry["name"]
         ref = fresh_by_name.get(name)
         if ref is None:
-            dropped.append(entry)                     # 新解析结果里没有这个名字
+            dropped.append(entry)                     # The name is absent from the new parse
             continue
         if name in chosen:
-            dropped.append(entry)                     # 重复名：只保留第一个真实条目
+            dropped.append(entry)                     # Duplicate name: keep the first genuine entry
             continue
         if (entry.get("reaction") != ref.get("reaction") or
                 entry.get("products") != ref.get("products")):
-            dropped.append(entry)                     # 同名但反应不同 -> 不是真实条目
+            dropped.append(entry)                     # Same name but a different reaction: spurious entry
             continue
         chosen[name] = entry
 
-    # ---- 2. 待移除项必须全部可证明是幻影相
+    # ---- 2. Verify that every entry marked for removal is spurious.
     phantom = [e for e in dropped if is_phantom(e, old_counts)]
     suspicious = [e for e in dropped if not is_phantom(e, old_counts)]
     if suspicious:
@@ -130,16 +130,16 @@ def build_expected(old, fresh):
     if not dropped:
         lines.append("  无条目被移除")
 
-    # ---- 3. 新解析结果里有、而旧 JSON 里没有的相：属于新增，必须显式确认
+    # ---- 3. Require explicit confirmation for any phase in the new parse that was absent from the old JSON.
     added = [p["name"] for p in fresh_phases if p["name"] not in chosen]
     if added:
         ok = False
         lines.append("  ✗ 新解析结果里有 {} 个相在旧 JSON 中无对应条目（新增相）: {}".format(
             len(added), added[:8]))
 
-    # ---- 4. 以旧条目为基准补 formula / aqueous_stoich
-    #        插入位置与转换器输出顺序一致（formula 在 name 之后，aqueous_stoich 在 products 之后），
-    #        否则"只加一个字段"会变成整文件重排，diff 无法评审。
+    # ---- 4. Add formula and aqueous_stoich to the existing entries.
+    #        Match the converter's key order (formula after name, aqueous_stoich after products)
+    #        so adding fields does not reorder the entire file and obscure the diff.
     expected = json.loads(json.dumps(old))
     expected_phases = []
     for entry in old_phases:
@@ -160,7 +160,7 @@ def build_expected(old, fresh):
     lines.append("  期望相数: {} -> {}（原 {} 条）".format(
         len(old_phases), len(expected_phases), len(old_phases)))
 
-    # ---- 5. formula / aqueous_stoich 不变式
+    # ---- 5. Invariants for formula and aqueous_stoich
     bad_formula = []
     bad_stoich = []
     for phase in expected_phases:
@@ -169,7 +169,7 @@ def build_expected(old, fresh):
         if phase.get("formula") != first_reactant:
             bad_formula.append("{}: formula={!r} 首反应物={!r}".format(
                 phase["name"], phase.get("formula"), first_reactant))
-        # 净化学计量必须与"products − 去掉第一个反应物"精确一致
+        # Net stoichiometry must match exactly: products − reactants after dropping the first reactant.
         nu = {}
         for nm, coef in (phase.get("products") or {}).items():
             nu[nm] = nu.get(nm, 0.0) + coef
@@ -179,8 +179,8 @@ def build_expected(old, fresh):
         got = phase.get("aqueous_stoich")
         if got != want:
             bad_stoich.append("{}: 期望 {!r} 实得 {!r}".format(phase["name"], want, got))
-        # 相自身不得出现在净化学计量里（除非它与某个水溶物种同名且确实参与，
-        # 此时按位置剔除后仍可能保留同名项，例如 CO2(g) 的 {CO2: 1}）
+        # The net stoichiometry excludes the phase itself. An aqueous participant sharing the same name
+        # can remain after positional removal, as with {CO2: 1} for CO2(g).
     if bad_formula:
         ok = False
         lines.append("  ✗ formula != 首个反应物: {} 个，例: {}".format(
@@ -201,7 +201,7 @@ def differing_top_level_keys(a, b):
     return sorted(k for k in set(a) | set(b) if a.get(k) != b.get(k))
 
 
-# ------------------------------------------------------------------ 单库处理
+# ------------------------------------------------------------------ Processing one database
 
 def _convert_to_dict(dat_path, db_name):
     with tempfile.TemporaryDirectory() as tmp:
@@ -212,10 +212,10 @@ def _convert_to_dict(dat_path, db_name):
 
 
 def _detect_format(path):
-    """探测现有 JSON 的书写格式（缩进宽度、行尾、是否末尾换行）。
+    """Detect the existing JSON format: indentation, line endings, and presence of a final newline.
 
-    必须沿用原格式：否则"只加一个字段"会变成整文件重排，
-    diff 从 1694 行变成 9 万行，评审时无法分辨真正的改动。
+    Preserve that format so adding a field does not reorder the file and expand
+    the diff from 1694 to 90,000 lines, obscuring the substantive changes.
     """
     raw = path.read_bytes()
     newline = "\r\n" if b"\r\n" in raw else "\n"
@@ -235,14 +235,14 @@ def _write_matching_format(path, data):
         text += "\n"
     if newline != "\n":
         text = text.replace("\n", newline)
-    # 二进制写入：避免 Windows 文本模式把 \n 二次翻译成 \r\n
+    # Write bytes to avoid translating \n to \r\n a second time in Windows text mode.
     with open(path, "wb") as handle:
         handle.write(text.encode("utf-8"))
     return newline, indent, trailing
 
 
 def process_database(db_name, dat_name, source_dir, write):
-    """处理单个数据库。返回 (ok, mode)。"""
+    """Process one database. Return (ok, mode)."""
     json_path = DB_DIR / (db_name + ".json")
     dat_path = source_dir / dat_name
     print("=" * 68)

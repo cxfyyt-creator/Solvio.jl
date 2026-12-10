@@ -4,8 +4,8 @@ const _BALANCE_RTOL = 1e-8
 const _SI_ATOL = 1e-10
 
 """
-广延平衡问题。所有投入为摩尔数，与水质量坐标独立。si_inputs 保留原始相目标，
-si_targets 保存已换算的逸度目标，phase_start 仅作为迭代初猜。
+Extensive equilibrium problem. All inputs are in moles, independent of the water-mass coordinate.
+`si_inputs` retains the original phase targets, `si_targets` holds the converted fugacity targets, and `phase_start` supplies the initial guess.
 """
 struct ExtensiveProblem{T<:Real}
     tc::T
@@ -29,10 +29,10 @@ struct ExtensiveProblem{T<:Real}
     system::CompiledSystem
 end
 
-# 用实根的闭式表达式选择气相支，避免依赖不支持 Dual 的多项式根求解。
+# Select the gas-phase branch using a closed-form real root, which supports Dual inputs.
 @inline _real_cbrt(x) = iszero(_primal_value(x)) ? zero(x) : cbrt(x)
 
-"""纯组分 Peng–Robinson 逸度系数。临界温度为 K，压力为 atm。"""
+"""Pure-component Peng–Robinson fugacity coefficient. Use K for the critical temperature and atm for pressure."""
 function pr_pure_fugacity_coeff(tc::Real, pc::Real, omega::Real, tk::Real, patm::Real)
     tc > 0 && pc > 0 && _primal_value(tk) > 0 && _primal_value(patm) >= 0 ||
         throw(DomainError((tc, pc, tk, patm), "PR 需要正的临界参数和温度及非负压力"))
@@ -64,7 +64,7 @@ function pr_pure_fugacity_coeff(tc::Real, pc::Real, omega::Real, tk::Real, patm:
     return exp(clamp(log_phi, -4.6, 4.44))
 end
 
-"""把纯气相目标分压的十进对数换算成目标逸度，其余相目标直接返回。"""
+"""Convert the base-10 log of a pure gas's target partial pressure to its fugacity target. Other phase targets are returned unchanged."""
 function gas_equilibrium_si_target(sys::CompiledSystem, phase_idx::Integer,
                                    log10_p_target::Real, tc::Real)
     critical_t, critical_p, omega = sys.phase_pr[phase_idx]
@@ -98,7 +98,7 @@ function ExtensiveProblem(sys::CompiledSystem; tc=25., patm=1., b_elements=zeros
                                redox_supported, freeze_pe, sys)
 end
 
-"""从边界配置编译稳定的坐标顺序。固定行保留为解耦恒等约束。"""
+"""Build a fixed coordinate ordering from the boundary conditions. Fixed rows remain decoupled identity constraints."""
 function CoordinateLayout(sys::CompiledSystem, prob::ExtensiveProblem;
                           freeze_pe::Bool=prob.freeze_pe || sys.redox_mode !== :free, ncp_scale::Real=1,
                           ncp::Symbol=:fb)
@@ -127,7 +127,7 @@ function CoordinateLayout(sys::CompiledSystem, prob::ExtensiveProblem;
         append!(ids, sys.solutes)
         append!(fixed, falses(length(lg)))
     end
-    # 基于可用元素估计相的摩尔尺度。1 mmol 的下限限制互补项的数值刚性。
+    # Estimate a phase mole scale from the available elements. A 1 mmol floor limits stiffness in the complementarity terms.
     phase_scales = Vector{Float64}(undef, length(pp))
     for p in eachindex(phase_scales)
         inventory = 1.0
@@ -147,7 +147,7 @@ end
     return 10.0^x
 end
 
-"""从坐标单遍构造状态，只写调用方的工作区。"""
+"""Build the state from the coordinates in one pass, writing only to the caller's workspace."""
 function evaluate_state!(ws::EquilibriumWorkspace{T}, x::AbstractVector{<:Real},
                          prob::ExtensiveProblem, sys::CompiledSystem, layout::CoordinateLayout) where T
     Base.require_one_based_indexing(x)
@@ -237,14 +237,14 @@ end
 @inline function _fb_residual(a, b)
     iszero(_primal_value(a)) && iszero(_primal_value(b)) && return -a - b
     norm = hypot(a,b)
-    # 消除活跃或耗尽支离原点较远时的相消。
+    # Avoid cancellation when the active or depleted branch lies far from the origin.
     if _primal_value(a) >= 0 && _primal_value(b) >= 0
         return -2a*b / (norm + a + b)
     end
     return norm - a - b
 end
 
-"""写入未缩放的物理残差。问题、坐标和值拓扑均作为只读输入。"""
+"""Write the unscaled physical residual. Treat the problem, coordinates, and compiled topology as read-only inputs."""
 function residual!(r::AbstractVector, x::AbstractVector, prob::ExtensiveProblem,
                    sys::CompiledSystem, layout::CoordinateLayout, ws::EquilibriumWorkspace)
     Base.require_one_based_indexing(r, x)
@@ -351,7 +351,7 @@ function _physical_check(r, x, prob, layout, ws)
     return true
 end
 
-"""独立检查各物理方程及互补不等式，使用原量纲残差。"""
+"""Independently check the physical equations and complementarity inequalities using residuals in their original units."""
 function physical_convergence_check(x, prob, sys, layout, ws)
     r = similar(x, eltype(ws.molality))
     residual!(r, x, prob, sys, layout, ws)

@@ -1,7 +1,7 @@
-"""公共平衡求解接口。不同算法共享 CompiledSystem 和 ExtensiveProblem。"""
+"""Common equilibrium solver interface. All algorithms use `CompiledSystem` and `ExtensiveProblem`."""
 abstract type AbstractEquilibriumSolver end
 
-"""带物理验收与阻尼回溯的 LMA–NCP 半光滑牛顿配置。"""
+"""Configuration of the semismooth Newton LMA–NCP solver with physical acceptance checks and damped backtracking."""
 struct LMANCPSolver <: AbstractEquilibriumSolver
     max_iter::Int
     tol::Float64
@@ -24,7 +24,7 @@ LMANCPSolver(ncp::Symbol; options...) = LMANCPSolver(; ncp, options...)
 _solver_ncp(::AbstractEquilibriumSolver) = :fb
 _solver_ncp(solver::LMANCPSolver) = solver.ncp
 
-"""平衡快照。原始坐标保留供守恒诊断和局部微分。"""
+"""Equilibrium snapshot retaining the original coordinates for conservation diagnostics and local differentiation."""
 struct EquilibriumResult
     converged::Bool
     infeasible::Bool
@@ -106,7 +106,7 @@ function _initial_coordinates(sys, prob, layout, ws)
     end
     x[layout.mu] = min(strength, 10.0)
     x[layout.ah2o] = log10(max(0.01, 1 - AH2O_FACTOR * sum(aqueous_seeds)))
-    # 先在固定水、pH、pe 下校正水相配分，避免弱主物种的绝对初值过大。
+    # Equilibrate the aqueous speciation first at fixed water mass, pH, and pe to avoid large initial values for weak master species.
     for _ in 1:6
         state = evaluate_state!(ws, x, prob, sys, layout)
         for i in layout.mb
@@ -116,7 +116,7 @@ function _initial_coordinates(sys, prob, layout, ws)
                 x[i] += clamp(log10(available/current), -8, 3)
             end
             if sys.pitzer_mode
-                # 同步更新主物种活度与 γ，使初始化的 m=a/γ 不随 γ 单独跳变。
+                # Update master-species activity and γ together so the initial m=a/γ does not jump when γ changes.
                 basis = nspecial + i
                 x[i] += clamp(ws.pitzer_lg_calc[basis], -5, 5) - ws.log10_gamma[basis]
             end
@@ -519,7 +519,7 @@ function _newton_attempt(sys, prob, layout, initial, solver::LMANCPSolver, works
             end
         end
         if !moved
-            # 失败的试探会改变暂存，恢复当前坐标的物理状态再判定。
+            # Failed trials alter scratch space. Restore the state at the current coordinates before checking it.
             residual!(r, x, prob, sys, layout, ws)
             success = _physical_check(r, x, prob, layout, ws) && _inventory_polished(r, prob, layout) &&
                       maximum(abs, r) <= 1e-12
@@ -563,11 +563,11 @@ function _pe_error_bound(sys, prob, layout, x)
     scaled = (rscale .* block) .* transpose(colscale)
     target = colscale .* J[mh, rows]
     adjoint = pinv(scaled'; rtol=1e-10) * target
-    # 其他坐标若有影响 H−2O 的未约束方向，Schur 补不能认证 pe。
+    # The Schur complement cannot certify pe if an unconstrained direction in the other coordinates affects H−2O.
     norm(scaled' * adjoint - target, Inf) <= 1e-8 * max(norm(target, Inf), eps()) || return Inf
     weights = rscale .* adjoint
     schur = abs(J[mh, mh] - dot(weights, J[rows, mh]))
-    # 若 pe 列在其他约束的尺度化行空间中不可分辨，禁止据噪声签发证书。
+    # Withhold certification if the pe column is indistinguishable within the scaled row space of the other constraints.
     isfinite(schur) && schur > 32eps(Float64)*max(1., abs(J[mh,mh])) || return Inf
     W = _positive_power10(x[layout.mh2o])
     # Use the equilibrium phase inventory in the residual scale. The
@@ -626,7 +626,7 @@ function _make_result(sys, prob, layout, step, status; seed=nothing, bound=Inf,
         pstatus[p] !== :active && -1e-13 < amounts[p] < 0 && (amounts[p] = 0.)
     end
     pe_final = status === :prescribed ? prob.pe_prescribed : status === :identified ? -x[layout.mh] : nothing
-    # 批量调用可继续复用同一暂存区，结果持有独立的数值快照。
+    # Batch calls can reuse the scratch space because the result owns a separate numerical snapshot.
     molality = workspace === nothing ? ws.molality : copy(ws.molality)
     phase_si = workspace === nothing ? ws.phase_si : copy(ws.phase_si)
     return EquilibriumResult(step.success, step.infeasible, step.reason, step.iterations,
@@ -636,7 +636,7 @@ function _make_result(sys, prob, layout, step, status; seed=nothing, bound=Inf,
                              get(step, :phase_switches, 0))
 end
 
-"""求解广延平衡问题，可在同一接口下替换求解算法。"""
+"""Solve an extensive equilibrium problem. Different algorithms share this interface."""
 function equilibrate(sys::CompiledSystem, prob::ExtensiveProblem; x0=nothing, solver=LMANCPSolver(),
                      ws=nothing, diagnostics=nothing)
     if diagnostics !== nothing
@@ -780,7 +780,7 @@ function _uncoupled_speciation(sys, input; tc, patm, mass_water, pH, fixed_pH, p
     return speciate(aux, mapped; tc, patm, mass_water, pH, fixed_pH, pe, units, solver)
 end
 
-"""初始化水相配分，并从收敛状态建立元素、氧、H−2O 与电荷的广延账本。"""
+"""Initialize aqueous speciation and use the converged state to establish extensive inventories for elements, oxygen, H−2O, and charge."""
 function speciate(sys::CompiledSystem, molalities::AbstractDict{<:AbstractString,<:Real};
                  tc=25.0, patm=1.0, mass_water=1.0, pH=7.0, fixed_pH=true, pe=nothing,
                  charge_element=nothing, units=:mol, solver=LMANCPSolver())
@@ -840,7 +840,7 @@ function _next_seed(source::EquilibriumResult)
             amounts=[max(0., source.x[i]) for i in source.layout.pp])
 end
 
-"""加入有限相库存。相规格字典的值为 (target_si, initial_mol) 或对应命名元组。"""
+"""Add finite phase inventories. Dictionary values are `(target_si, initial_mol)` or equivalent named tuples."""
 function with_phases(source, sys::CompiledSystem, phase_specs; fixed_pH=false, fixed_water_mass=false)
     prob, seed = _problem(source), _next_seed(source)
     b, target, active, amounts = copy(prob.b_elements), copy(prob.si_inputs), copy(prob.phase_active_mask), copy(seed.amounts)
@@ -867,7 +867,7 @@ function with_phases(source, sys::CompiledSystem, phase_specs; fixed_pH=false, f
                             charge_element_idx=fixed_pH ? prob.charge_element_idx : 0)
 end
 
-"""仅更新温压和求解初猜，保持广延库存不变。"""
+"""Update temperature, pressure, and the solver's initial guess while preserving extensive inventories."""
 function with_tp(source, sys::CompiledSystem; tc, patm)
     prob, seed = _problem(source), _next_seed(source)
     return _rebuild_problem(sys, prob; tc, patm, phase_start=seed.amounts,
@@ -884,7 +884,7 @@ function _reaction_inventory(reaction)
     return reaction
 end
 
-"""累加绝对摩尔反应量，接受元素字典、化学式=>摩尔数，或一摩尔化学式。"""
+"""Add absolute reaction amounts in moles. Accept an element dictionary, a formula=>moles pair, or a formula representing one mole."""
 function add_reaction(source, sys::CompiledSystem, formula_or_element_moles;
                       fixed_pH=false, fixed_water_mass=false)
     prob, seed = _problem(source), _next_seed(source)
@@ -908,7 +908,7 @@ function add_reaction(source, sys::CompiledSystem, formula_or_element_moles;
                             charge_element_idx=fixed_pH ? prob.charge_element_idx : 0)
 end
 
-"""按权重混合收敛结果的水相库存，温压与 pe 初猜按水质量加权。"""
+"""Mix aqueous inventories from converged results using the specified weights. Weight temperature, pressure, and the initial pe by water mass."""
 function mix_problems(sys::CompiledSystem, results_and_weights;
                       tc=nothing, patm=nothing, phases=nothing, redox_mode=sys.redox_mode)
     redox_mode === sys.redox_mode || throw(ArgumentError("混合目标的 redox_mode 与子图不一致"))
@@ -969,7 +969,7 @@ _solver_workspace(::LMANCPSolver, sys) = EquilibriumWorkspace(sys)
     batch_solve!(results, sys, problems; x0s=nothing, solver=LMANCPSolver(),
                  threaded=true, ntasks=Threads.nthreads(), warm_start_in_chunk=false)
 
-每个连续分块独占工作区，结果顺序与输入一致。热启动仅在块内传递，显式初值优先。
+Each contiguous chunk owns a workspace and preserves input order. Warm starts stay within a chunk, and explicit initial guesses take precedence.
 """
 function batch_solve!(results::AbstractVector{EquilibriumResult}, sys::CompiledSystem,
                       problems::AbstractVector{<:ExtensiveProblem};
@@ -1014,7 +1014,7 @@ function batch_solve!(results::AbstractVector{EquilibriumResult}, sys::CompiledS
     return results
 end
 
-"""分配结果数组并批量求解。"""
+"""Allocate a result array and solve the batch."""
 function batch_solve(sys::CompiledSystem, problems::AbstractVector{<:ExtensiveProblem}; kwargs...)
     return batch_solve!(Vector{EquilibriumResult}(undef, length(problems)), sys, problems; kwargs...)
 end

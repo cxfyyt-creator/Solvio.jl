@@ -55,7 +55,7 @@ end
 
 function main(count)
     count > 0 || error("网格数必须为正")
-    # 核间并行来自 Julia 任务，单网格的小矩阵用单线程 BLAS。
+    # Julia tasks provide parallelism across cores. Each cell uses single-threaded BLAS for its small matrices.
     BLAS.set_num_threads(1)
     workers = Threads.nthreads()
     sys,problems = phase4a_batch_problems(count)

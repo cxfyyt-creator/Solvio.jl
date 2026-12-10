@@ -1,22 +1,22 @@
-"""对比 GeoChem 与 PHREEQC 的十案例结果（R0 重建版）。
+"""Compare GeoChem and PHREEQC results for the ten cases (R0 rebuild).
 
-用法::
+Usage::
 
-    python test/260921_10test/compare_results.py --output <运行目录> [--baseline <目录>]
+    python test/260921_10test/compare_results.py --output <run-directory> [--baseline <directory>]
 
-输入（都在 ``--output`` 下）：
-* ``geochem/case_status.json``  —— GeoChem 端每个案例的最终状态读数（含绝对摩尔量）
-* ``geochem/02_..._steps.csv``  —— 02 的全部 51 个温度状态
-* ``phreeqc/<stem>.selected.csv`` —— PHREEQC 高精度 selected output（见 tools/phreeqc_selected.py）
+Inputs, all under ``--output``:
+* ``geochem/case_status.json`` — final GeoChem state for each case, including absolute mole amounts.
+* ``geochem/02_..._steps.csv`` — all 51 temperature states for case 02.
+* ``phreeqc/<stem>.selected.csv`` — high-precision PHREEQC selected output (see tools/phreeqc_selected.py).
 
-输出：``comparison.json`` 与 ``known_failures.json``。
+Outputs: ``comparison.json`` and ``known_failures.json``.
 
-相对旧版的关键差别（计划 §6 R0.2 与 §13.3）：
-* 不再解析只有 3 位小数的 ``.pqo`` 文本，改用 ``-high_precision`` 制表符输出。
-* 同时比较**浓度**与**绝对摩尔量**。历史结果里浓度偶然接近 PHREEQC，
-  但绝对量差 3.5%（水质量未跟踪），只比浓度会漏掉这个错误。
-* 缺列、NaN/Inf、无法解析都算失败，绝不当作 0。
-* 每个案例的失败按其 ``known_issues`` 分类，方便逐轮追踪"新增/消失的失败"。
+Changes from the earlier version (plan §6 R0.2 and §13.3):
+* Parse tab-separated ``-high_precision`` output in place of three-decimal ``.pqo`` text.
+* Compare both **concentrations** and **absolute mole amounts**. Earlier results had similar concentrations
+  but differed by 3.5% in absolute amounts because water mass was untracked.
+* Missing columns, NaN/Inf, and parse errors are failures.
+* Classify failures against each case's ``known_issues`` to track new and resolved failures between runs.
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ sys.path.insert(0, str(CASE_DIR.parent.parent / "tools"))
 import phreeqc_selected as ps  # noqa: E402
 
 
-# ---------------------------------------------------------------- 容差与比较
+# ---------------------------------------------------------------- Tolerances and comparisons
 
 def load_json(path):
     with open(path, encoding="utf-8") as handle:
@@ -43,7 +43,7 @@ def load_json(path):
 
 
 def compare_scalar(geochem, phreeqc, rel_tol, abs_tol, near_zero_abs):
-    """返回 ``(ok, delta, kind)``；``geochem``/``phreeqc`` 为 None 时返回 ``(False, None, 'missing')``。"""
+    """Return ``(ok, delta, kind)``. If either input is None, return ``(False, None, 'missing')``."""
     if geochem is None or phreeqc is None:
         return False, None, "missing"
     if not (math.isfinite(geochem) and math.isfinite(phreeqc)):
@@ -55,26 +55,26 @@ def compare_scalar(geochem, phreeqc, rel_tol, abs_tol, near_zero_abs):
     return abs(delta) <= abs_tol + rel_tol * scale, delta, "relative"
 
 
-# ---------------------------------------------------------------- 分类
+# ---------------------------------------------------------------- Classification
 
-# 温度路径的指标名形如 ``step12.si_Gypsum``。分类必须**先剥掉步号**再判语义。
-# 否则 ``step...`` 会被 "step" 前缀规则整批吞成 phase_inventory：
-# 实测会把 51 条 SI 失败贴成相库存失败（si 58 被报成 7，phase_inventory 53 被报成 104），
-# 直接误导后续轮次的攻关方向。
+# Temperature-path metric names look like ``step12.si_Gypsum``. Strip the step number before classifying.
+# Otherwise the "step" prefix rule groups all such metrics under phase_inventory.
+# In one run, this mislabeled 51 SI failures as phase inventory (si 58 became 7; phase_inventory 53 became 104)
+# and sent the subsequent investigation toward the wrong subsystem.
 _STEP_PREFIX = re.compile(r"^step\d+\.")
 
 
 def categorize(metric_name):
-    """按失败**性质**分类（计划 §6 R0 出门要求：水 / pe / loader / SI / 待诊断）。
+    """Classify failures by type (plan §6 R0: water, pe, loader, SI, or pending diagnosis).
 
-    这是性质分类，与案例清单里声明的 known_issues 无关；两者分开记录，
-    避免"把已知问题重新贴标签"来掩盖新失败。
+    Derive the failure type independently of the case's known_issues.
+    Keeping the two separate makes new failures visible even when a case has known issues.
     """
     name = _STEP_PREFIX.sub("", metric_name)
     if name == "mass_H2O" or name.endswith(".mass_H2O"):
         return "water"
     if name.endswith(".moles"):
-        return "water"          # 绝对库存随水质量变化，水未跟踪必然失败
+        return "water"          # Absolute inventories depend on water mass, so failing to track water mass causes this check to fail.
     if name == "pe":
         return "pe"
     if name == "pe_status":
@@ -86,18 +86,18 @@ def categorize(metric_name):
     if name in ("geochem_status", "geochem_failed"):
         return "initialization"
     if name in ("phreeqc_selected_output",):
-        # 基础设施失败：参考端输出无法解析。**故意不允许被 known_issues 声明**，
-        # 否则"参考端坏了"可以被写成"已知问题"而静默通过。
+        # An unreadable reference output is an infrastructure failure. Exclude it from known_issues
+        # so a broken reference remains visible as a failure.
         return "infrastructure"
     return "to_be_diagnosed"
 
 
-# ``known_issues`` 里允许出现的词。默认就是 ``categorize()`` 的类别名；
-# 另有一个显式别名表，用来登记"计划层面的名字"与"机器类别名"的对应关系。
+# Allowed terms in ``known_issues`` default to the categories returned by ``categorize()``.
+# An explicit alias table maps plan-level names to these categories.
 #
-# 为什么要显式登记：案例 09 声明的是 ``loader``，而加载器缺陷的症状落在
-# ``phase_inventory`` / ``si`` 上。如果不做映射，``loader`` 会永远匹配不上，
-# 变成"写了却静默不生效"的死声明。这里宁可硬报错 / 显式映射，也不允许静默失效。
+# Case 09 declares ``loader``, but loader failures appear under
+# ``phase_inventory`` or ``si``. Without a mapping, the declaration would never match.
+# Require an explicit mapping or raise an error so unmatched declarations remain visible.
 KNOWN_ISSUE_ALIASES = {"loader": ("phase_inventory", "si")}
 ALLOWED_KNOWN_ISSUES = frozenset(
     {"water", "pe", "si", "phase_inventory", "initialization"}
@@ -105,9 +105,9 @@ ALLOWED_KNOWN_ISSUES = frozenset(
 
 
 def expanded_issues(case):
-    """把案例声明的 ``known_issues`` 展开成 ``categorize()`` 的类别集合。
+    """Expand a case's ``known_issues`` into the set of categories returned by ``categorize()``.
 
-    遇到未登记的词直接报错——避免出现"声明了但永远不会命中"的死声明。
+    Raise an error for unregistered terms so declarations cannot go unused silently.
     """
     issues = set()
     for token in case.get("known_issues") or []:
@@ -120,23 +120,23 @@ def expanded_issues(case):
 
 
 def declared(case, category):
-    """该失败是否已被案例清单声明为已知问题。
+    """Return whether the case manifest declares this failure as a known issue.
 
-    注意：``declared`` **只用于标注**，绝不参与 ``passed`` / ``all_passed`` 判定。
-    所有失败都照常计入失败数；R1–R6 的进度以
-    ``new_failures_vs_baseline`` / ``resolved_failures_vs_baseline`` 为准。
+    ``declared`` is an annotation only. It has no effect on ``passed`` or ``all_passed``.
+    Count every failure. Track progress through R1–R6 with
+    ``new_failures_vs_baseline`` and ``resolved_failures_vs_baseline``.
     """
     return category in expanded_issues(case)
 
 
 def metric(case_id, name, geochem, phreeqc, ok, delta, kind, case=None):
-    """构造一条比较记录。
+    """Build one comparison record.
 
-    ``ok`` 是三态：
-    * ``True``  —— 真实数值比对通过
-    * ``False`` —— 失败
-    * ``None``  —— **未做数值比对**（如两端都认为该相已消失）。既不算通过也不算失败，
-      单独统计为 ``absent_both``，以遵守计划"缺失值不得当作通过"的要求。
+    ``ok`` has three states:
+    * ``True`` — the numerical comparison passed.
+    * ``False`` — the comparison failed.
+    * ``None`` — no numerical comparison was made, for example when both engines report a phase absent.
+      Count this separately as ``absent_both``, outside both passes and failures.
     """
     entry = {
         "case_id": case_id,
@@ -155,10 +155,10 @@ def metric(case_id, name, geochem, phreeqc, ok, delta, kind, case=None):
     return entry
 
 
-# ---------------------------------------------------------------- 主比较
+# ---------------------------------------------------------------- Main comparisons
 
 def compare_case(case, tol, status, phreeqc_rows):
-    """比较单个案例的最终阶段。返回 (metrics, failures)。"""
+    """Compare one case's final stage. Return ``(metrics, failures)``."""
     rules = tol["rules"]
     metrics = []
     failures = []
@@ -176,7 +176,7 @@ def compare_case(case, tol, status, phreeqc_rows):
         return entry
 
     if not g_ok:
-        # GeoChem 未产出状态：记录为一个失败，不做数值比较
+        # Record one failure and skip numerical comparisons when GeoChem produces no state.
         entry = metric(case_id, "geochem_status", g.get("status"), "ok", False, None,
                        "missing", case)
         metrics.append(entry)
@@ -260,9 +260,9 @@ def compare_case(case, tol, status, phreeqc_rows):
         g_mol = None if g_phase is None else g_phase["remaining_mol"]
         near_zero = rules["near_zero_phase_mol_abs"]
         if g_mol is None and p_mol is not None and abs(p_mol) <= near_zero:
-            # GeoChem 未记录该相（已完全溶解），PHREEQC 也 ≈0：两端一致认为该相消失。
-            # 这是一致性观察，**不是数值比对**——按计划"缺失值不得当作通过"，
-            # 记为 ok=None（不计通过也不计失败），单独统计为 absent_both。
+            # GeoChem omits the fully dissolved phase and PHREEQC reports approximately zero. Both indicate absence.
+            # This agreement has no numerical comparison. The plan excludes missing values from passes,
+            # so record ok=None and count it separately as absent_both.
             metrics.append(metric(case_id, "phase_{}.mol".format(name), None, p_mol,
                                   None, None, "absent_both", case))
         else:
@@ -273,11 +273,11 @@ def compare_case(case, tol, status, phreeqc_rows):
 
 
 def compare_temperature_path(case, tol, steps_csv, phreeqc_rows):
-    """温度路径的全部步状态。
+    """Compare every state along the temperature path.
 
-    相名与元素名一律从案例清单读取，**不硬编码任何矿物名或元素名**
-    （计划明令禁止矿物/案例硬编码）。列名约定与 ``geochem/run_cases.jl`` 的
-    ``write_temperature_path`` 一一对应。
+    Read phase and element names exclusively from the case manifest.
+    The plan forbids hard-coding minerals or cases. Column names correspond to
+    ``write_temperature_path`` in ``geochem/run_cases.jl``.
     """
     rules = tol["rules"]
     metrics = []
@@ -287,7 +287,7 @@ def compare_temperature_path(case, tol, steps_csv, phreeqc_rows):
     elements = list(case.get("compare_totals") or [])
     with open(steps_csv, newline="", encoding="utf-8") as handle:
         steps = list(csv.DictReader(handle))
-    # PHREEQC 第 1 行是初始溶液，之后每一行对应一个温度步
+    # The first PHREEQC row is the initial solution. Each subsequent row is one temperature step.
     if len(phreeqc_rows) - 1 != len(steps):
         entry = metric(case_id, "temperature_path.stage_count", len(steps),
                        len(phreeqc_rows) - 1, False, None, "missing", case)
@@ -326,7 +326,7 @@ def compare_temperature_path(case, tol, steps_csv, phreeqc_rows):
                 rules["near_zero_phase_mol_abs"]))
         for name, gv, pv, rel_tol, abs_tol, near_zero_abs in pairs:
             if gv is None and pv is not None and abs(pv) <= near_zero_abs:
-                # 与最终状态同口径：两端都认为该相消失 → 一致性观察，不是数值比对
+                # Apply the same rule as at the final state. Mutual phase absence is an agreement without a numerical comparison.
                 metrics.append(metric(case_id, "step{}.{}".format(index, name), None, pv,
                                       None, None, "absent_both", case))
                 continue
@@ -364,9 +364,9 @@ def main(argv=None):
         try:
             _, rows = ps.parse_selected(csv_path)
         except ps.SelectedOutputError as exc:
-            # 注意：这里必须传真正的 case 字典（或 None），不能传字符串。
-            # 传字符串会让 declared() -> expanded_issues() 对 str 调 .get 抛 AttributeError，
-            # 导致"参考端输出坏了"这种最需要被记录的情况反而让比较器崩溃。
+            # Pass a case dictionary or None. A string causes `declared() -> expanded_issues()`
+            # to call .get on a str and raise AttributeError,
+            # which would crash the comparator before it can record the invalid reference output.
             entry = metric(case["id"], "phreeqc_selected_output", None, None, False,
                            None, "missing", case)
             entry["detail"] = str(exc)
@@ -378,7 +378,7 @@ def main(argv=None):
             continue
 
         metrics, failures = compare_case(case, tol, status, rows)
-        # 需要逐步比对的案例由清单的 all_stages_required 标志决定，不硬编码案例号
+        # Read all_stages_required from the case manifest to select stepwise comparisons.
         semantics = case.get("stage_semantics") or {}
         if semantics.get("all_stages_required") is True:
             steps = out / "geochem" / (stem + "_steps.csv")
@@ -411,7 +411,7 @@ def main(argv=None):
             "passed": not failures,
         })
 
-    # 相对基线的失败增减
+    # New and resolved failures relative to the baseline
     new_failures, resolved_failures = [], []
     if args.baseline:
         base_path = pathlib.Path(args.baseline) / "known_failures.json"
@@ -421,9 +421,9 @@ def main(argv=None):
             new_failures = sorted(now - base)
             resolved_failures = sorted(base - now)
 
-    # 失败按"物理性质"归类（categorize 由指标名推导，与案例声明无关），
-    # 同时单独记录该失败是否落在案例 known_issues 的声明范围内。
-    # 两者必须分开：否则新出现的失败会被已有声明"吞掉"，无法被审计发现。
+    # Classify failures by physical type using the metric name, independently of case declarations.
+    # Record separately whether the case's known_issues covers the failure.
+    # This keeps newly observed failures visible even when a known issue applies.
     by_category = {}
     by_declared = {"declared": [], "undeclared": []}
     for f in all_failures:
@@ -432,7 +432,7 @@ def main(argv=None):
         by_category.setdefault(f.get("category") or "unclassified", []).append(record)
         by_declared["declared" if f.get("declared") else "undeclared"].append(record)
 
-    # "两端都认为该相已消失"的一致性观察：既不算通过也不算失败，必须单独可见。
+    # Report mutual phase absence separately from passes and failures.
     absent_both = [{"case_id": m["case_id"], "metric": m["metric"]}
                    for m in all_metrics if m["comparison"] == "absent_both"]
     unresolved_pe = [{"case_id": m["case_id"], "metric": m["metric"],
