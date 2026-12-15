@@ -2,7 +2,7 @@
 
 julia_version = "1.12.6"
 manifest_format = "2.0"
-project_hash = "cc33c617dbb9a3cbfe6f48029bc8af697232ab20"
+project_hash = "228646f81bdde953bc384c658c22bc4f099b57ca"
 
 [[deps.Artifacts]]
 uuid = "56f22d72-fd6d-98f1-02f0-08ddc0907c33"
@@ -52,12 +52,6 @@ version = "1.4.1"
 
     [deps.ForwardDiff.weakdeps]
     StaticArrays = "90137ffa-7385-5640-81b9-e52037218182"
-
-[[deps.Solvio]]
-deps = ["ForwardDiff", "JSON3", "LinearAlgebra", "Printf"]
-path = "."
-uuid = "bdbdcdc3-65a8-4cf6-b08f-2db2690eaba5"
-version = "0.2.0"
 
 [[deps.IrrationalConstants]]
 git-tree-sha1 = "b2d91fe939cae05960e760110b328288867b5758"
@@ -169,6 +163,12 @@ version = "1.11.0"
 [[deps.SHA]]
 uuid = "ea8e919c-243c-51af-8825-aaa63cd721ce"
 version = "0.7.0"
+
+[[deps.Solvio]]
+deps = ["ForwardDiff", "JSON3", "LinearAlgebra", "Printf"]
+path = "."
+uuid = "bdbdcdc3-65a8-4cf6-b08f-2db2690eaba5"
+version = "0.2.1"
 
 [[deps.SpecialFunctions]]
 deps = ["IrrationalConstants", "LogExpFunctions", "OpenLibm_jll", "OpenSpecFun_jll"]

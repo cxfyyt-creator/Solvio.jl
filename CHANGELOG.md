@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.2.1 - 2026-12-15
+
+### Changed
+
+- The Julia package is now named Solvio. The package UUID is unchanged.
+- Solver diagnostics and input errors use English throughout. The adaptive
+  solver and the primary solver share the messages used for recovery.
+- Benchmark reports consume the English solver messages directly.
+
+### Added
+
+- Regression tests distinguish an infeasible initial water mass from an early
+  stop caused by excessive water activity. Both paths recover the cold solution.
+- CI runs the database converter tests and all five examples, including the
+  four-thread batch example.
+- Added a contribution guide and issue forms for numerical discrepancies,
+  bugs and feature requests.
+
 ## 0.2.0 - 2026-12-10
 
 ### Added

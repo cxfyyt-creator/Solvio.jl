@@ -6,6 +6,6 @@ authors:
   - given-names: Xinfeng
     family-names: Cai
     affiliation: "School of Sustainable Energy and Resources, Nanjing University"
-version: "0.2.0"
+version: "0.2.1"
 repository-code: "https://github.com/cxfyyt-creator/Solvio.jl"
 license: MIT
