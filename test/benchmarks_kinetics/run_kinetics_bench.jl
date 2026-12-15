@@ -1,7 +1,7 @@
-using GeoChem, ForwardDiff, LinearAlgebra, SHA, Statistics
+using Solvio, ForwardDiff, LinearAlgebra, SHA, Statistics
 include("cases.jl")
 
-const INSTALL=get(ENV,"GEOCHEM_PHREEQC_DIR",raw"C:\Program Files\USGS\phreeqc-3.8.6-17100-x64")
+const INSTALL=get(ENV, "SOLVIO_PHREEQC_DIR", get(ENV,"GEOCHEM_PHREEQC_DIR",raw"C:\Program Files\USGS\phreeqc-3.8.6-17100-x64"))
 const EXE=joinpath(INSTALL,"bin","ClrRelease","phreeqc.exe")
 const DAT=joinpath(INSTALL,"database","phreeqc.dat")
 const DEFAULT_OPTIONS=(dt0=.1,dt_min=1e-10,dt_max=2e7,rtol=2e-6,atol=1e-13)
@@ -51,7 +51,7 @@ function kinetic_comparison(c,k,z,ph)
     sulfur=zeros(nspecies(gs))
     if c.redox
         sv=compile_system(gs.database;elements=["S(6)","Fe","Na","Cl","C(4)","Ca"],redox_mode=:fixed)
-        sidx=GeoChem._pool_index(sv,"S(6)")
+        sidx=Solvio._pool_index(sv,"S(6)")
         for (i,name) in enumerate(gs.species_names)
             at=species_index(sv,name)
             at===nothing || (sulfur[i]=sv.elem_matrix[sidx,at])
@@ -61,13 +61,13 @@ function kinetic_comparison(c,k,z,ph)
         ref=c.redox ? ph.accepted[j] : j==1 ? ph.initial : ph.accepted[j-1]
         val(name)=parse(Float64,ref[name])
         pe=r.pe_final
-        ca=sum(r.molality.*view(gs.elem_matrix,GeoChem._pool_index(gs,"Ca"),:))
+        ca=sum(r.molality.*view(gs.elem_matrix,Solvio._pool_index(gs,"Ca"),:))
         ca_ref=val("Ca")
         fe=0.
         sulfate=0.
         go=0.
         if c.redox
-            fe=dot(view(gs.elem_matrix,GeoChem._pool_index(gs,"Fe"),:),r.molality)
+            fe=dot(view(gs.elem_matrix,Solvio._pool_index(gs,"Fe"),:),r.molality)
             sulfate=dot(sulfur,r.molality)
             go=r.phase_moles[phase_index(gs,"Goethite")]
         end
@@ -84,7 +84,7 @@ function kinetic_comparison(c,k,z,ph)
                  geo_n=n,ref_n=n_ref,geo_si=si,ref_si=si_ref> -99.98 ? si_ref : nothing,
                  abs_pH=abs(r.pH-val("pH")),abs_pe=c.redox && pe!==nothing ? abs(pe-val("pe")) : nothing,
                  abs_mol=abs(n-n_ref),abs_si=si_ref> -99.98 ? abs(si-si_ref) : nothing,
-                 balance=GeoChem._kinetic_balance(k,z.moles[:,j],r),pe_status=r.pe_status))
+                 balance=Solvio._kinetic_balance(k,z.moles[:,j],r),pe_status=r.pe_status))
         end
     end
     return rows
@@ -115,7 +115,7 @@ function bigint_reference(k,n,result)
         initial_inventory=BigFloat.(k.initial_inventory)
         initial_stock=BigFloat.(k.initial_moles)
         stoichiometry=BigFloat.(k.stoichiometry)
-        native_problem(n)=GeoChem._inventory_problem(k,initial_inventory+stoichiometry*(initial_stock-n))
+        native_problem(n)=Solvio._inventory_problem(k,initial_inventory+stoichiometry*(initial_stock-n))
         r(x,p)=residual!(similar(x),x,p,sys,layout,ws)
         p0=native_problem(n0)
         anchor=r(x0,p0)
@@ -192,14 +192,14 @@ display_num(x)=string(x)
 row(io,cells...)=println(io,"| ",join(display_num.(cells)," | ")," |")
 function write_report(path,summary,jacs)
     open(path,"w") do io
-        println(io,"# GeoChem differentiable mineral kinetics benchmarks\n")
-        println(io,"GeoChem PEA/BDF2 and local USGS PHREEQC 3.8.6-17100/CVODE use the same initial mol/kgw, temperature, pressure, chemical formulas, and mineral inventories. Each high-precision reference table reproduced byte for byte in a separate run. GeoChem timings exclude JIT warmup. PHREEQC timings include one process startup.\n")
-        println(io,"| Scenario | Time points | Max ΔpH | Max Δpe | Max Δn mol | Max element, O, H−2O, and charge balance error mol | Accepted / rejected steps | GeoChem s | PHREEQC s |")
+        println(io,"# Solvio differentiable mineral kinetics benchmarks\n")
+        println(io,"Solvio PEA/BDF2 and local USGS PHREEQC 3.8.6-17100/CVODE use the same initial mol/kgw, temperature, pressure, chemical formulas, and mineral inventories. Each high-precision reference table reproduced byte for byte in a separate run. Solvio timings exclude JIT warmup. PHREEQC timings include one process startup.\n")
+        println(io,"| Scenario | Time points | Max ΔpH | Max Δpe | Max Δn mol | Max element, O, H−2O, and charge balance error mol | Accepted / rejected steps | Solvio s | PHREEQC s |")
         println(io,"|---|---:|---:|---:|---:|---:|---:|---:|---:|")
         for s in summary
             row(io,s.case,s.points,s.dpH,s.dpe,s.dn,s.balance,"$(s.accepted)/$(s.rejected)",s.geo_s,s.ph_s)
         end
-        println(io,"\n- K1 and K3 use the distributed calcite PWP rate law. K2 uses the same PK2004 TST parameters and CO₂ fugacity proxy for the carbonate mechanism in both engines. K4 uses the distributed Williamson–Rimstidt pyrite oxidation law and fast-equilibrium Goethite. The inventory balance is the largest absolute GeoChem closure error across accepted steps. K4's max Δn includes Goethite.")
+        println(io,"\n- K1 and K3 use the distributed calcite PWP rate law. K2 uses the same PK2004 TST parameters and CO₂ fugacity proxy for the carbonate mechanism in both engines. K4 uses the distributed Williamson–Rimstidt pyrite oxidation law and fast-equilibrium Goethite. The inventory balance is the largest absolute Solvio closure error across accepted steps. K4's max Δn includes Goethite.")
         k1,k2,k3,k4=summary
         println(io,"- K1 max ΔCa ",display_num(k1.dca)," mol/kgw and max ΔSI(Calcite) ",display_num(k1.dsi),".")
         println(io,"- K3 PHREEQC last positive and first zero Calcite inventory checkpoints: ",
@@ -229,7 +229,7 @@ function write_report(path,summary,jacs)
 end
 
 function main()
-    isfile(EXE) && isfile(DAT) || error("install PHREEQC 3.8.6-17100 or set GEOCHEM_PHREEQC_DIR")
+    isfile(EXE) && isfile(DAT) || error("install PHREEQC 3.8.6-17100 or set SOLVIO_PHREEQC_DIR")
     all(name->isdir(get(ENV,name,"")) && !occursin(r"[\s#]",ENV[name]),("TEMP","TMP")) ||
         error("TEMP/TMP need a clean path")
     BLAS.set_num_threads(1)

@@ -1,5 +1,5 @@
 @testset "Davies, extended Debye–Hückel, and water activity" begin
-    gamma = GeoChem.species_log10_gamma
+    gamma = Solvio.species_log10_gamma
     sys = thermo_test_system()
     db = load_database(:phreeqc)
     @test db.species["Ca+2"].gflag == 2
@@ -124,15 +124,15 @@ end
     @test delta[species_index(full,h)] ≈ psi*mc*ma + 2theta*mc
     osmot = lambda*mn^2/2 + zeta*mn*mc*ma + psi*mc*mh*ma + theta*mc*mh
     @test log(actual[end]/ideal_terms[end]) ≈ -2osmot/55.50837
-    @test GeoChem._pitzer_alpha(:b1, 2., -2.) == 1.4
-    @test GeoChem._pitzer_alpha(:b1, 4., -2.) == 2.
-    @test GeoChem._pitzer_alpha(:b2, 2., -1.) == GeoChem._pitzer_alpha(:b2, 2., -2.) == 12.
-    @test GeoChem._pitzer_alpha(:b2, 3., -2.) == GeoChem._pitzer_alpha(:b2, 4., -2.) == 50.
-    @test GeoChem._pitzer_g_gp(0.) == (1., 0.)
-    @test ForwardDiff.derivative(y -> first(GeoChem._pitzer_g_gp(y)), 0.) ≈ -2/3
+    @test Solvio._pitzer_alpha(:b1, 2., -2.) == 1.4
+    @test Solvio._pitzer_alpha(:b1, 4., -2.) == 2.
+    @test Solvio._pitzer_alpha(:b2, 2., -1.) == Solvio._pitzer_alpha(:b2, 2., -2.) == 12.
+    @test Solvio._pitzer_alpha(:b2, 3., -2.) == Solvio._pitzer_alpha(:b2, 4., -2.) == 50.
+    @test Solvio._pitzer_g_gp(0.) == (1., 0.)
+    @test ForwardDiff.derivative(y -> first(Solvio._pitzer_g_gp(y)), 0.) ≈ -2/3
     for x in (1e-9, prevfloat(0.125), nextfloat(0.125), 2.)
-        g, gp = GeoChem._pitzer_g_gp(x)
-        @test gp ≈ (x/2) * ForwardDiff.derivative(y -> first(GeoChem._pitzer_g_gp(y)), x)
+        g, gp = Solvio._pitzer_g_gp(x)
+        @test gp ≈ (x/2) * ForwardDiff.derivative(y -> first(Solvio._pitzer_g_gp(y)), x)
         @test g + gp ≈ exp(-x)
     end
 end

@@ -1,5 +1,5 @@
 # Both engines use these model definitions. BASIC is emitted only as a native
-# PHREEQC reference deck; the GeoChem implementation is ordinary Julia.
+# PHREEQC reference deck; the Solvio implementation is ordinary Julia.
 struct MineralSpec{L<:AbstractRateLaw}
     phase::String
     stock::Float64
@@ -76,7 +76,7 @@ function kinetic_problem(c)
         sys=compile_system(db;elements=["Na","Cl","C(4)","Ca","S","Fe"],phases,redox_mode=:free)
         b=zeros(nelements(sys))
         for (label,n) in zip(fixed.elements,aq.problem.b_elements)
-            b[GeoChem._pool_index(sys,label)]+=n
+            b[Solvio._pool_index(sys,label)]+=n
         end
         o2=species_index(fixed,"O2")
         delta=c.oxygen-(o2===nothing ? 0. : aq.moles[o2])

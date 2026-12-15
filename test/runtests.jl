@@ -1,9 +1,9 @@
 using Test
 using JSON3
 
-@testset "GeoChem module loading" begin
-    @test_logs min_level=Base.CoreLogging.Warn @eval using GeoChem
-    @test nameof(GeoChem) === :GeoChem
+@testset "Solvio module loading" begin
+    @test_logs min_level=Base.CoreLogging.Warn @eval using Solvio
+    @test nameof(Solvio) === :Solvio
 end
 
 @testset "Four database snapshots" begin

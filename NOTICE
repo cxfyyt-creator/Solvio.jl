@@ -1,4 +1,4 @@
-GeoChem.jl v0.2 includes thermodynamic data derived from the U.S. Geological
+Solvio.jl v0.2 includes thermodynamic data derived from the U.S. Geological
 Survey (USGS) PHREEQC distribution. We acknowledge the USGS and the authors
 David L. Parkhurst and C. A. J. Appelo.
 
@@ -14,7 +14,7 @@ https://water.usgs.gov/water-resources/software/PHREEQC/Phreeqc_UserRightsNotice
 Original PHREEQC software and databases
 https://www.usgs.gov/software/phreeqc-version-3/
 
-The MIT license in LICENSE applies to GeoChem.jl's own work. See the
+The MIT license in LICENSE applies to Solvio.jl's own work. See the
 USGS notice for the terms applicable to the PHREEQC materials.
 
 --- Upstream PHREEQC distribution notice ---

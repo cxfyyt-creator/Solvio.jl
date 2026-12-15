@@ -15,7 +15,7 @@ function ext_rain_problem(loss)
     sys = compile_system(db; elements, redox_mode=:free)
     b = zeros(nelements(sys))
     for (i, label) in pairs(independent.elements)
-        b[GeoChem._pool_index(sys, label)] += initial.problem.b_elements[i]
+        b[Solvio._pool_index(sys, label)] += initial.problem.b_elements[i]
     end
     seed = ExtensiveProblem(sys; b_elements=b, B_O=initial.problem.B_O, B_H2O=initial.problem.B_H2O,
                            Q_target=initial.problem.Q_target, pH_prescribed=4.5, redox_supported=true)

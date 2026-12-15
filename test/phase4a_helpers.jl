@@ -1,4 +1,4 @@
-using GeoChem
+using Solvio
 using LinearAlgebra
 
 function phase4a_mineral_case(label)
@@ -54,7 +54,7 @@ end
 function phase4a_perturbation(sys, p, map, u)
     Q = map.Q_target == 0 ? p.Q_target : u[map.Q_target]
     targets = map.include_si_targets ? u[map.si_targets] : p.si_inputs
-    return GeoChem._rebuild_problem(sys,p;tc=u[1],patm=u[2],b_elements=u[map.b_elements],
+    return Solvio._rebuild_problem(sys,p;tc=u[1],patm=u[2],b_elements=u[map.b_elements],
                                     B_O=u[map.B_O],B_H2O=u[map.B_H2O],
                                     Q_target=Q,si_targets=targets)
 end
@@ -71,7 +71,7 @@ end
 
 # Use Richardson extrapolation with two central-difference step sizes to cancel O(h²) error. Each perturbation must converge on the same physical branch.
 function phase4a_finite_difference(sys,res,map; richardson=true, steps=nothing)
-    u = GeoChem._pack_sensitivity_parameters!(zeros(length(map)),res.problem,map)
+    u = Solvio._pack_sensitivity_parameters!(zeros(length(map)),res.problem,map)
     h = steps === nothing ? phase4a_fd_steps(u,map) : steps
     report_pe = res.pe_status === :identified
     y0 = phase4a_observations(res;report_pe)
@@ -84,7 +84,7 @@ function phase4a_finite_difference(sys,res,map; richardson=true, steps=nothing)
         if res.pe_status === :unresolved
             # Compare the certified reduced model, whose frozen gauge is fixed.
             # An independent H−2O perturbation may identify pe in the full model.
-            problem = GeoChem._rebuild_problem(sys,problem; freeze_pe=true,
+            problem = Solvio._rebuild_problem(sys,problem; freeze_pe=true,
                                                pe_prescribed=-res.x[res.layout.mh])
         end
         candidate = equilibrate(sys,problem;x0=res.x,solver)
@@ -132,7 +132,7 @@ end
 function phase4a_high_precision_difference(sys,res,map)
     return setprecision(BigFloat,256) do
         n = length(res.x)
-        u = GeoChem._pack_sensitivity_parameters!(zeros(BigFloat,length(map)),res.problem,map)
+        u = Solvio._pack_sensitivity_parameters!(zeros(BigFloat,length(map)),res.problem,map)
         source = BigFloat.(res.x)
         base = phase4a_perturbation(sys,res.problem,map,u)
         work = EquilibriumWorkspace(sys,BigFloat)

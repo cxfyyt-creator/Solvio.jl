@@ -1,4 +1,4 @@
-using GeoChem, JSON3, LinearAlgebra, SHA, Statistics
+using Solvio, JSON3, LinearAlgebra, SHA, Statistics
 
 include("inputs.jl")
 include("report.jl")
@@ -26,7 +26,7 @@ function quality(p,z)
     ws = EquilibriumWorkspace(sys)
     r = residual!(similar(z.x),z.x,prob,sys,layout,ws)
     physical = physical_convergence_check(z.x,prob,sys,layout,ws)
-    polished = GeoChem._inventory_polished(r,prob,layout)
+    polished = Solvio._inventory_polished(r,prob,layout)
     rows = [e for e in layout.mb if e != layout.charge_element_idx]
     enforced = vcat(collect(layout.mb),layout.fixed[layout.cb] ? Int[] : [layout.cb],
                     layout.fixed[layout.mh2o] ? Int[] : [layout.mh2o],
@@ -36,7 +36,7 @@ function quality(p,z)
         stock = FrozenSecond.inventory(sys,z.moles,z.phase_moles)
         q = abs(stock.q-prob.B_H2O)
         balance = max(balance,q)
-        polished &= q <= GeoChem._inventory_accuracy(prob.B_H2O)
+        polished &= q <= Solvio._inventory_accuracy(prob.B_H2O)
     end
     delta_pH = haskey(p.reference,"pH") ? z.pH-p.reference["pH"] : missing
     delta_pe = z.pe_final !== nothing && haskey(p.reference,"pe") ? z.pe_final-p.reference["pe"] : missing
@@ -67,7 +67,7 @@ const MISSING_QUALITY = (;physical=false,polished=false,balance=missing,delta_pH
 
 function output_row(p, solver, trial)
     z = trial.result
-    q = z === nothing || !GeoChem._valid_coordinates(z.x,z.layout) ? MISSING_QUALITY : quality(p,z)
+    q = z === nothing || !Solvio._valid_coordinates(z.x,z.layout) ? MISSING_QUALITY : quality(p,z)
     ok = z !== nothing && z.converged && q.physical && q.polished
     reason = z !== nothing && z.converged && !ok ? "independent physical or absolute conservation check failed" : benchmark_reason(trial.reason)
     return (;family=p.family,case=p.case,step=p.step,archive_mode=p.archive_mode,counted=true,

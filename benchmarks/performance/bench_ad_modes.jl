@@ -108,7 +108,7 @@ function finite_difference(c,map,u;factor=1.0)
         function perturbed(v)
             p=phase4a_perturbation(sys,c.p,map,v)
             if r.pe_status===:unresolved
-                p=GeoChem._rebuild_problem(sys,p;freeze_pe=true,pe_prescribed=-r.x[r.layout.mh])
+                p=Solvio._rebuild_problem(sys,p;freeze_pe=true,pe_prescribed=-r.x[r.layout.mh])
             end
             return equilibrate(sys,p;x0=r.x,solver=LMANCPSolver())
         end
@@ -148,7 +148,7 @@ end
 
 function assess(c)
     map=SensitivityParamMap(c.sys;include_Q_target=true,include_si_targets=true)
-    u=GeoChem._pack_sensitivity_parameters!(zeros(length(map)),c.r.problem,map)
+    u=Solvio._pack_sensitivity_parameters!(zeros(length(map)),c.r.problem,map)
     ref=phase4a_high_precision_difference(c.sys,c.r,map)
     methods=(("implicit",()->implicit_mode(c)),("unrolled",()->unrolled(c,map,u)),
              ("central_fd",()->finite_difference(c,map,u)))
@@ -165,7 +165,7 @@ function assess(c)
         h=c.unreduced ? CoordinateLayout(c.sys,c.p;freeze_pe=false) : c.r.layout
         rj=similar(c.r.x)
         J=zeros(length(rj),length(rj))
-        fun,config=GeoChem._jacobian_workspace(c.sys,c.p,h,c.r.x,rj)
+        fun,config=Solvio._jacobian_workspace(c.sys,c.p,h,c.r.x,rj)
         ForwardDiff.jacobian!(J,fun,rj,c.r.x,config,Val(false))
         status=t.value.status
         push!(rows,(;case=c.id,method=m,time_us=t.us,bytes=t.bytes,relative_to_implicit=t.us/first(timed).us,

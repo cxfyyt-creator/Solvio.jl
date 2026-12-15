@@ -75,7 +75,7 @@ end
         @test warm == bytes_dual == 0
         println("RESIDUAL_ALLOC_BYTES ", name, " ", (warm,bytes_dual))
     end
-    @test isfinite(ForwardDiff.derivative(a -> GeoChem._fb_residual(a, zero(a)),0.))
+    @test isfinite(ForwardDiff.derivative(a -> Solvio._fb_residual(a, zero(a)),0.))
 end
 
 @testset "PR gas phases, extensive-input AD, and infeasibility checks" begin
@@ -153,8 +153,8 @@ include("redox_cases.jl")
         @test result.pe_status === :identified
         @test something(result.pe_final, Inf) ≈ pe atol=1e-4
         @test result.phase_moles[phase_index(sys, "Gypsum")] ≈ gypsum atol=1e-6
-        shifted = GeoChem._rebuild_problem(sys,prob; phase_start=zeros(nphases(sys)))
-        @test result.pe_err_bound == GeoChem._pe_error_bound(sys,shifted,result.layout,result.x)
+        shifted = Solvio._rebuild_problem(sys,prob; phase_start=zeros(nphases(sys)))
+        @test result.pe_err_bound == Solvio._pe_error_bound(sys,shifted,result.layout,result.x)
     end
 end
 
@@ -185,7 +185,7 @@ end
         r = speciate(llnl, Dict("Na"=>0.5,"Cl"=>0.5,"Ca"=>0.01,"C(4)"=>0.002);
                      tc=75.0, patm=50.0, pH=8.22, pe=8.451)
         x = T === Float64 ? r.x : [ForwardDiff.Dual(v,0.2) for v in r.x]
-        prob = GeoChem._rebuild_problem(llnl,r.problem; tc=t, patm=p)
+        prob = Solvio._rebuild_problem(llnl,r.problem; tc=t, patm=p)
         resid = solver_residual_allocation(similar(x), x, prob, llnl, r.layout, EquilibriumWorkspace(llnl,T))
         @test (gammas,standard,salted,thermo...,resid) == (0,0,0,0,0,0)
         println("EXT_ALLOC_BYTES ",T," LLNL/standard/Pitzer/logK_species/logK_phase/LLNL_residual=",

@@ -17,9 +17,9 @@ function sampled_fd(r,map,columns)
     setprecision(BigFloat,256) do
         sys,l=r.system,r.layout
         x=BigFloat.(r.x); n=length(x)
-        u=GeoChem._pack_sensitivity_parameters!(zeros(BigFloat,length(map)),r.problem,map)
+        u=Solvio._pack_sensitivity_parameters!(zeros(BigFloat,length(map)),r.problem,map)
         work=EquilibriumWorkspace(sys,BigFloat)
-        build(v)=GeoChem._rebuild_problem(sys,r.problem; tc=v[1],patm=v[2],b_elements=v[map.b_elements],
+        build(v)=Solvio._rebuild_problem(sys,r.problem; tc=v[1],patm=v[2],b_elements=v[map.b_elements],
                                           B_O=v[map.B_O], B_H2O=v[map.B_H2O])
         f(x,p)=residual!(zeros(BigFloat,n),x,p,sys,l,work)
         p=build(u)

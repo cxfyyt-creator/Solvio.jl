@@ -1,11 +1,11 @@
 cff-version: 1.2.0
-message: "If you use GeoChem.jl in your research, please cite this software."
-title: "GeoChem.jl"
+message: "If you use Solvio.jl in your research, please cite this software."
+title: "Solvio.jl"
 type: software
 authors:
   - given-names: Xinfeng
     family-names: Cai
     affiliation: "School of Sustainable Energy and Resources, Nanjing University"
 version: "0.2.0"
-date-released: "2026-12-10"
+repository-code: "https://github.com/cxfyyt-creator/Solvio.jl"
 license: MIT

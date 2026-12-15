@@ -38,11 +38,11 @@ def make_report(run,steps,metrics,anomalies,summary):
     lines=[
         "# Second PHREEQC extended benchmark audit",
         "",
-        f"GeoChem baseline {prov['git_head']}. The local USGS PHREEQC 3.8.6-17100 generated the references. "
+        f"Solvio baseline {prov['git_head']}. The local USGS PHREEQC 3.8.6-17100 generated the references. "
         f"All {sum(r['same_bytes'] for r in ph.values())}/{len(ph)} high-precision tables reproduced byte for byte in separate temporary directories."
-        "The GeoChem runs used the default LMANCPSolver and one Julia and BLAS thread each.",
+        "The Solvio runs used the default LMANCPSolver and one Julia and BLAS thread each.",
         "",
-        f"Total GeoChem cases: {len(steps)} records, including 13 for each Ext-09 initialization strategy. "
+        f"Total Solvio cases: {len(steps)} records, including 13 for each Ext-09 initialization strategy. "
         "Grid tables contain independent reaction cases. Their initial solutions are stored separately in cases.json. Ext-09 and Ext-10 include their initial solutions."
         "Case times sum initialization and solve time for the row, including initial JIT compilation. Failure tracing and extra diagnostics are timed separately.",
         "",
@@ -101,13 +101,13 @@ def make_report(run,steps,metrics,anomalies,summary):
                 bits.append(field)
         lines.append(f"- {key} workspace JSON differences relative to a fresh conversion of the local DAT: "+"; ".join(bits or ["0"])+".")
     wateq=[r for r in dbhits if r["database"]=="wateq4f" and (r["phreeqc_max_molality_pqo"] or 0)>0]
-    lines.append("\n[database_hits.csv](database_hits.csv) records compiled GeoChem species and species present in the PHREEQC text output."
+    lines.append("\n[database_hits.csv](database_hits.csv) records compiled Solvio species and species present in the PHREEQC text output."
                  " Text concentrations have low precision and serve for screening. For Pitzer H⁺, only the diffusion coefficient dw differs; the current equilibrium and activity paths do not read it."
                  " None of the LLNL records that differ is active in either engine for this case.")
     if wateq:
         peak=max(wateq,key=lambda r:r["phreeqc_max_molality_pqo"])
         lines.append(f"In WATEQ4F, {len(set(r['species'] for r in wateq))} species with differing records appear in the PHREEQC distribution, "
-                     f"and none appears in GeoChem's compiled subgraph. The peak reference species is {peak['species']} at "
+                     f"and none appears in Solvio's compiled subgraph. The peak reference species is {peak['species']} at "
                      f"{fmt(peak['phreeqc_max_molality_pqo'])} mol/kgw. Examples include a missing opening parenthesis in the uranyl dimer product token, "
                      "and spurious lhs) and S tokens in the old JSON for S5-2. Reachability follows the reaction dependency checks in src/subgraph.jl."
                      " The discrepancies affect trace-species coverage. A warm start using the same database recovers the independent 60 °C cold-start failure.")
@@ -141,7 +141,7 @@ def make_report(run,steps,metrics,anomalies,summary):
         lines.append(f"- For {st['case']} step {st['step']}, the cold start gives I={fmt(st['geochem:I'])} and aw={fmt(st['geochem:aw'])}."
                      f" Restarting from the reference coordinates at the same inventory gives I={fmt(st['reference_x0_I'])} and aw={fmt(st['reference_x0_aw'])}, "
                      f"against reference values I={fmt(st['phreeqc:I'])} and aw={fmt(st['phreeqc:aw'])}."
-                     f" Direct GeoChem evaluation at the PHREEQC composition gives aw={fmt(st['aw_at_reference_m'])}.")
+                     f" Direct Solvio evaluation at the PHREEQC composition gives aw={fmt(st['aw_at_reference_m'])}.")
     lines.extend(["","### Redox and failure diagnostics",""])
     ext09=next(x for x in cases if x["id"]=="ext09")
     for i in (1,6,7,12):

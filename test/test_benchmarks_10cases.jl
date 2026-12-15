@@ -96,7 +96,7 @@ function _audit_inventory(result; aqueous_only=false)
         n = W * BigFloat(result.molality[i])
         iszero(n) && continue
         record = sys.database.species[name]
-        _audit_atoms!(ledger, GeoChem.parse_species_composition(record), n)
+        _audit_atoms!(ledger, Solvio.parse_species_composition(record), n)
         ledger["charge"] += n*BigFloat(record.charge)
     end
     aqueous_only || _audit_add!(ledger, _audit_phase_inventory(result))
@@ -108,7 +108,7 @@ function _audit_target(result)
     ledger = Dict("O"=>BigFloat(prob.B_O), "H-2O"=>BigFloat(prob.B_H2O),
                   "H"=>2BigFloat(prob.B_O)+BigFloat(prob.B_H2O), "charge"=>BigFloat(prob.Q_target))
     for (label, amount) in zip(sys.elements, prob.b_elements)
-        parent = GeoChem._element_parent(label)
+        parent = Solvio._element_parent(label)
         ledger[parent] = get(ledger, parent, BigFloat(0)) + BigFloat(amount)
     end
     return ledger
@@ -133,7 +133,7 @@ function _audit_phase_formulas(sys)
         formula, net = Dict{String,BigFloat}(), Dict{String,BigFloat}()
         _audit_atoms!(formula, parse_formula_strict(record.formula), BigFloat(1))
         for (species, amount) in record.aqueous_stoich
-            atoms = GeoChem.parse_species_composition(sys.database.species[species])
+            atoms = Solvio.parse_species_composition(sys.database.species[species])
             _audit_atoms!(net, atoms, BigFloat(amount))
         end
         worst = max(worst, _audit_difference(formula, net))
@@ -168,13 +168,13 @@ function _benchmark_case(db, case, audits)
             # Compute initial totals from the input concentrations and specified water mass, independently of the solved inventory.
             prescribed = copy(totals[id])
             scale = BigFloat(s.mass_water) * (s.units === :mmol ? BigFloat(1)/1000 : BigFloat(1))
-            adjustable = s.charge_element === nothing ? "" : GeoChem._element_parent(s.charge_element)
+            adjustable = s.charge_element === nothing ? "" : Solvio._element_parent(s.charge_element)
             for key in sys.elements
-                parent = GeoChem._element_parent(key)
+                parent = Solvio._element_parent(key)
                 parent == adjustable || (prescribed[parent] = 0)
             end
             for (key, molality) in s.m
-                parent = GeoChem._element_parent(key)
+                parent = Solvio._element_parent(key)
                 parent == adjustable && continue
                 prescribed[parent] += scale * BigFloat(molality)
             end
@@ -238,7 +238,7 @@ end
 function _benchmark_total(result, element)
     sys = result.system
     aq = sys.elem_matrix * result.moles
-    return sum((aq[i] for i in eachindex(aq) if GeoChem._element_parent(sys.elements[i]) == element); init=0.)
+    return sum((aq[i] for i in eachindex(aq) if Solvio._element_parent(sys.elements[i]) == element); init=0.)
 end
 
 function _comparison_row(result, case)
@@ -292,7 +292,7 @@ end
 
 @testset "Ten archived PHREEQC cases and independent conservation audit" begin
     manifest = JSON3.read(read(joinpath(_BENCHMARK_DIR, "cases.json"), String))
-    out = mktempdir(; prefix="GeoChem_p3_", cleanup=false)
+    out = mktempdir(; prefix="Solvio_p3_", cleanup=false)
     println("BENCHMARK_OUTPUT=", out)
     mkpath(joinpath(out, "geochem"))
     mkpath(joinpath(out, "phreeqc"))
@@ -312,7 +312,7 @@ end
         end
     end
     write(joinpath(out, "geochem", "case_status.json"), JSON3.write(status))
-    python = get(ENV, "GEOCHEM_PYTHON", "python")
+    python = get(ENV, "SOLVIO_PYTHON", get(ENV, "GEOCHEM_PYTHON", "python"))
     command = addenv(Cmd([python, joinpath(_BENCHMARK_DIR, "compare_results.py"), "--output", out]),
                      "PYTHONDONTWRITEBYTECODE"=>"1", "PYTHONUTF8"=>"1")
     comparison = run(ignorestatus(command))

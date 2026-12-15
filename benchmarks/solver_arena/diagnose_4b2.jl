@@ -32,7 +32,7 @@ function trace_trial(sys,l,dx,alpha,trial,ws,value,merit,reason)
     basis=zeros(length(dx))
     caps=map(eachindex(dx)) do i
         basis[i]=dx[i]
-        cap=GeoChem._step_limit(basis,l)
+        cap=Solvio._step_limit(basis,l)
         basis[i]=0.
         return cap
     end
@@ -81,7 +81,7 @@ function install_diagnostic()
         "                dx = scales .* (augmented \\ target)"=>"""
                 Main.DAMPING[] = damping
                 dx = scales .* (augmented \\ target)""")
-    Base.include_string(GeoChem,ls*nw,"4B-1-observational-replay.jl")
+    Base.include_string(Solvio,ls*nw,"4B-1-observational-replay.jl")
 end
 
 function run_diagnostics()
@@ -96,8 +96,8 @@ function run_diagnostics()
         empty!(SEARCH)
         ATTEMPT[]=0
         z=Base.invokelatest() do
-            GeoChem._solve_equilibrium(LMANCPSolver(),p.system,p.problem,p.x0,EquilibriumWorkspace(p.system)) do sys,q,l,x,s,w,b
-                GeoChem._diag4b_newton(sys,q,l,x,s,w;restart_budget=b)
+            Solvio._solve_equilibrium(LMANCPSolver(),p.system,p.problem,p.x0,EquilibriumWorkspace(p.system)) do sys,q,l,x,s,w,b
+                Solvio._diag4b_newton(sys,q,l,x,s,w;restart_budget=b)
             end
         end
         measured=equilibrate(p.system,p.problem;x0=p.x0)

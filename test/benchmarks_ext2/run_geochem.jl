@@ -1,4 +1,4 @@
-using GeoChem, JSON3, LinearAlgebra
+using Solvio, JSON3, LinearAlgebra
 
 safe(x::Real) = isfinite(x) ? x : nothing
 label(s) = replace(s,"(+"=>"(")
@@ -83,7 +83,7 @@ function input_and_stock(case, item)
                        redox_mode=redox ? :free : :nonredox)
     b=zeros(nelements(sys))
     for (e,amount) in zip(initial.system.elements,initial.problem.b_elements)
-        b[GeoChem._pool_index(sys,e)]+=amount
+        b[Solvio._pool_index(sys,e)]+=amount
     end
     # Initial O(0) is an independently specified stock. Match the same absolute O2
     # inventory when transferring the split-valence initial water to the reactive system.
@@ -183,8 +183,8 @@ function path_rows(case,mode)
             elapsed=@elapsed begin
                 p=add_reaction(stock,sys,item.reaction=>item.dose)
                 if seed!==nothing
-                    source=GeoChem._next_seed(seed)
-                    p=GeoChem._rebuild_problem(sys,p;phase_start=source.amounts,
+                    source=Solvio._next_seed(seed)
+                    p=Solvio._rebuild_problem(sys,p;phase_start=source.amounts,
                        mass_water_prescribed=source.water,pH_prescribed=source.pH,pe_prescribed=source.pe)
                 end
                 x0=seed===nothing ? nothing : seed.x
@@ -230,7 +230,7 @@ function run_all(dir)
             (; rows=[],failure_row(err)...)
         end
         reports[case.id]=recorded
-        println(case.id," GeoChem ",count(r->r.converged,recorded.rows),"/",length(recorded.rows))
+        println(case.id," Solvio ",count(r->r.converged,recorded.rows),"/",length(recorded.rows))
         for pt in recorded.rows
             pt.converged || println("  ",pt.mode," step ",pt.index," ",pt.reason)
         end

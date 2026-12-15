@@ -1,4 +1,4 @@
-using GeoChem
+using Solvio
 using JSON3
 using LinearAlgebra
 
@@ -190,7 +190,7 @@ function run_suite(run_dir)
         end
         output[id] = result
         n = count(x -> x.converged, result.points)
-        println(id, " GeoChem converged=", n, "/", length(result.points))
+        println(id, " Solvio converged=", n, "/", length(result.points))
         haskey(result, :case_error) && println("  ", result.case_error)
         for point in result.points
             point.converged || println("  step ", point.step, " ", point.reason)

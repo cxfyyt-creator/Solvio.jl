@@ -1,9 +1,9 @@
-using GeoChem, Test
+using Solvio, Test
 using LinearAlgebra: dot
 
 @testset "Adaptive solver API is available" begin
-    @test isdefined(GeoChem,:AdaptiveEquilibriumSolver)
-    @test isdefined(GeoChem,:AdaptiveDiagnostics)
+    @test isdefined(Solvio,:AdaptiveEquilibriumSolver)
+    @test isdefined(Solvio,:AdaptiveDiagnostics)
 end
 
 @testset "Extreme evaporation preserves inventories during gypsum precipitation" begin
@@ -44,7 +44,7 @@ function adaptive_inventory_ok(z)
     elements=[i for i in 1:nelements(sys) if i!=l.charge_element_idx]
     difference=sys.elem_matrix*z.moles+sys.phase_elem*z.phase_moles-p.b_elements
     return z.converged && physical_convergence_check(z.x,p,sys,l,ws) &&
-           GeoChem._inventory_polished(residual,p,l) &&
+           Solvio._inventory_polished(residual,p,l) &&
            maximum(abs,difference[elements];init=0.)<1e-12 &&
            all(!p.phase_active_mask[i] || z.phase_si[i]-p.si_targets[i]>=-1e-8 ||
                iszero(z.phase_moles[i]) for i in 1:nphases(sys))
@@ -75,7 +75,7 @@ function adaptive_hot_metals()
     sys=compile_system(db;elements=sort!(vcat(collect(initial.elements),["Na"])),phases,redox_mode=:free)
     b=zeros(nelements(sys))
     for (e,n) in zip(initial.elements,r.problem.b_elements)
-        b[GeoChem._pool_index(sys,e)]+=n
+        b[Solvio._pool_index(sys,e)]+=n
     end
     early=ExtensiveProblem(sys;tc=60.,b_elements=b,B_O=r.problem.B_O,B_H2O=r.problem.B_H2O,
             Q_target=r.problem.Q_target,pH_prescribed=2.2,pe_prescribed=11.,redox_supported=true,

@@ -1,7 +1,7 @@
-using GeoChem
+using Solvio
 using Printf
 
-# The CO₂ reservoir target is log₁₀(partial pressure in atm). GeoChem applies
+# The CO₂ reservoir target is log₁₀(partial pressure in atm). Solvio applies
 # the pure-fluid Peng–Robinson coefficient and the aqueous/mineral pressure corrections.
 system = compile_system(load_database(:phreeqc);
     elements=["Na", "Cl", "Ca", "C(4)"], phases=["Calcite", "CO2(g)"], redox_mode=:nonredox)

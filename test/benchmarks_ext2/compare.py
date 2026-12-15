@@ -88,7 +88,7 @@ def classify(c,item,point,metric,alert,changed,chloride_control):
     aux=point.get("checks",{})
     alt=aux.get("reference_seed_diagnostic")
     if alt and alt["converged"] and abs(alt["I"]-item["reference"]["I"])<1e-3:
-        return "3_solution_branch","Same GeoChem problem from PHREEQC coordinates converges to reference-like I"
+        return "3_solution_branch","Same Solvio problem from PHREEQC coordinates converges to reference-like I"
     if (c["group"]=="ext06" and chloride_control and chloride_control["converged"]
             and abs(chloride_control["pH"]-item["reference"]["pH"])<1e-4
             and abs(point["values"]["pH"]-item["reference"]["pH"])>1e-4
@@ -102,7 +102,7 @@ def classify(c,item,point,metric,alert,changed,chloride_control):
         low=aux.get("lk_1atm_ref_I",{}).get(name)
         near=aux.get("lk_ref_I",{}).get(name)
         if low is not None and near is not None and abs(low-lk)<min(1e-4,0.1*abs(near-lk)):
-            return "2_pressure_model","The same GeoChem phase logK at 1 atm is much closer to PHREEQC"
+            return "2_pressure_model","The same Solvio phase logK at 1 atm is much closer to PHREEQC"
         return "2_thermodynamic_model","Phase logK mismatch after evaluating at common temperature, pressure and PHREEQC I"
     if c["group"]=="ext08":
         return "2_thermodynamic_model_coupled","Compare phase logK and 1 atm control; individual propagation not isolated"

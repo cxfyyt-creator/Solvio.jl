@@ -1,4 +1,4 @@
-using GeoChem, Test, ForwardDiff
+using Solvio, Test, ForwardDiff
 
 @testset "PK2004 metadata, alias and rate units" begin
     db=load_kinetics_db()
@@ -80,7 +80,7 @@ end
     a=kinetic_rates_and_jacobian(KineticProblem(smooth,(m,));x0=seed.x)
     @test a.status===:reduced_smooth
     requires=KineticMineral("Quartz",.001,CustomRateLaw((n,x,t,p,a)->n;requires_pe=true))
-    @test_throws GeoChem._KineticFailure kinetic_rates_and_jacobian(KineticProblem(smooth,(requires,));x0=seed.x)
+    @test_throws Solvio._KineticFailure kinetic_rates_and_jacobian(KineticProblem(smooth,(requires,));x0=seed.x)
     function si(amount)
         p=add_reaction(empty,sys,"CaSO4:2H2O"=>amount)
         r=equilibrate(sys,p)

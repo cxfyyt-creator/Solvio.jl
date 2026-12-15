@@ -135,7 +135,7 @@ end
 function write_report(path,official,stress)
     rows = filter(r->r.counted,official)
     open(path,"w") do io
-        println(io,"# GeoChem phase 4B-1 solver arena")
+        println(io,"# Solvio phase 4B-1 solver arena")
         println(io)
         println(io,"The two PHREEQC 3.8.6-17100 archives contain 205 case records. The 13 warm-start Ext-09 records share their inputs and reference values with cold starts. The CSV retains those mappings. Duplicate rows marked `counted=false` are excluded from timings. The statistics cover 192 independent cold-start cases.")
         println(io,"The three backends share the compiled system, absolute inventories, and physical acceptance criteria. A single warmed solve includes internal restarts and free pe trials. Independent physical verification is excluded. Iteration counts are from the final accepted attempt. The final accepted step and scaled residual are reported separately for failures. NCP uses a row-equilibrated residual norm. For xLMA failures the norm includes barrier complementarity. Phase switches count iterates crossing equality of scaled phase amount and undersaturation.")

@@ -15,7 +15,7 @@ function diagnose_zero_chloride(run)
             with_cl=compile_system(db;elements=sort!(["Cl";collect(keys(m))]),redox_mode=:nonredox)
             amended=speciate(with_cl,m;tc=cfg.tc,patm=cfg.patm,pH=cfg.pH,pe=cfg.pe)
             base=amended.problem
-            p=GeoChem._rebuild_problem(sys,stock;B_O=stock.B_O+base.B_O-original.problem.B_O,
+            p=Solvio._rebuild_problem(sys,stock;B_O=stock.B_O+base.B_O-original.problem.B_O,
                 B_H2O=stock.B_H2O+base.B_H2O-original.problem.B_H2O,Q_target=base.Q_target)
             # Only the modeled initial speciation changes. The declared element amounts
             # are still the same and any old/new elemental difference is retained below.

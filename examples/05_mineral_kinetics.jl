@@ -1,4 +1,4 @@
-using GeoChem
+using Solvio
 using Printf
 
 database = load_database(:phreeqc)

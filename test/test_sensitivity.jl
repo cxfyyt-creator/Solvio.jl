@@ -202,11 +202,11 @@ end
     coordinates=copy(r.x)
     coordinates[r.layout.ah2o]=log10(1.05)
     step=(;x=coordinates,success=true,infeasible=false,iterations=0,norm=0.,reason="")
-    corrupt=GeoChem._make_result(sys,r.problem,r.layout,step,r.pe_status)
+    corrupt=Solvio._make_result(sys,r.problem,r.layout,step,r.pe_status)
     @test corrupt.converged && corrupt.water_activity ≈ 1.05
     sen=implicit_sensitivity(sys,corrupt)
     @test sen.certificate.status === :not_converged && !sen.certificate.smooth
     @test all(isnan,sen.dx_du) && all(isnan,sen.dmoles_du)
     ws=EquilibriumWorkspace(sys)
-    @test !GeoChem._physical_check(zeros(length(coordinates)),coordinates,r.problem,r.layout,ws)
+    @test !Solvio._physical_check(zeros(length(coordinates)),coordinates,r.problem,r.layout,ws)
 end

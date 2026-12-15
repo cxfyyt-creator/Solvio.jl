@@ -22,7 +22,7 @@
     for (name, atoms) in (("SO4-2", Dict("S"=>1, "O"=>4)), ("Fe+3", Dict("Fe"=>1)),
                           ("CaHCO3+", Dict("Ca"=>1, "H"=>1, "C"=>1, "O"=>3)),
                           ("CO2", Dict("C"=>1, "O"=>2)), ("e-", Dict()))
-        @test GeoChem.parse_species_composition(db.species[name]) == atoms
+        @test Solvio.parse_species_composition(db.species[name]) == atoms
     end
 end
 
@@ -123,7 +123,7 @@ end
 function fixture_species(name, reactants; products=Dict(name => 1.), balance=Dict{String,Float64}(), logk=0.)
     SpeciesRecord(name, name == "H2O" ? :solvent : name == "e-" ? :electron : :aqueous,
                   0., 0., 0., 0, logk, 0., Float64[], reactants, products,
-                  balance, Float64[], "", GeoChem.NamedLogKTerm[], false)
+                  balance, Float64[], "", Solvio.NamedLogKTerm[], false)
 end
 
 function fixture_db(extra; phases=Dict{String,PhaseRecord}(), masters=Dict("Ca" => ["Ca+2"]))

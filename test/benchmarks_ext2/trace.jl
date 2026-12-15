@@ -35,7 +35,7 @@ function install_trace()
     eq=extract("function equilibrate(solver::LMANCPSolver", "function _pool_index")
     eq=replace(eq,"function equilibrate("=>"function _ext2_trace_equilibrate(",
         "_newton("=>"_ext2_trace_newton(")
-    Base.include_string(GeoChem,lines*newton*eq,"ext2_in_memory_trace.jl")
+    Base.include_string(Solvio,lines*newton*eq,"ext2_in_memory_trace.jl")
     TRACE_READY[]=true
 end
 
@@ -56,7 +56,7 @@ function trace_failure(id,step,mode,sys,p,x0)
     empty!(AUDIT_EVENTS)
     try
         install_trace()
-        r=Base.invokelatest(() -> getfield(GeoChem,:_ext2_trace_equilibrate)(LMANCPSolver(),sys,p;x0))
+        r=Base.invokelatest(() -> getfield(Solvio,:_ext2_trace_equilibrate)(LMANCPSolver(),sys,p;x0))
         AUDIT_TRACES[key]=(converged=r.converged,iterations=r.iterations,residual=safe(r.max_scaled_residual),
                           reason=r.infeasible_reason,events=copy(AUDIT_EVENTS))
     catch err

@@ -1,4 +1,4 @@
-using GeoChem
+using Solvio
 using Printf
 
 mineral_names = ["Gypsum", "Anhydrite", "Halite"]

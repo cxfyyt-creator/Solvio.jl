@@ -1,4 +1,4 @@
-"""Align high-precision PHREEQC rows with GeoChem points and retain every outcome."""
+"""Align high-precision PHREEQC rows with Solvio points and retain every outcome."""
 import csv
 import json
 import math
@@ -118,7 +118,7 @@ def compare(run):
             if point:
                 expected_index = 2*step if case["kind"] == "pressure" else step+1
                 if point["reference_index"] != expected_index:
-                    raise ValueError(f"GeoChem alignment error for {case['id']} step {step}")
+                    raise ValueError(f"Solvio alignment error for {case['id']} step {step}")
             gv = point.get("values", {})
             if case["kind"] == "reaction":
                 cumulative = cumulative + ref["dose"] if case["incremental"] else ref["dose"]
@@ -157,7 +157,7 @@ def compare(run):
     write_csv(run / "metrics.csv", metrics)
     write_csv(run / "summary.csv", summarize(steps, metrics))
     print(f"{len(steps)} aligned states, {len(metrics)} metric rows")
-    print(f"{sum(row['solver_converged'] for row in steps)}/{len(steps)} GeoChem converged")
+    print(f"{sum(row['solver_converged'] for row in steps)}/{len(steps)} Solvio converged")
     return steps
 
 

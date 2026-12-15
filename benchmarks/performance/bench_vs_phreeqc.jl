@@ -1,7 +1,7 @@
 include(joinpath(@__DIR__,"..","solver_arena","run_arena_4b1.jl"))
 
 const TRIALS=5
-const PHREEQC_INSTALL=get(ENV,"GEOCHEM_PHREEQC_DIR",raw"C:\Program Files\USGS\phreeqc-3.8.6-17100-x64")
+const PHREEQC_INSTALL=get(ENV, "SOLVIO_PHREEQC_DIR", get(ENV,"GEOCHEM_PHREEQC_DIR",raw"C:\Program Files\USGS\phreeqc-3.8.6-17100-x64"))
 const PHREEQC_EXE=joinpath(PHREEQC_INSTALL,"bin","ClrRelease","phreeqc.exe")
 
 function prepare_workloads()
@@ -128,7 +128,7 @@ function timed_geo(threaded)
                 I=safe_number(r.ionic_strength),aw=safe_number(r.water_activity),si=safe_number.(r.phase_si),
                 n=safe_number.(r.phase_moles)) for r in z.r]
         output[name]=(;build,solves,both,vals,smooth=count(s->s.certificate.smooth,z.s))
-        println("GeoChem threads=",Threads.nthreads()," ",name," converged=",count(r->r.converged,z.r),"/",length(z.r))
+        println("Solvio threads=",Threads.nthreads()," ",name," converged=",count(r->r.converged,z.r),"/",length(z.r))
         flush(stdout)
     end
     return output
@@ -168,14 +168,14 @@ end
 
 function report_vs(path,timing,checks)
     open(path,"w") do io
-        println(io,"# GeoChem / PHREEQC 3.8.6-17100 absolute runtimes\n")
+        println(io,"# Solvio / PHREEQC 3.8.6-17100 absolute runtimes\n")
         println(io,"Workload A covers 1000 points on a calcite–CO₂ temperature–pressure grid, B covers 500 points for Pitzer mixed-salt evaporation, and C covers 500 points for pyrite oxidation. Each point starts cold. Above 100 °C, workload A starts its pressure sweep at 6 atm to retain the liquid phase.\n")
         println(io,"| Workload | Execution mode | Median s | μs / point | Points / s | Speedup vs PHREEQC |")
         println(io,"|---|---|---:|---:|---:|---:|")
         for r in timing
             mdrow(io,r.workload,r.method,r.seconds,r.us_per_cell,r.cells_s,r.speedup)
         end
-        println(io,"\nEach PHREEQC workload uses one executable invocation. Empty-input startup is measured separately and included in the timings. The PHREEQC batch includes initial speciation, while the same GeoChem inventory preparation is listed separately in the CSV. The solve and full implicit differentiation are each timed five times after JIT warmup with one BLAS thread.\n")
+        println(io,"\nEach PHREEQC workload uses one executable invocation. Empty-input startup is measured separately and included in the timings. The PHREEQC batch includes initial speciation, while the same Solvio inventory preparation is listed separately in the CSV. The solve and full implicit differentiation are each timed five times after JIT warmup with one BLAS thread.\n")
         println(io,"| Workload | Error <1e-4 | Bitwise serial/parallel agreement | Max ΔpH | Max Δpe | Max ΔI | Max ΔSI | Max phase amount difference mol |")
         println(io,"|---|---:|---:|---:|---:|---:|---:|---:|")
         for name in ("A","B","C")
@@ -225,7 +225,7 @@ function main_vs()
                   timing_row(name,"PHREEQC empty startup",1,startup,median(startup),missing,missing))
             for (threads,g) in ((1,g1[name]),(4,g4[name]))
                 for (label,values) in (("solve",g.solves),("solve + full implicit",g.both))
-                    push!(timing,timing_row(name,"GeoChem t$threads "*label,length(configs),values,
+                    push!(timing,timing_row(name,"Solvio t$threads "*label,length(configs),values,
                                           median(t),g.build,g.smooth))
                 end
             end

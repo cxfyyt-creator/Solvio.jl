@@ -18,7 +18,7 @@ end
 const ROOT = normpath(joinpath(@__DIR__,"..",".."))
 const ARCHIVE_FIRST = joinpath(@__DIR__,"reference","phreeqc386_freeze")
 const ARCHIVE_SECOND = joinpath(@__DIR__,"reference","phreeqc386_ext2_freeze")
-const BENCHMARK_OUTPUT = get(ENV,"GEOCHEM_BENCHMARK_OUTPUT",joinpath(ROOT,"benchmarks","runs"))
+const BENCHMARK_OUTPUT = get(ENV, "SOLVIO_BENCHMARK_OUTPUT", get(ENV,"GEOCHEM_BENCHMARK_OUTPUT",joinpath(ROOT,"benchmarks","runs")))
 archived_cases(path) = JSON3.read(read(joinpath(path,"cases.json")))
 numeric_fields(r) = Dict{String,Float64}(string(k)=>v for (k,v) in pairs(r) if v isa Real)
 phase_specs(cfg) = Dict(String(k)=>(Float64(v[1]),Float64(v[2])) for (k,v) in pairs(cfg.phases))
@@ -127,7 +127,7 @@ function seed_perturbations(official)
     for pt in prototypes
         sys,p = pt.system,pt.problem
         layout = CoordinateLayout(sys,p;freeze_pe=true)
-        base = GeoChem._initial_coordinates(sys,p,layout,EquilibriumWorkspace(sys))
+        base = Solvio._initial_coordinates(sys,p,layout,EquilibriumWorkspace(sys))
         for (i,f) in enumerate((0.125,0.25,0.5,1.0)), mask in 0:3
             x = copy(base)
             sign_ph = iszero(mask & 1) ? 1.0 : -1.0
@@ -182,7 +182,7 @@ function transition_band()
         p0 = with_phases(base,sys,enabled)
         mask = copy(p0.phase_active_mask)
         mask[calcium_sulfates] .= false
-        control = GeoChem._rebuild_problem(sys,p0;phase_active_mask=mask)
+        control = Solvio._rebuild_problem(sys,p0;phase_active_mask=mask)
         function affinity(dose)
             r = equilibrate(sys,add_reaction(control,sys,"CaSO4:2H2O"=>dose))
             r.converged || error("Unable to locate calcium sulfate transition at $tc C")

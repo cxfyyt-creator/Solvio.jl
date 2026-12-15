@@ -1,4 +1,4 @@
-using GeoChem, Test, ForwardDiff, JSON3
+using Solvio, Test, ForwardDiff, JSON3
 
 @testset "Phase 4B-1 backend contract" begin
     have_min = try
@@ -9,8 +9,8 @@ using GeoChem, Test, ForwardDiff, JSON3
         false
     end
     @test have_min
-    @test isdefined(GeoChem, :XLMASolver)
-    if have_min && isdefined(GeoChem, :XLMASolver)
+    @test isdefined(Solvio, :XLMASolver)
+    if have_min && isdefined(Solvio, :XLMASolver)
         sys = compile_system(load_database(:phreeqc); elements=["Ca","S(6)"], phases=["Gypsum"])
         water = speciate(sys, Dict("Ca"=>0.001, "S(6)"=>0.001))
         p = with_phases(water, sys, Dict("Gypsum"=>(0.,0.02)))
@@ -28,7 +28,7 @@ end
 
 
 @testset "Min complementarity sign, generalized derivative and allocations" begin
-    phi(a,b) = GeoChem._min_residual(a,b)
+    phi(a,b) = Solvio._min_residual(a,b)
     @test phi(0.4,0.1) == -0.1
     @test phi(-0.4,0.1) == 0.4
     @test ForwardDiff.derivative(a -> phi(a,0.2),0.2) == -1
@@ -50,7 +50,7 @@ function phase4b_compare_equilibria(sys, prob, reference)
         r = equilibrate(sys,prob;solver)
         @test r.converged
         @test physical_convergence_check(r.x,r.problem,sys,r.layout,EquilibriumWorkspace(sys))
-        @test GeoChem._inventory_polished(residual!(similar(r.x),r.x,r.problem,sys,r.layout,EquilibriumWorkspace(sys)),
+        @test Solvio._inventory_polished(residual!(similar(r.x),r.x,r.problem,sys,r.layout,EquilibriumWorkspace(sys)),
                                           r.problem,r.layout)
         @test maximum(abs,sys.elem_matrix*r.moles+sys.phase_elem*r.phase_moles-prob.b_elements) < 1e-12
         @test abs(r.pH-reference.pH) < 1e-7

@@ -46,7 +46,7 @@ surface formulas in a closed 60 °C, 100 atm brine through 1e8 s. K3 exercises
 Calcite exhaustion and Gypsum nucleation. K4 couples Pyrite oxidation with
 fast Goethite and certified free pe. K5 compares the K2 analytical and
 Float64 finite-difference stock Jacobians against a 256-bit local reference.
-The largest reported GeoChem inventory residual among K1–K4 is
+The largest reported Solvio inventory residual among K1–K4 is
 3.2502e-13 mol.
 
 See the [run commands](../benchmarks/README.md) and

@@ -1,5 +1,5 @@
 """Pure Julia geochemical equilibrium, certified implicit sensitivities, and closed mineral kinetics."""
-module GeoChem
+module Solvio
 
 using JSON3
 using LinearAlgebra

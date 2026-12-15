@@ -11,7 +11,6 @@ if ($CleanTemp -match '[\s#]' -or -not (Test-Path -LiteralPath $CleanTemp -PathT
 }
 $env:TEMP = $CleanTemp
 $env:TMP = $CleanTemp
-$env:JULIA_DEPOT_PATH = 'E:\01_projects\GeoChem.jl\.julia_depot;C:\Users\user\.julia'
 $env:JULIA_LOAD_PATH = '@;@stdlib'
 $env:JULIA_PKG_OFFLINE = 'true'
 $repo = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
@@ -30,7 +29,7 @@ try {
     & $Python -X utf8 -B "$PSScriptRoot/reference.py" --install $Install $RunId
     if ($LASTEXITCODE -ne 0) { throw "PHREEQC references or independent replay failed ($LASTEXITCODE)" }
     & $Julia --startup-file=no -t 1 --project=. "$PSScriptRoot/run_geochem.jl" $run
-    if ($LASTEXITCODE -ne 0) { throw "GeoChem runner failed ($LASTEXITCODE)" }
+    if ($LASTEXITCODE -ne 0) { throw "Solvio runner failed ($LASTEXITCODE)" }
     & $Julia --startup-file=no -t 1 --project=. "$PSScriptRoot/diagnose_models.jl" $run
     if ($LASTEXITCODE -ne 0) { throw "Model controls failed ($LASTEXITCODE)" }
     & $Python -X utf8 -B "$PSScriptRoot/compare.py" $run

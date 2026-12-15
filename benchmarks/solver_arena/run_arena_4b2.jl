@@ -54,7 +54,7 @@ function profile4b2(n)
     sys=compile_system(db;elements=["Ca","C(4)","Na","Cl"],phases=["Calcite","CO2(g)"])
     water=speciate(sys,Dict("Na"=>.3,"Cl"=>.3,"Ca"=>.002,"C(4)"=>.002);tc=40.,patm=30.)
     base=with_phases(water,sys,Dict("Calcite"=>(0.,.5),"CO2(g)"=>(1.,1.0)))
-    problems=[GeoChem._rebuild_problem(sys,base;tc=40+65f,patm=30+120f,si_targets=[p=="CO2(g)" ?
+    problems=[Solvio._rebuild_problem(sys,base;tc=40+65f,patm=30+120f,si_targets=[p=="CO2(g)" ?
               log10(10+35f) : 0. for p in sys.phase_names]) for f in range(0.,1.;length=n)]
     prior=equilibrate(sys,first(problems))
     xs=Vector{Float64}[]
@@ -66,7 +66,7 @@ function profile4b2(n)
     end
     rows=NamedTuple[]
     for (name,s) in BACKENDS4B2
-        work=GeoChem._solver_workspace(s,sys)
+        work=Solvio._solver_workspace(s,sys)
         info=name=="adaptive" ? AdaptiveDiagnostics() : nothing
         point(i)=ArenaPoint("Warm-profile","carbonate_profile",i,"","common previous-cell seed",sys,problems[i],
                             Dict{String,Float64}(),xs[i],Float64(i))
@@ -97,7 +97,7 @@ end
 function report4b2(path,official,stress,warm)
     independent=filter(r->r.counted,official)
     open(path,"w") do io
-        println(io,"# GeoChem phase 4B-2 adaptive solver arena\n")
+        println(io,"# Solvio phase 4B-2 adaptive solver arena\n")
         println(io,"## Read-only diagnostics\n")
         println(io,"- Ext-10 frozen traces at 60 °C, steps 4 and 8: Newton |ΔMH| at iteration 40 is 16.83 and 32.04. The pe limit reduces α to 0.1485 and 0.0780, then Armijo backtracking halves it 8 times to 5.80e-4 and 3.05e-4. At iteration 80 the largest scaled residuals are U conservation at 0.01682 and Gibbsite complementarity at 0.03411. Water activity is about 0.9985 and the listed accepted steps use damping 0.")
         println(io,"- At Ext-10 25 °C step 4, Armijo backtracking persists at iteration 40. Al limits the step before MH, with α=2.71e-3. The solve converges at iteration 52. Holding the 60 °C inventories fixed, continuation from 25 °C through 35/45/55/60 °C takes 7 final correction steps at each of the five difficult points.")
