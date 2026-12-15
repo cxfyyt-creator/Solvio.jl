@@ -184,7 +184,7 @@ function report_vs(path,timing,checks)
                   maxvalue(a,:delta_pH),maxvalue(a,:delta_pe),maxvalue(a,:delta_I),maxvalue(a,:delta_SI),maxvalue(a,:delta_phase))
         end
         println(io,"\nCases exceeding the absolute threshold for any primary observable remain in the data. When cases fail, the runtime ratio compares workloads at their observed accuracy. The full pointwise differences include water mass and water activity.")
-        println(io,"\nJulia ",VERSION,"；PHREEQC executable SHA-256 `",digest(PHREEQC_EXE),"`。")
+        println(io,"\nJulia ",VERSION,"; PHREEQC executable SHA-256 `",digest(PHREEQC_EXE),"`.")
         for db in ("phreeqc","pitzer")
             p=joinpath(PHREEQC_INSTALL,"database",db*".dat")
             println(io,"- `",db,".dat` SHA-256 `",digest(p),"`")

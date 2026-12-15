@@ -1,20 +1,3 @@
-# Translate historical failure reasons at the reporting boundary.
-const LEGACY_BENCHMARK_REASONS = Dict(
-    "\u8d85\u8fc7\u8fed\u4ee3\u4e0a\u9650" => "maximum iterations exceeded",
-    "\u6c34\u6d3b\u5ea6\u8d85\u51fa\u70ed\u529b\u5b66\u53ef\u884c\u57df" => "water activity outside feasible thermodynamic domain",
-    "\u975e\u6709\u9650\u6b8b\u5dee\u96c5\u53ef\u6bd4" => "nonfinite residual Jacobian",
-    "\u7ebf\u641c\u7d22\u65e0\u6cd5\u964d\u4f4e\u6b8b\u5dee" => "line search failed to decrease residual",
-    "\u521d\u503c\u8d85\u51fa\u53ef\u884c\u57df" => "initial guess outside the feasible domain",
-    "\u521d\u59cb pe \u4e0d\u53ef\u89c2\u6d4b" => "initial pe is unobservable",
-    "\u81ea\u9002\u5e94\u65e9\u505c" => "adaptive early stop",
-    "\u7ea6\u5316 pe \u7cfb\u7edf\u672a\u901a\u8fc7\u629b\u5149" => "reduced pe system failed polishing",
-    "\u6c34\u8d28\u91cf\u6216\u6c27\u5e93\u5b58\u8d85\u51fa\u53ef\u884c\u57df" => "water mass or oxygen inventory outside feasible domain",
-    "\u5143\u7d20\u5e93\u5b58\u5fc5\u987b\u6709\u9650\u4e14\u975e\u8d1f" => "element inventories must be finite and nonnegative",
-)
-
-benchmark_reason(reason) = get(LEGACY_BENCHMARK_REASONS, reason, reason)
-
-
 function csv_field(x)
     ismissing(x) && return ""
     x isa AbstractFloat && !isfinite(x) && return ""
@@ -119,7 +102,7 @@ end
 function routing(io,rows)
     println(io,"## Phase 4B-2 solver-switch candidates")
     println(io)
-    stalled(r) = !r.converged && (occursin("line search",benchmark_reason(r.reason)) || occursin("iterations exceeded",benchmark_reason(r.reason)))
+    stalled(r) = !r.converged && (occursin("line search",r.reason) || occursin("iterations exceeded",r.reason))
     index = Dict((r.family,r.case,r.step,r.description,r.level,r.solver)=>r for r in rows)
     key(r,a)=(r.family,r.case,r.step,r.description,r.level,a)
     for (src,dst) in (("fb","min"),("fb","xlma"),("min","fb"),("xlma","fb"))

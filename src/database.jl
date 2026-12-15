@@ -112,7 +112,7 @@ function _enthalpy_in_kj(value, units, name)
     unit == "j" && return value / 1000
     unit == "kcal" && return value * 4.184
     unit == "cal" && return value * 0.004184
-    throw(ArgumentError("未知焓单位 $(units)，记录 $name"))
+    throw(ArgumentError("unknown enthalpy unit $(units) in record $name"))
 end
 
 function _enthalpy(record)
@@ -143,7 +143,7 @@ function _species_kinds(records)
                 end
             end
             isempty(sites) && continue
-            length(sites) == 1 || throw(ArgumentError("物种 $name 同时引用交换和表面位点"))
+            length(sites) == 1 || throw(ArgumentError("species $name references both exchange and surface sites"))
             kinds[name] = only(sites)
             changed = true
         end
@@ -184,9 +184,9 @@ function _phase_record(record)
     name = String(record.name)
     formula = get(record, :formula, nothing)
     formula isa AbstractString && !isempty(strip(formula)) ||
-        throw(ArgumentError("相 $name 缺少非空 formula"))
+        throw(ArgumentError("phase $name requires a nonempty formula"))
     stoich = get(record, :aqueous_stoich, nothing)
-    stoich isa AbstractDict || throw(ArgumentError("相 $name 缺少 aqueous_stoich 对象"))
+    stoich isa AbstractDict || throw(ArgumentError("phase $name requires an aqueous_stoich object"))
     eos = get(record, :pr_eos, (;))
     volume = _coefficients(record, :Vm)
     return PhaseRecord(
@@ -218,18 +218,18 @@ function _llnl_activity_parameters(raw)
     length(nodes) >= 2 && all(>(0), diff(nodes)) &&
         all(v -> length(v) == length(nodes) && all(isfinite, v), (a, b, bdot)) &&
         all(isfinite, nodes) && length(co2) == 5 && all(isfinite, co2) ||
-        throw(ArgumentError("无效的 LLNL 活度温度表或 CO₂ 系数"))
+        throw(ArgumentError("invalid LLNL activity temperature table or CO₂ coefficients"))
     return LLNLActivityParameters(nodes, a, b, bdot, Tuple(co2))
 end
 
 function _read_database(path)
     raw = open(JSON3.read, path)
     version = get(raw, :schema_version, nothing)
-    version == "0.2" || throw(ArgumentError("数据库 $path 使用不受支持的 schema_version $(repr(version))"))
+    version == "0.2" || throw(ArgumentError("database $path has unsupported schema_version $(repr(version))"))
     phases = Dict{String,PhaseRecord}()
     for raw_phase in raw.phases
         phase = _phase_record(raw_phase)
-        haskey(phases, phase.name) && throw(ArgumentError("重复的相 $(phase.name)"))
+        haskey(phases, phase.name) && throw(ArgumentError("duplicate phase $(phase.name)"))
         phases[phase.name] = phase
     end
 
@@ -253,7 +253,7 @@ function _read_database(path)
     species = Dict{String,SpeciesRecord}()
     for row in raw.species
         name = String(row.name)
-        haskey(species, name) && throw(ArgumentError("重复的物种 $name"))
+        haskey(species, name) && throw(ArgumentError("duplicate species $name"))
         species[name] = _species_record(row, get(kinds, name, :aqueous), name in master_names)
     end
     params = PitzerParamRecord[PitzerParamRecord(String(row.type), String.(collect(row.species)), _float_vector(row.a))
@@ -263,7 +263,7 @@ function _read_database(path)
     pitzer_mode = name == "pitzer" || !isempty(params)
     llnl = _llnl_activity_parameters(raw)
     (name == "llnl" || any(sp -> !iszero(sp.llnl_gflag), values(species))) && llnl === nothing &&
-        throw(ArgumentError("数据库 $name 缺少 LLNL 活度参数"))
+        throw(ArgumentError("database $name lacks LLNL activity parameters"))
     return Database(name, String(raw.source_file), String(version), pitzer_mode,
                     species, masters, phases, parents, params, expressions, llnl !== nothing, llnl)
 end
@@ -276,20 +276,20 @@ normalized absolute path and modification time. Disable caching to obtain an ind
 """
 function load_database(name_or_path::Union{Symbol,AbstractString}; cache::Bool=true)
     path = if name_or_path isa Symbol
-        name_or_path in _BUILTIN_DATABASES || throw(ArgumentError("未知数据库符号 $name_or_path"))
+        name_or_path in _BUILTIN_DATABASES || throw(ArgumentError("unknown database symbol $name_or_path"))
         joinpath(@__DIR__, "..", "database", string(name_or_path) * ".json")
     else
         name_or_path
     end
     path = normpath(abspath(path))
-    isfile(path) || throw(ArgumentError("数据库文件不存在 $path"))
+    isfile(path) || throw(ArgumentError("database file not found: $path"))
     cache || return _read_database(path)
     return lock(_DATABASE_LOCK) do
         modified = mtime(path)
         key = (path, modified)
         haskey(_DATABASE_CACHE, key) && return _DATABASE_CACHE[key]
         database = _read_database(path)
-        mtime(path) == modified || throw(ArgumentError("加载期间数据库文件已修改 $path"))
+        mtime(path) == modified || throw(ArgumentError("database file changed during loading: $path"))
         for old_key in collect(keys(_DATABASE_CACHE))
             first(old_key) == path && delete!(_DATABASE_CACHE, old_key)
         end

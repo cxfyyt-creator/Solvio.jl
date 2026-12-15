@@ -12,13 +12,13 @@ Return the base-10 log of the activity coefficient for the standard model. At no
     scale = -dh_A * z^2
     gflag == 1 && return scale * (root / (1 + root) - 0.3I) + neutral
     gflag == 2 && return scale * root / (1 + dha * dh_B * root) + dhb * I + neutral
-    throw(ArgumentError("未知活度模型标记 $gflag"))
+    throw(ArgumentError("unknown activity model flag $gflag"))
 end
 
 """Linear water activity for the standard model, summed over compiled solute indices."""
 function aqueous_water_activity(sys::CompiledSystem, molality::AbstractVector{T}) where {T<:Real}
     Base.require_one_based_indexing(molality)
-    length(molality) == nspecies(sys) || throw(DimensionMismatch("molality 长度不匹配"))
+    length(molality) == nspecies(sys) || throw(DimensionMismatch("molality vector length does not match the species count"))
     total = zero(T)
     @inbounds for i in sys.solutes
         total += molality[i]
@@ -30,7 +30,7 @@ end
 function calc_standard_activity!(out::AbstractVector{T}, sys::CompiledSystem,
                                  I::Real, dh_A::Real, dh_B::Real) where {T<:Real}
     Base.require_one_based_indexing(out)
-    length(out) == nspecies(sys) || throw(DimensionMismatch("活度系数输出长度不匹配"))
+    length(out) == nspecies(sys) || throw(DimensionMismatch("activity coefficient output length does not match the species count"))
     fill!(out, zero(T))
     @inbounds for i in sys.solutes
         out[i] = species_log10_gamma(sys.species_charge[i], sys.gflag[i],
@@ -45,12 +45,12 @@ end
 function calc_llnl_activity!(out::AbstractVector{T}, sys::CompiledSystem,
                              I::Real, tc::Real, patm::Real) where {T<:Real}
     Base.require_one_based_indexing(out)
-    length(out) == nspecies(sys) || throw(DimensionMismatch("molality 长度不匹配"))
+    length(out) == nspecies(sys) || throw(DimensionMismatch("activity coefficient output length does not match the species count"))
     validate_tp(tc, patm)
     table = sys.database.llnl::LLNLActivityParameters
     nodes = table.temperatures
     t = _primal_value(tc)
-    first(nodes) <= t <= last(nodes) || throw(DomainError(t, "温度超出 LLNL 活度表范围"))
+    first(nodes) <= t <= last(nodes) || throw(DomainError(t, "temperature outside the LLNL activity table range"))
     lo = min(searchsortedlast(nodes, t), length(nodes) - 1)
     f = (tc - nodes[lo]) / (nodes[lo+1] - nodes[lo])
     A = _llnl_interpolate(table.dh_a, lo, f)
@@ -290,12 +290,12 @@ function calc_pitzer_activity!(out::AbstractVector{T}, sys::CompiledSystem,
     validate_tp(tc, patm)
     Base.require_one_based_indexing(out, molality)
     length(out) == length(molality) == nspecies(sys) ||
-        throw(DimensionMismatch("Pitzer 物种数组长度不匹配"))
+        throw(DimensionMismatch("Pitzer species array length mismatch"))
     cl = _pitzer_reference_chloride(sys)
     length(scratch.ln_gamma) == max(nspecies(sys), cl) ||
-        throw(DimensionMismatch("Pitzer 活度暂存长度不匹配"))
+        throw(DimensionMismatch("Pitzer activity workspace size mismatch"))
     length(scratch.param_vals) == _pitzer_parameter_count(sys) ||
-        throw(DimensionMismatch("Pitzer 参数暂存长度不匹配"))
+        throw(DimensionMismatch("Pitzer parameter workspace size mismatch"))
     gamma = scratch.ln_gamma
     fill!(gamma, zero(T))
     charges = sys.species_charge

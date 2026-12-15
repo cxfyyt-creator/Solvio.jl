@@ -203,10 +203,10 @@ function write_report(path,summary,jacs)
         k1,k2,k3,k4=summary
         println(io,"- K1 max ΔCa ",display_num(k1.dca)," mol/kgw and max ΔSI(Calcite) ",display_num(k1.dsi),".")
         println(io,"- K3 PHREEQC last positive and first zero Calcite inventory checkpoints: ",
-                join(display_num.(k3.ref_depletion_bracket)," / ")," s。")
+                join(display_num.(k3.ref_depletion_bracket)," / ")," s.")
         println(io,"- K4 free pe certified at ",k4.points," / ",k4.points," checkpoints. Max ΔFe ",
                 display_num(k4.dfe),", ΔS(VI) ",display_num(k4.dsvi)," mol/kgw, and max ΔGoethite ",
-                display_num(k4.dgo)," mol。")
+                display_num(k4.dgo)," mol.")
         for s in summary
             println(io,"- ",s.case," high-precision reference SHA-256 `",s.sha,"`, warnings ",s.warnings,
                 ", exhaustion events ",s.exhausted,", maximum growth from zero initial inventory ",s.nucleated,
@@ -224,7 +224,7 @@ function write_report(path,summary,jacs)
         println(io,"\nPK2004 parameter source: [USGS OFR 2004-1068](https://pubs.usgs.gov/publication/ofr20041068). Julia ",
                 VERSION,", ",Threads.nthreads()," threads, BLAS ",BLAS.get_num_threads(),
                 " threads. PHREEQC executable SHA-256 `",bytes2hex(sha256(read(EXE))),"`, database SHA-256 `",
-                bytes2hex(sha256(read(DAT))),"`。")
+                bytes2hex(sha256(read(DAT))),"`.")
     end
 end
 

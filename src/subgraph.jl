@@ -29,7 +29,7 @@ function _formula_number(chars, i, invalid)
     end
     i == start && return (1.0, i)
     number = parse(Float64, String(chars[start:i-1]))
-    isfinite(number) && number > 0 || invalid("系数必须有限且为正")
+    isfinite(number) && number > 0 || invalid("coefficient must be finite and positive")
     return (number, i)
 end
 
@@ -38,7 +38,7 @@ function _formula_group(chars, i, closing, invalid, oxidation_keys)
     while i <= length(chars)
         ch = chars[i]
         if ch == closing
-            isempty(atoms) && invalid("空括号")
+            isempty(atoms) && invalid("empty group")
             return (atoms, i + 1)
         elseif ch in (':', '·') && closing === nothing
             break
@@ -53,7 +53,7 @@ function _formula_group(chars, i, closing, invalid, oxidation_keys)
                 i += 1
             end
             symbol = String(chars[start:i-1])
-            symbol in _ELEMENT_SYMBOLS || invalid("非标准元素 $symbol")
+            symbol in _ELEMENT_SYMBOLS || invalid("unknown element symbol $symbol")
             key = symbol
             if oxidation_keys && i <= length(chars) && chars[i] == '('
                 tag = match(r"^\(([+-]?[0-9]+)\)", String(chars[i:end]))
@@ -65,17 +65,17 @@ function _formula_group(chars, i, closing, invalid, oxidation_keys)
             factor, i = _formula_number(chars, i, invalid)
             atoms[key] = get(atoms, key, 0.0) + factor
         else
-            invalid("意外字符 $ch（位置 $i）")
+            invalid("unexpected character $ch at position $i")
         end
     end
-    closing === nothing || invalid("缺少闭合括号 $closing")
-    isempty(atoms) && invalid("空水合段或缺少元素")
+    closing === nothing || invalid("missing closing delimiter $closing")
+    isempty(atoms) && invalid("empty hydrate segment or missing element")
     return (atoms, i)
 end
 
 function _parse_formula(formula, context, oxidation_keys)
-    location = isempty(context) ? "" : "（$context）"
-    invalid(reason) = throw(ArgumentError("化学式 $(repr(formula))$location 无效，$reason"))
+    location = isempty(context) ? "" : " ($context)"
+    invalid(reason) = throw(ArgumentError("invalid chemical formula $(repr(formula))$location: $reason"))
     chars = collect(formula)
     atoms = Dict{String,Float64}()
     i = 1
@@ -86,7 +86,7 @@ function _parse_formula(formula, context, oxidation_keys)
         i > length(chars) && break
         i += 1
     end
-    all(isfinite, values(atoms)) || invalid("原子计量超出有限范围")
+    all(isfinite, values(atoms)) || invalid("atomic stoichiometry exceeds the finite range")
     return atoms
 end
 
@@ -102,7 +102,7 @@ parse_formula_strict(formula::AbstractString; context::AbstractString="") =
 function parse_species_composition(sp::SpeciesRecord)
     sp.name == "e-" && return Dict{String,Float64}()
     formula = replace(sp.name, r"(?:[+-][0-9]+|[+-]+)$" => "")
-    return parse_formula_strict(formula; context="水相物种 $(sp.name)")
+    return parse_formula_strict(formula; context="aqueous species $(sp.name)")
 end
 
 """Pitzer parameters indexed by active species."""
@@ -195,9 +195,9 @@ phase_index(sys::CompiledSystem, name::AbstractString) = get(sys.phase_lookup, n
 
 function Base.show(io::IO, sys::CompiledSystem)
     ratio = 100 * nspecies(sys) / max(sys.total_species, 1)
-    print(io, "CompiledSystem(", sys.database_name, ", ", nelements(sys), " 个元素池，",
-          nspecies(sys), "/", sys.total_species, " 个物种（", round(ratio; digits=1),
-          "%），相=", sys.phase_names, "，redox=", sys.redox_mode, ")")
+    print(io, "CompiledSystem(", sys.database_name, ", ", nelements(sys), " element pools, ",
+          nspecies(sys), "/", sys.total_species, " species (", round(ratio; digits=1),
+          "%), phases=", sys.phase_names, ", redox=", sys.redox_mode, ")")
 end
 
 function _master_tables(db)
@@ -251,7 +251,7 @@ function _phase_pool(db, parent, phases, compositions, masters, valences, mode)
         end
     end
     length(possibilities) == 1 && return only(possibilities)
-    throw(ArgumentError("相引入元素 $(parent)，无法唯一确定价态池，请显式指定 elements"))
+    throw(ArgumentError("phase introduces element $(parent) with an ambiguous oxidation-state pool. Specify elements explicitly"))
 end
 
 function _basis(db, elements, phases, compositions, mode, excluded)
@@ -262,9 +262,9 @@ function _basis(db, elements, phases, compositions, mode, excluded)
         key = _canonical_element(input)
         parent = _element_parent(key)
         parent in ("H", "O") && continue
-        haskey(masters, key) || throw(ArgumentError("未知主元素 $input"))
+        haskey(masters, key) || throw(ArgumentError("unknown master element $input"))
         if mode === :nonredox && key == parent && length(get(valences, parent, String[])) > 1
-            throw(ArgumentError("nonredox 模式需明确 $parent 的价态"))
+            throw(ArgumentError("nonredox mode requires an explicit oxidation state for $parent"))
         end
         pool = mode === :free ? parent : key
         labels[String(input)] = labels[key] = pool
@@ -282,19 +282,19 @@ function _basis(db, elements, phases, compositions, mode, excluded)
     for pool in pools
         parent = _element_parent(pool)
         if parent == pool && count(k -> _element_parent(k) == parent, pools) > 1
-            throw(ArgumentError("母元素池 $pool 与显式价态池重叠"))
+            throw(ArgumentError("parent element pool $pool overlaps an explicit oxidation-state pool"))
         end
         candidates = get(masters, pool, String[])
-        length(candidates) == 1 || throw(ArgumentError("元素池 $pool 缺少唯一主物种"))
+        length(candidates) == 1 || throw(ArgumentError("element pool $pool has no unique master species"))
         name = only(candidates)
-        name in names && throw(ArgumentError("元素池 $pool 的主物种 $name 已在基底中"))
+        name in names && throw(ArgumentError("element pool $pool has master species $name already in the basis"))
         push!(names, name)
     end
     for name in names
-        haskey(db.species, name) || throw(ArgumentError("缺少基底物种 $name"))
-        name in excluded && throw(ArgumentError("不能排除基底物种 $name"))
+        haskey(db.species, name) || throw(ArgumentError("missing basis species $name"))
+        name in excluded && throw(ArgumentError("cannot exclude basis species $name"))
         db.species[name].kind in (:solvent, :electron, :aqueous) ||
-            throw(ArgumentError("非水相物种 $name 不能用作基底"))
+            throw(ArgumentError("nonaqueous species $name cannot serve as a basis species"))
     end
     blocked_valences = Set{String}()
     if mode !== :free
@@ -367,7 +367,7 @@ function _topological_species(deps, basis)
     end
     if length(order) != length(basis) + length(deps)
         blocked = sort!([name for (name, degree) in indegree if degree > 0])
-        throw(ArgumentError("水相反应循环依赖，未排序物种：$(join(blocked, ", "))"))
+        throw(ArgumentError("cyclic dependency in aqueous reactions involving $(join(blocked, ", "))"))
     end
     return order
 end
@@ -385,7 +385,7 @@ function _compile_dependencies(records, indices, deps, nbasis)
             products, reactants = sp.reaction_products, sp.reaction_reactants
             net(name) = get(products, name, 0.0) - get(reactants, name, 0.0)
             alpha = net(sp.name)
-            isfinite(alpha) && !iszero(alpha) || throw(ArgumentError("物种 $(sp.name) 的反应缺少有效自身系数"))
+            isfinite(alpha) && !iszero(alpha) || throw(ArgumentError("reaction for species $(sp.name) lacks a valid coefficient for that species"))
             self[i] = alpha
             for name in deps[sp.name]
                 coefficient = -net(name) / alpha
@@ -407,7 +407,7 @@ function _inventory_atoms(sp, physical)
     isempty(sp.mole_balance) && return physical
     inventory = Dict{String,Float64}()
     for (formula, factor) in sp.mole_balance
-        atoms = _parse_formula(formula, "物种 $(sp.name) 的 mole_balance", true)
+        atoms = _parse_formula(formula, "mole_balance for species $(sp.name)", true)
         _add_amounts!(inventory, atoms, factor)
     end
     return inventory
@@ -426,24 +426,24 @@ function _element_inventory(records, physical, pools, master, nspecial, mode)
             parent = _element_parent(key)
             parent in ("H", "O") && continue
             group = get(rows, parent, Int[])
-            isempty(group) && throw(ArgumentError("物种 $(sp.name) 含未声明的元素 $key"))
+            isempty(group) && throw(ArgumentError("species $(sp.name) contains undeclared element $key"))
             if mode === :nonredox && key != parent && all(row -> pools[row] ∉ (key, parent), group)
-                throw(ArgumentError("nonredox 模式下物种 $(sp.name) 的 mole_balance 引用未声明的价态 $key"))
+                throw(ArgumentError("in nonredox mode, mole_balance for species $(sp.name) references undeclared oxidation state $key"))
             end
             if i <= basis_end
                 row = i - nspecial
-                row in group || throw(ArgumentError("基底物种 $(sp.name) 不对应元素池 $key"))
+                row in group || throw(ArgumentError("basis species $(sp.name) does not correspond to element pool $key"))
                 matrix[row, i] += amount
             elseif length(group) == 1
                 matrix[only(group), i] += amount
             elseif key != parent
                 row_at = findfirst(row -> pools[row] == key, group)
-                row_at === nothing && throw(ArgumentError("物种 $(sp.name) 的 mole_balance 引用未声明的价态 $key"))
+                row_at === nothing && throw(ArgumentError("mole_balance for species $(sp.name) references undeclared oxidation state $key"))
                 matrix[group[row_at], i] += amount
             else
                 contributions = [master[i, row + nspecial] * matrix[row, row + nspecial] for row in group]
                 isapprox(sum(contributions), amount; atol=1e-10, rtol=1e-10) ||
-                    throw(ArgumentError("物种 $(sp.name) 的 $key 无法分配到独立价态池"))
+                    throw(ArgumentError("cannot assign $key in species $(sp.name) to an independent oxidation-state pool"))
                 matrix[group, i] .+= contributions
             end
         end
@@ -451,7 +451,7 @@ function _element_inventory(records, physical, pools, master, nspecial, mode)
     # Each independent pool has its own unique chemical basis column, so the diagonal entries establish full row rank.
     for row in eachindex(pools)
         matrix[row, row + nspecial] > 0 ||
-            throw(ArgumentError("主物种缺少对应元素池 $(pools[row]) 的正计量"))
+            throw(ArgumentError("master species lacks a positive stoichiometric coefficient for element pool $(pools[row])"))
     end
     return matrix
 end
@@ -466,7 +466,7 @@ function _compile_phases(phases, compositions, indices, physical, elem_matrix, p
         for (name, amount) in sort!(collect(phase.aqueous_stoich); by=first)
             iszero(amount) && continue
             i = get(indices, name, nothing)
-            i === nothing && throw(ArgumentError("相 $(phase.name) 引用未激活水相物种 $name"))
+            i === nothing && throw(ArgumentError("phase $(phase.name) references inactive aqueous species $name"))
             push!(slots, i)
             push!(coefficients, amount)
             _add_amounts!(balance, physical[i], amount)
@@ -477,7 +477,7 @@ function _compile_phases(phases, compositions, indices, physical, elem_matrix, p
         for key in union(keys(atoms), keys(balance))
             target, actual = get(atoms, key, 0.0), get(balance, key, 0.0)
             isapprox(target, actual; atol=1e-9, rtol=1e-9) ||
-                throw(ArgumentError("相 $(phase.name) 的公式和水相反应计量不一致，$key 为 $target 和 $actual"))
+                throw(ArgumentError("phase $(phase.name) has inconsistent stoichiometry for $key between its formula and aqueous reaction ($target vs $actual)"))
         end
         # For single-pool elements, retain the exact value from the formula. Allocate elements split across pools by reaction projection.
         for (row, pool) in enumerate(pools)
@@ -488,7 +488,7 @@ function _compile_phases(phases, compositions, indices, physical, elem_matrix, p
                 phase_elem[row, j] = target
             else
                 isapprox(target, sum(view(phase_elem, group, j)); atol=1e-9, rtol=1e-9) ||
-                    throw(ArgumentError("相 $(phase.name) 的 $parent 价态池计量不一致"))
+                    throw(ArgumentError("inconsistent stoichiometry for $parent oxidation-state pools in phase $(phase.name)"))
             end
         end
         push!(offsets, length(slots) + 1)
@@ -545,12 +545,12 @@ function _compile_pitzer(db, indices, charges, solutes)
         binary = kind in (:b0, :b1, :b2, :c0, :theta, :lambda)
         ternary = kind in (:psi, :zeta)
         (binary || ternary) && length(parameter.species) == (binary ? 2 : 3) ||
-            throw(ArgumentError("不支持的 Pitzer 参数 $(parameter.typ) 或物种个数"))
+            throw(ArgumentError("unsupported Pitzer parameter type $(parameter.typ) or species count"))
         ids = pitzer_index.(parameter.species)
         all(i -> (virtual_cl && i == reference_cl) || i in solutes, ids) ||
-            throw(ArgumentError("Pitzer 参数不能引用溶剂或电子"))
+            throw(ArgumentError("Pitzer parameters cannot reference the solvent or electrons"))
         z1, z2 = charge(ids[1]), charge(ids[2])
-        kind === :c0 && iszero(z1 * z2) && throw(ArgumentError("Pitzer C0 需要两个带电物种"))
+        kind === :c0 && iszero(z1 * z2) && throw(ArgumentError("Pitzer C0 requires two charged species"))
         alpha = _pitzer_alpha(kind, z1, z2)
         if kind in (:b1, :b2)
             a, b = parameter.species
@@ -585,7 +585,7 @@ function _compile_named_logk(records, definitions)
         for term in record.add_logk
             expression = get!(parsed, term.name) do
                 body = get(definitions, term.name, nothing)
-                body === nothing && throw(ArgumentError("缺少命名平衡常数 $(term.name)"))
+                body === nothing && throw(ArgumentError("missing named equilibrium constant $(term.name)"))
                 _parse_named_logk(term.name, body)
             end
             push!(terms, CompiledLogKTerm(term.coefficient, expression))
@@ -606,18 +606,18 @@ function compile_system(db::Database;
                         phases::AbstractVector{<:AbstractString}=String[],
                         redox_mode::Symbol=:fixed,
                         exclude_species::AbstractVector{<:AbstractString}=String[])
-    redox_mode in (:fixed, :free, :nonredox) || throw(ArgumentError("未知 redox 模式 $redox_mode"))
+    redox_mode in (:fixed, :free, :nonredox) || throw(ArgumentError("unknown redox mode $redox_mode"))
     phase_names = unique(String.(phases))
     phase_records = PhaseRecord[]
     for name in phase_names
-        haskey(db.phases, name) || throw(ArgumentError("未定义相 $name"))
+        haskey(db.phases, name) || throw(ArgumentError("undefined phase $name"))
         phase = db.phases[name]
         if redox_mode === :nonredox && !iszero(get(phase.aqueous_stoich, "e-", 0.0))
-            throw(ArgumentError("nonredox 模式下相 $name 依赖 e-"))
+            throw(ArgumentError("phase $name depends on e- in nonredox mode"))
         end
         push!(phase_records, phase)
     end
-    phase_atoms = [parse_formula_strict(phase.formula; context="相 $(phase.name)") for phase in phase_records]
+    phase_atoms = [parse_formula_strict(phase.formula; context="phase $(phase.name)") for phase in phase_records]
     excluded = Set(exclude_species)
     pools, aliases, basis, blocked = _basis(db, elements, phase_records, phase_atoms, redox_mode, excluded)
     deps = _reaction_dependencies(db, basis, excluded, blocked, redox_mode)

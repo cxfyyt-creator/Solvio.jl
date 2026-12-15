@@ -1,3 +1,7 @@
+# Shared by the primary solver and adaptive recovery.
+const _INVALID_INITIAL_STATE = "initial guess outside the feasible domain"
+const _ADAPTIVE_EARLY_STOP = "adaptive early stop"
+
 """Common equilibrium solver interface. All algorithms use `CompiledSystem` and `ExtensiveProblem`."""
 abstract type AbstractEquilibriumSolver end
 
@@ -10,7 +14,7 @@ struct LMANCPSolver <: AbstractEquilibriumSolver
     verbose::Bool
     ncp::Symbol
     function LMANCPSolver(max_iter, tol, ncp_scale, pe_error_tol, verbose, ncp::Symbol)
-        ncp in (:fb, :min) || throw(ArgumentError("NCP 必须是 :fb 或 :min"))
+        ncp in (:fb, :min) || throw(ArgumentError("NCP must be :fb or :min"))
         return new(max_iter, tol, ncp_scale, pe_error_tol, verbose, ncp)
     end
 end
@@ -62,7 +66,7 @@ function _rebuild_problem(sys, prob; tc=prob.tc, patm=prob.patm, b_elements=prob
                           mass_water_prescribed=prob.mass_water_prescribed, pe_prescribed=prob.pe_prescribed,
                           phase_active_mask=prob.phase_active_mask, phase_start=prob.phase_start,
                           redox_supported=prob.redox_supported, freeze_pe=prob.freeze_pe)
-    prob.system === sys || throw(ArgumentError("广延库存与编译拓扑不一致"))
+    prob.system === sys || throw(ArgumentError("extensive inventory does not match the compiled system"))
     return ExtensiveProblem(sys; tc, patm, b_elements, B_O, B_H2O, Q_target, si_targets,
                             fixed_pH, pH_prescribed, charge_element_idx, fixed_water_mass,
                             mass_water_prescribed, pe_prescribed, phase_active_mask,
@@ -439,11 +443,11 @@ function _newton_attempt(sys, prob, layout, initial, solver::LMANCPSolver, works
     ws = workspace === nothing ? EquilibriumWorkspace(sys; thermo_cache=cache) :
          _with_thermo_cache(workspace, cache)
     x = initial === nothing ? _initial_coordinates(sys, prob, layout, ws) : Float64.(initial)
-    length(x) == length(layout) || throw(DimensionMismatch("x0 坐标长度不匹配"))
+    length(x) == length(layout) || throw(DimensionMismatch("x0 coordinate length mismatch"))
     _set_fixed_coordinates!(x, prob, layout)
     if !_valid_coordinates(x, layout)
         return (; x, success=false, infeasible=x[layout.mh2o] < log10(MIN_WATER_MASS),
-                iterations=0, norm=Inf, reason="初值超出可行域")
+                iterations=0, norm=Inf, reason=_INVALID_INITIAL_STATE)
     end
     n = length(x)
     J, A = zeros(n, n), zeros(n, n)
@@ -459,14 +463,14 @@ function _newton_attempt(sys, prob, layout, initial, solver::LMANCPSolver, works
     for iteration in 0:solver.max_iter
         ForwardDiff.jacobian!(J, f!, work_r, x, config, Val(false))
         all(isfinite, J) || return (; x, success=false, infeasible=false, iterations=iteration,
-                                    norm=Inf, reason="非有限残差雅可比", last_step=last_step[], phase_switches)
+                                    norm=Inf, reason="nonfinite residual Jacobian", last_step=last_step[], phase_switches)
         _balance_jacobian!(A, weights, scales, J)
         if layout.mh != 0 && !layout.fixed[layout.mh]
             mh = layout.mh
             if iteration == 0 && maximum(abs, view(A,:,mh)) < 1e-7 &&
                abs(r[mh]) <= _inventory_accuracy(prob.B_H2O)
                 return (; x, success=false, infeasible=false, iterations=0,
-                         norm=maximum(abs, r), reason="初始 pe 不可观测", pe_unobservable=true)
+                         norm=maximum(abs, r), reason="initial pe is unobservable", pe_unobservable=true)
             end
             # Anchor the increment of a structurally absent element only.
             for e in layout.mb
@@ -482,14 +486,14 @@ function _newton_attempt(sys, prob, layout, initial, solver::LMANCPSolver, works
         if norm_r <= solver.tol
             if !_water_activity_feasible(_positive_power10(x[layout.ah2o]))
                 return (; x, success=false, infeasible=false, iterations=iteration, norm=norm_r, last_step=last_step[], phase_switches,
-                         reason="水活度超出热力学可行域")
+                         reason="water activity outside feasible thermodynamic domain")
             elseif accepted
                 return (; x, success=true, infeasible=false, iterations=iteration, norm=norm_r, last_step=last_step[], phase_switches, reason="")
             end
         end
         if stop !== nothing && stop(iteration,norm_r,last_step[],x[layout.ah2o])
             return (; x, success=false, infeasible=false, iterations=iteration, norm=norm_r,
-                    last_step=last_step[], phase_switches, reason="自适应早停")
+                    last_step=last_step[], phase_switches, reason=_ADAPTIVE_EARLY_STOP)
         end
         iteration == solver.max_iter && break
         solver.verbose && @info "LMA–NCP" iteration norm_r
@@ -524,12 +528,12 @@ function _newton_attempt(sys, prob, layout, initial, solver::LMANCPSolver, works
             success = _physical_check(r, x, prob, layout, ws) && _inventory_polished(r, prob, layout) &&
                       maximum(abs, r) <= 1e-12
             return (; x, success, infeasible=false, iterations=iteration, norm=norm_r, last_step=last_step[], phase_switches,
-                    reason=success ? "" : "线搜索无法降低残差")
+                    reason=success ? "" : "line search failed to decrease residual")
         end
         phase_switches += _phase_switches!(phase_branch,x,ws.phase_si,prob,layout)
     end
     return (; x, success=false, infeasible=false, iterations=solver.max_iter,
-            norm=norm_r, last_step=last_step[], phase_switches, reason="超过迭代上限")
+            norm=norm_r, last_step=last_step[], phase_switches, reason="maximum iterations exceeded")
 end
 
 function _newton(sys, prob, layout, initial, solver, workspace=nothing;
@@ -649,11 +653,11 @@ function _solve_equilibrium(stepper, solver, sys, input, x0, ws)
     if ws !== nothing
         length(ws.molality) == nspecies(sys) && length(ws.phase_si) == nphases(sys) &&
             (ws.pitzer_scratch !== nothing) == sys.pitzer_mode ||
-            throw(DimensionMismatch("平衡工作区与编译系统不匹配"))
+            throw(DimensionMismatch("equilibrium workspace does not match the compiled system"))
     end
     solver.max_iter >= 0 && isfinite(solver.tol) && solver.tol > 0 &&
         isfinite(solver.pe_error_tol) && solver.pe_error_tol > 0 ||
-        throw(ArgumentError("无效的求解器迭代上限或容差"))
+        throw(ArgumentError("invalid solver iteration limit or tolerance"))
     prob = input isa ExtensiveProblem{Float64} ? input :
            _rebuild_problem(sys, input; tc=Float64(input.tc), patm=Float64(input.patm),
                b_elements=Float64.(input.b_elements), B_O=Float64(input.B_O), B_H2O=Float64(input.B_H2O),
@@ -670,10 +674,10 @@ function _solve_equilibrium(stepper, solver, sys, input, x0, ws)
         x = zeros(length(layout))
         x[layout.cb] = -prob.pH_prescribed
         step = (; x, success=false, infeasible=true, iterations=0, norm=Inf,
-                reason=invalid_water ? "水质量或氧库存超出可行域" : "元素库存必须有限且非负")
+                reason=invalid_water ? "water mass or oxygen inventory outside feasible domain" : "element inventories must be finite and nonnegative")
         return _make_result(sys, prob, layout, step, fallback; workspace=ws)
     end
-    x0 === nothing || length(x0) == length(layout) || throw(DimensionMismatch("x0 坐标长度不匹配"))
+    x0 === nothing || length(x0) == length(layout) || throw(DimensionMismatch("x0 coordinate length mismatch"))
     if mode !== :free || prob.freeze_pe
         step = stepper(sys, prob, layout, x0, solver, ws, nothing)
         return _make_result(sys, prob, layout, step, fallback;
@@ -719,7 +723,7 @@ function _solve_equilibrium(stepper, solver, sys, input, x0, ws)
         end
     end
     if best.success
-        best = merge(best, (success=false, reason="约化 pe 系统未通过抛光"))
+        best = merge(best, (success=false, reason="reduced pe system failed polishing"))
     end
     return _make_result(sys, prob, open, best, :unresolved; seed=guess, workspace=ws)
 end
@@ -739,11 +743,11 @@ function _pool_index(sys, label)
     idx !== nothing && return idx
     parent = _element_parent(canonical)
     if parent != canonical && sys.redox_mode !== :free
-        throw(ArgumentError("价态 $label 不在编译后的独立守恒池中"))
+        throw(ArgumentError("oxidation state $label is not an independent conservation pool in the compiled system"))
     end
     candidates = findall(k -> _element_parent(k) == parent, sys.elements)
     length(candidates) == 1 && return only(candidates)
-    throw(ArgumentError("元素 $label 无法映射到唯一守恒池"))
+    throw(ArgumentError("element $label does not map to a unique conservation pool"))
 end
 
 function _aqueous_inventory(result)
@@ -771,7 +775,7 @@ function _uncoupled_speciation(sys, input; tc, patm, mass_water, pH, fixed_pH, p
         key = _canonical_element(label)
         if key == _element_parent(key) && length(get(valences, key, String[])) > 1
             native = filter(state -> masters[state] == masters[key], valences[key])
-            length(native) == 1 || throw(ArgumentError("元素 $key 的初始价态不唯一"))
+            length(native) == 1 || throw(ArgumentError("ambiguous initial oxidation state for element $key"))
             key = only(native)
         end
         mapped[key] = get(mapped, key, 0.) + value
@@ -784,15 +788,15 @@ end
 function speciate(sys::CompiledSystem, molalities::AbstractDict{<:AbstractString,<:Real};
                  tc=25.0, patm=1.0, mass_water=1.0, pH=7.0, fixed_pH=true, pe=nothing,
                  charge_element=nothing, units=:mol, solver=LMANCPSolver())
-    units in (:mol, :mmol) || throw(ArgumentError("浓度单位须为 :mol 或 :mmol"))
-    all(v -> isfinite(v) && v >= 0, values(molalities)) || throw(ArgumentError("浓度必须有限且非负"))
-    mass_water >= MIN_WATER_MASS || throw(ArgumentError("初始水质量不足 1e-10 kg"))
+    units in (:mol, :mmol) || throw(ArgumentError("concentration units must be :mol or :mmol"))
+    all(v -> isfinite(v) && v >= 0, values(molalities)) || throw(ArgumentError("concentrations must be finite and nonnegative"))
+    mass_water >= MIN_WATER_MASS || throw(ArgumentError("initial water mass must be at least 1e-10 kg"))
     if sys.redox_mode === :free && pe === nothing
         _, valences = _master_tables(sys.database)
         for label in keys(molalities)
             key = _canonical_element(label)
             key == _element_parent(key) && length(get(valences, key, String[])) > 1 &&
-                throw(ArgumentError("自由 pe 模式下母元素 $key 需要显式初始 pe"))
+                throw(ArgumentError("free pe mode requires an explicit initial pe for parent element $key"))
         end
     end
     seed = pe === nothing ? 4.0 : Float64(pe)
@@ -815,7 +819,7 @@ function speciate(sys::CompiledSystem, molalities::AbstractDict{<:AbstractString
                             phase_active_mask=falses(nphases(sys)), redox_supported=supported,
                             freeze_pe=sys.redox_mode === :free && !supported)
     result = equilibrate(sys, prob; solver)
-    result.converged || error("初始水相配分失败 $(result.infeasible_reason)")
+    result.converged || error("initial aqueous speciation failed: $(result.infeasible_reason)")
     inventory = _aqueous_inventory(result)
     frozen = _rebuild_problem(sys, result.problem; b_elements=inventory.b, B_O=inventory.O, B_H2O=inventory.q,
                                Q_target=inventory.charge)
@@ -834,7 +838,7 @@ function _next_seed(source::ExtensiveProblem)
             amounts=source.phase_start)
 end
 function _next_seed(source::EquilibriumResult)
-    source.converged || throw(ArgumentError("未收敛结果不能用于过程转换"))
+    source.converged || throw(ArgumentError("cannot transform an unconverged equilibrium state"))
     pe = something(source.pe_final, source.pe_guess, source.problem.pe_prescribed)
     return (; water=source.mass_water, pH=source.pH, pe,
             amounts=[max(0., source.x[i]) for i in source.layout.pp])
@@ -847,13 +851,13 @@ function with_phases(source, sys::CompiledSystem, phase_specs; fixed_pH=false, f
     O, q = prob.B_O, prob.B_H2O
     for (name, spec) in phase_specs
         p = phase_index(sys, name)
-        p === nothing && throw(ArgumentError("未编译相 $name"))
+        p === nothing && throw(ArgumentError("phase $name was not compiled"))
         si, moles = if spec isa NamedTuple
             (haskey(spec, :target_log_p) ? spec.target_log_p : spec.target_si), spec.initial_mol
         else
             spec
         end
-        isfinite(moles) && moles >= 0 && isfinite(si) || throw(ArgumentError("相 $name 的库存或目标无效"))
+        isfinite(moles) && moles >= 0 && isfinite(si) || throw(ArgumentError("invalid inventory or target for phase $name"))
         active[p], target[p] = true, si
         amounts[p] += moles
         b .+= view(sys.phase_elem, :, p) .* moles
@@ -891,7 +895,7 @@ function add_reaction(source, sys::CompiledSystem, formula_or_element_moles;
     b = copy(prob.b_elements)
     O, q = prob.B_O, prob.B_H2O
     for (atom, moles) in _reaction_inventory(formula_or_element_moles)
-        isfinite(moles) || throw(ArgumentError("反应量必须有限"))
+        isfinite(moles) || throw(ArgumentError("reaction amount must be finite"))
         if atom == "O"
             O += moles
             q -= 2moles
@@ -901,7 +905,7 @@ function add_reaction(source, sys::CompiledSystem, formula_or_element_moles;
             b[_pool_index(sys, atom)] += moles
         end
     end
-    all(>=(0), b) && O >= 0 || throw(ArgumentError("反应造成负元素或氧库存"))
+    all(>=(0), b) && O >= 0 || throw(ArgumentError("reaction would produce a negative element or oxygen inventory"))
     return _rebuild_problem(sys, prob; b_elements=b, B_O=O, B_H2O=q, fixed_pH,
                             fixed_water_mass, mass_water_prescribed=seed.water, pH_prescribed=seed.pH,
                             pe_prescribed=seed.pe, phase_start=seed.amounts, freeze_pe=false,
@@ -911,13 +915,13 @@ end
 """Mix aqueous inventories from converged results using the specified weights. Weight temperature, pressure, and the initial pe by water mass."""
 function mix_problems(sys::CompiledSystem, results_and_weights;
                       tc=nothing, patm=nothing, phases=nothing, redox_mode=sys.redox_mode)
-    redox_mode === sys.redox_mode || throw(ArgumentError("混合目标的 redox_mode 与子图不一致"))
+    redox_mode === sys.redox_mode || throw(ArgumentError("mixing redox_mode does not match the compiled system"))
     b = zeros(nelements(sys))
     O = q = charge = mass = temperature = pressure = ph_seed = pe_seed = 0.
     supported = false
     for (result, weight) in results_and_weights
-        result.converged || throw(ArgumentError("不能混合未收敛状态"))
-        isfinite(weight) && weight >= 0 || throw(ArgumentError("混合权重必须有限且非负"))
+        result.converged || throw(ArgumentError("cannot mix unconverged states"))
+        isfinite(weight) && weight >= 0 || throw(ArgumentError("mixing weights must be finite and nonnegative"))
         iszero(weight) && continue
         inventory = _aqueous_inventory(result)
         for (j, label) in enumerate(result.system.elements)
@@ -935,7 +939,7 @@ function mix_problems(sys::CompiledSystem, results_and_weights;
         pe_seed += water*something(result.pe_final, result.pe_guess, result.problem.pe_prescribed)
         supported |= result.problem.redox_supported
     end
-    mass >= MIN_WATER_MASS || throw(ArgumentError("混合水质量不足 1e-10 kg"))
+    mass >= MIN_WATER_MASS || throw(ArgumentError("water mass after mixing must be at least 1e-10 kg"))
     prob = ExtensiveProblem(sys; tc=something(tc, temperature/mass), patm=something(patm, pressure/mass),
                             b_elements=b, B_O=O, B_H2O=q, Q_target=charge, mass_water_prescribed=mass,
                             pH_prescribed=ph_seed/mass, pe_prescribed=pe_seed/mass,
@@ -944,7 +948,7 @@ function mix_problems(sys::CompiledSystem, results_and_weights;
 end
 
 function _run_equilibrium_chunks(f, n, threaded, ntasks)
-    ntasks > 0 || throw(ArgumentError("任务数必须为正"))
+    ntasks > 0 || throw(ArgumentError("task count must be positive"))
     iszero(n) && return nothing
     chunks = min(ntasks, n)
     if threaded && chunks > 1 && Threads.nthreads() > 1
@@ -978,19 +982,19 @@ function batch_solve!(results::AbstractVector{EquilibriumResult}, sys::CompiledS
                       ntasks::Int=Threads.nthreads(), warm_start_in_chunk::Bool=false)
     Base.require_one_based_indexing(results, problems)
     n = length(problems)
-    length(results) == n || throw(DimensionMismatch("结果数与问题数不匹配"))
+    length(results) == n || throw(DimensionMismatch("result count does not match the problem count"))
     if x0s !== nothing
         Base.require_one_based_indexing(x0s)
-        length(x0s) == n || throw(DimensionMismatch("初值数与问题数不匹配"))
+        length(x0s) == n || throw(DimensionMismatch("initial guess count does not match the problem count"))
     end
     if diagnostics !== nothing
         Base.require_one_based_indexing(diagnostics)
-        length(diagnostics) == n || throw(DimensionMismatch("诊断数与问题数不匹配"))
+        length(diagnostics) == n || throw(DimensionMismatch("diagnostic record count does not match the problem count"))
         if threaded
             owned = IdDict{Any,Nothing}()
             for info in diagnostics
                 info === nothing && continue
-                haskey(owned,info) && throw(ArgumentError("并行任务不能共享同一诊断对象"))
+                haskey(owned,info) && throw(ArgumentError("parallel tasks cannot share a diagnostic record"))
                 owned[info] = nothing
             end
         end

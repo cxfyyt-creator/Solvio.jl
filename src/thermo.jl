@@ -13,13 +13,13 @@ _primal_value(x::ForwardDiff.Dual) = _primal_value(ForwardDiff.value(x))
 """Check the reservoir calculation domain. Supply temperature in °C and absolute pressure in atm."""
 @inline function validate_tp(tc::Real, patm::Real)
     0 <= _primal_value(tc) <= 300 && 0 < _primal_value(patm) <= 1000 ||
-        throw(DomainError((tc, patm), "有效范围为 0–300 °C 且 0 < P ≤ 1000 atm"))
+        throw(DomainError((tc, patm), "valid range is 0–300 °C and 0 < P ≤ 1000 atm"))
     return nothing
 end
 
 @inline function _validate_tc(tc)
     0 <= _primal_value(tc) <= 300 ||
-        throw(DomainError(tc, "有效温度范围为 0–300 °C"))
+        throw(DomainError(tc, "valid temperature range is 0–300 °C"))
     return nothing
 end
 
@@ -144,17 +144,17 @@ function _parse_named_logk(name, body)
         isempty(fields) && continue
         option = replace(lowercase(first(fields)), r"^-" => "")
         if option in ("log_k", "logk")
-            length(fields) == 2 || throw(ArgumentError("命名表达式 $name 的 log_k 需要一个值"))
+            length(fields) == 2 || throw(ArgumentError("log_k requires one value in named expression $name"))
             logk = parse(Float64, fields[2])
         elseif option in ("delta_h", "deltah")
-            2 <= length(fields) <= 3 || throw(ArgumentError("命名表达式 $name 的 delta_h 参数无效"))
+            2 <= length(fields) <= 3 || throw(ArgumentError("invalid delta_h arguments in named expression $name"))
             unit = length(fields) == 3 ? fields[3] : "kJ"
             enthalpy = _enthalpy_in_kj(parse(Float64, fields[2]), unit, name)
         elseif option in ("analytic", "analytical_expression", "a_e", "ae")
-            2 <= length(fields) <= 7 || throw(ArgumentError("命名表达式 $name 的解析系数个数无效"))
+            2 <= length(fields) <= 7 || throw(ArgumentError("invalid number of analytical coefficients in named expression $name"))
             analytic = parse.(Float64, fields[2:end])
         else
-            throw(ArgumentError("命名表达式 $name 的选项不受支持 $(first(fields))"))
+            throw(ArgumentError("unsupported option $(first(fields)) in named expression $name"))
         end
     end
     return LogKExpression(logk, enthalpy, analytic)
@@ -203,7 +203,7 @@ function calc_species_logk!(out::AbstractVector{T}, sys::CompiledSystem, tc::Rea
                             patm::Real; I::Real=zero(T)) where {T<:Real}
     validate_tp(tc, patm)
     Base.require_one_based_indexing(out)
-    length(out) == nspecies(sys) || throw(DimensionMismatch("物种 logK 输出长度不匹配"))
+    length(out) == nspecies(sys) || throw(DimensionMismatch("species logK output length mismatch"))
     tk = tc + 273.15
     @inbounds for i in 1:nspecies(sys)
         value = _temperature_logk(sys.logk_25C[i], sys.delta_h[i], sys.analytic_coeffs[i], tk)
@@ -231,7 +231,7 @@ function calc_phase_logk!(out::AbstractVector{T}, sys::CompiledSystem, tc::Real,
                           patm::Real; I::Real=zero(T)) where {T<:Real}
     validate_tp(tc, patm)
     Base.require_one_based_indexing(out)
-    length(out) == nphases(sys) || throw(DimensionMismatch("相 logK 输出长度不匹配"))
+    length(out) == nphases(sys) || throw(DimensionMismatch("phase logK output length mismatch"))
     tk = tc + 273.15
     @inbounds for i in 1:nphases(sys)
         out[i] = _temperature_logk(sys.phase_logk[i], tk)

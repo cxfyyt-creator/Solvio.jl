@@ -6,6 +6,28 @@ using LinearAlgebra: dot
     @test isdefined(Solvio,:AdaptiveDiagnostics)
 end
 
+@testset "Adaptive recovery distinguishes invalid seeds from early stops" begin
+    sys = compile_system(load_database(:phreeqc); elements=["Ca", "C(4)"],
+                         phases=["Calcite"], redox_mode=:nonredox)
+    water = speciate(sys, Dict("Ca" => 0.002, "C(4)" => 0.002); pH=6.0)
+    problem = with_phases(water, sys, Dict("Calcite" => (0.0, 0.01)))
+    solver = AdaptiveEquilibriumSolver()
+    cold = equilibrate(sys, problem; solver)
+    @test cold.converged
+    # Both seeds are finite. Only the high water activity reaches the progress monitor.
+    for (index, value, stops) in ((cold.layout.mh2o, -11.0, 0), (cold.layout.ah2o, 0.03, 1))
+        seed = copy(cold.x)
+        seed[index] = value
+        diagnostics = AdaptiveDiagnostics()
+        result = equilibrate(sys, problem; solver, x0=seed, diagnostics)
+        @test result.converged
+        @test diagnostics.path === :sanitized_cold
+        @test diagnostics.attempts == 2
+        @test diagnostics.early_stops == stops
+        @test isequal(result.x, cold.x)
+    end
+end
+
 @testset "Extreme evaporation preserves inventories during gypsum precipitation" begin
     db = load_database(:phreeqc)
     totals = Dict("Ca" => 0.0035, "S(6)" => 0.007, "Cl" => 1e-9)

@@ -80,7 +80,7 @@ struct SensitivityWorkspace{D,C}
 end
 
 function SensitivityWorkspace(sys::CompiledSystem, layout::CoordinateLayout, map::SensitivityParamMap)
-    map.system === sys || throw(ArgumentError("参数映射与编译系统不匹配"))
+    map.system === sys || throw(ArgumentError("parameter map does not match the compiled system"))
     n, u, s, p = length(layout), length(map), nspecies(sys), nphases(sys)
     ny = 4 + 2s + 2p
     inputs, output = zeros(n+u), zeros(n+ny)
@@ -253,15 +253,15 @@ function implicit_sensitivity(sys::CompiledSystem, res::EquilibriumResult;
                               ws=nothing, deg_rel_tol::Float64=1e-7, deg_si_tol::Float64=1e-7,
                               act_tol::Float64=1e-7, cond_tol::Float64=1e12,
                               include_Q_target::Bool=false, include_si_targets::Bool=false)
-    sys === res.system || throw(ArgumentError("结果与灵敏度拓扑不一致"))
+    sys === res.system || throw(ArgumentError("equilibrium result does not match the system used for sensitivity analysis"))
     all(t -> isfinite(t) && t > 0, (deg_rel_tol,deg_si_tol,act_tol,cond_tol)) ||
-        throw(ArgumentError("灵敏度证书阈值必须有限且为正"))
+        throw(ArgumentError("sensitivity certificate thresholds must be finite and positive"))
     map = ws === nothing ? SensitivityParamMap(sys; include_Q_target, include_si_targets) : ws.param_map
     n, u = length(res.layout), length(map)
     if ws !== nothing
         ws.system === sys && size(ws.Fu) == (n,u) &&
             (!iszero(map.Q_target)) == include_Q_target && map.include_si_targets == include_si_targets ||
-            throw(ArgumentError("灵敏度工作区的拓扑或参数选项不匹配"))
+            throw(ArgumentError("sensitivity workspace does not match the system or parameter options"))
     end
     if !res.converged || res.infeasible || !_water_activity_feasible(res.water_activity) ||
        !_water_activity_feasible(_positive_power10(res.x[res.layout.ah2o]))

@@ -35,7 +35,7 @@ end
 """Pure-component Peng–Robinson fugacity coefficient. Use K for the critical temperature and atm for pressure."""
 function pr_pure_fugacity_coeff(tc::Real, pc::Real, omega::Real, tk::Real, patm::Real)
     tc > 0 && pc > 0 && _primal_value(tk) > 0 && _primal_value(patm) >= 0 ||
-        throw(DomainError((tc, pc, tk, patm), "PR 需要正的临界参数和温度及非负压力"))
+        throw(DomainError((tc, pc, tk, patm), "Peng–Robinson requires positive critical parameters and temperature and nonnegative pressure"))
     iszero(_primal_value(patm)) && return one(tk + patm)
     reduced = tk / tc
     kappa = 0.37464 + omega * (1.54226 - 0.26992omega)
@@ -81,12 +81,12 @@ function ExtensiveProblem(sys::CompiledSystem; tc=25., patm=1., b_elements=zeros
                           charge_element_idx=0, fixed_water_mass=false, mass_water_prescribed=1.,
                           pe_prescribed=4., phase_active_mask=trues(nphases(sys)),
                           phase_start=zeros(nphases(sys)), redox_supported=false, freeze_pe=false)
-    length(b_elements) == nelements(sys) || throw(DimensionMismatch("元素库存长度不匹配"))
+    length(b_elements) == nelements(sys) || throw(DimensionMismatch("element inventory length mismatch"))
     length(si_targets) == length(phase_active_mask) == length(phase_start) == nphases(sys) ||
-        throw(DimensionMismatch("相数组长度不匹配"))
-    0 <= charge_element_idx <= nelements(sys) || throw(ArgumentError("电荷调整元素下标无效"))
+        throw(DimensionMismatch("phase array length mismatch"))
+    0 <= charge_element_idx <= nelements(sys) || throw(ArgumentError("invalid charge-balancing element index"))
     charge_element_idx != 0 && !fixed_pH &&
-        throw(ArgumentError("电荷调整元素与自由 pH 不能同时承担同一电荷约束"))
+        throw(ArgumentError("a charge-balancing element and free pH cannot enforce the same charge constraint"))
     T = promote_type(typeof(tc), typeof(patm), eltype(b_elements), typeof(B_O), typeof(B_H2O),
                      typeof(Q_target), eltype(si_targets), typeof(pH_prescribed),
                      typeof(mass_water_prescribed), typeof(pe_prescribed), eltype(phase_start))
@@ -102,9 +102,9 @@ end
 function CoordinateLayout(sys::CompiledSystem, prob::ExtensiveProblem;
                           freeze_pe::Bool=prob.freeze_pe || sys.redox_mode !== :free, ncp_scale::Real=1,
                           ncp::Symbol=:fb)
-    ncp in (:fb, :min) || throw(ArgumentError("NCP 必须是 :fb 或 :min"))
-    prob.system === sys || throw(ArgumentError("广延库存与编译拓扑不一致"))
-    isfinite(ncp_scale) && ncp_scale > 0 || throw(ArgumentError("NCP 尺度必须有限且为正"))
+    ncp in (:fb, :min) || throw(ArgumentError("NCP must be :fb or :min"))
+    prob.system === sys || throw(ArgumentError("extensive inventory does not match the compiled system"))
+    isfinite(ncp_scale) && ncp_scale > 0 || throw(ArgumentError("NCP scale must be finite and positive"))
     n = nelements(sys)
     cb, mu, ah2o, mh2o = n+1, n+2, n+3, n+4
     mh = sys.redox_mode === :nonredox ? 0 : n+5
@@ -151,7 +151,7 @@ end
 function evaluate_state!(ws::EquilibriumWorkspace{T}, x::AbstractVector{<:Real},
                          prob::ExtensiveProblem, sys::CompiledSystem, layout::CoordinateLayout) where T
     Base.require_one_based_indexing(x)
-    length(x) == length(layout) || throw(DimensionMismatch("坐标长度不匹配"))
+    length(x) == length(layout) || throw(DimensionMismatch("coordinate vector length mismatch"))
     @inbounds begin
         strength = x[layout.mu]
         aw = _positive_power10(x[layout.ah2o])
@@ -248,7 +248,7 @@ end
 function residual!(r::AbstractVector, x::AbstractVector, prob::ExtensiveProblem,
                    sys::CompiledSystem, layout::CoordinateLayout, ws::EquilibriumWorkspace)
     Base.require_one_based_indexing(r, x)
-    length(r) == length(layout) || throw(DimensionMismatch("残差长度不匹配"))
+    length(r) == length(layout) || throw(DimensionMismatch("residual vector length mismatch"))
     state = evaluate_state!(ws, x, prob, sys, layout)
     return _residual_from_state!(r, x, prob, sys, layout, ws, state)
 end

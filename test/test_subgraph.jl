@@ -146,17 +146,17 @@ end
                         Dict("Fe+2"=>1., "Fe+3"=>1., "H2O"=>1., "H+"=>-2.), 0., 0., 0., 0.)
     ambiguous = fixture_db([ferrous, ferric]; phases=Dict("Mixed"=>mixed),
                            masters=Dict("Fe(+2)"=>["Fe+2"], "Fe(+3)"=>["Fe+3"]))
-    @test_throws Regex("Fe.*\u65e0\u6cd5\u552f\u4e00") compile_system(ambiguous; elements=String[], phases=["Mixed"])
+    @test_throws r"Fe.*ambiguous oxidation-state pool" compile_system(ambiguous; elements=String[], phases=["Mixed"])
 
     cycle = fixture_db([fixture_species("CaOH+", Dict("Ca(OH)2" => 1.)),
                         fixture_species("Ca(OH)2", Dict("CaOH+" => 1.))])
-    @test_throws Regex("\u5faa\u73af.*Ca") compile_system(cycle; elements=["Ca"])
+    @test_throws r"cyclic dependency.*Ca" compile_system(cycle; elements=["Ca"])
 
     ice = PhaseRecord("Ice", "H2O", 0., 0., Float64[], Dict("unknown" => 1.), 0., 0., 0., 0.)
     @test_throws r"Ice.*unknown" compile_system(fixture_db(SpeciesRecord[]; phases=Dict("Ice"=>ice));
                                                 elements=String[], phases=["Ice"])
     mismatch = PhaseRecord("Ice", "H2O", 0., 0., Float64[], Dict("H2O" => 2.), 0., 0., 0., 0.)
-    @test_throws Regex("Ice.*\u8ba1\u91cf") compile_system(fixture_db(SpeciesRecord[]; phases=Dict("Ice"=>mismatch));
+    @test_throws r"Ice.*inconsistent stoichiometry" compile_system(fixture_db(SpeciesRecord[]; phases=Dict("Ice"=>mismatch));
                                                elements=String[], phases=["Ice"])
     bad = fixture_db([fixture_species("Fake", Dict("Ca+2"=>1.))])
     @test_throws r"Fake" compile_system(bad; elements=["Ca"])

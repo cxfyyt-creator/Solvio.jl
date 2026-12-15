@@ -44,8 +44,7 @@ function _adaptive_trial(s,sys,p,x0,ws,info; monitor=true, legacy_thermal=true, 
         step = _newton_attempt(system,problem,layout,initial,backend,workspace;stop)
         info.attempts += 1
         info.total_iterations += step.iterations
-        # The hash-locked primary solver still returns the legacy reason text.
-        info.early_stops += step.reason == "\u81ea\u9002\u5e94\u65e9\u505c"
+        info.early_stops += step.reason == _ADAPTIVE_EARLY_STOP
         return step
     end
     return _solve_equilibrium(s.primary,sys,p,x0,ws) do system,problem,layout,initial,backend,workspace,budget
@@ -255,7 +254,7 @@ function equilibrate(s::AdaptiveEquilibriumSolver,sys::CompiledSystem,p::Extensi
             return result
         end
     end
-    if initial!==nothing && (!primary.infeasible || primary.infeasible_reason=="\u521d\u503c\u8d85\u51fa\u53ef\u884c\u57df")
+    if initial!==nothing && (!primary.infeasible || primary.infeasible_reason==_INVALID_INITIAL_STATE)
         cold = _adaptive_trial(s,sys,p,nothing,work,info)
         if cold.converged
             result = _adaptive_polish(s,sys,cold,work,info)
