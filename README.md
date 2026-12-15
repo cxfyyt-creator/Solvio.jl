@@ -102,6 +102,10 @@ julia --project=. test/runtests.jl
 
 The test suite uses Python 3 to compare results against archived PHREEQC outputs. Running the Julia examples requires no PHREEQC installation. To regenerate reference results or reproduce timings, see the [benchmark instructions](benchmarks/README.md). The [validation guide](docs/validation.md) describes the comparison tolerances and limitations. Historical reports and data retain the original GeoChem name.
 
+## Contributing
+
+See the [contributing guide](CONTRIBUTING.md) for test commands and how to report a numerical discrepancy.
+
 ## Citation and license
 
 Cite the software using [CITATION.cff](CITATION.cff) and record the commit used in your calculations. Solvio.jl is distributed under the [MIT License](LICENSE). See [NOTICE](NOTICE) for USGS attribution and terms, [database tools](tools/README.md) for conversion details and the [kinetic parameter library](database/kinetics_pk2004.json) for the Palandri–Kharaka data sources.

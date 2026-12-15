@@ -102,6 +102,10 @@ julia --project=. test/runtests.jl
 
 测试套件使用 Python 3 将计算结果与归档的 PHREEQC 输出进行对比。运行 Julia 示例无需安装 PHREEQC。如需重新生成参考数据或复现性能测试，请查阅[基准测试说明](benchmarks/README.md)。[数值验证指南](docs/validation.md)列出了对比容差和适用限制。历史报告与数据保留原名 GeoChem。
 
+## 参与开发
+
+[贡献指南](CONTRIBUTING.md)介绍了如何运行测试、报告数值差异和提交改动。
+
 ## 引用与许可
 
 引用软件时，请使用 [CITATION.cff](CITATION.cff) 中的书目信息，并记录计算所用的提交版本。Solvio.jl 采用 [MIT 许可证](LICENSE)。USGS 数据署名与使用条款见 [NOTICE](NOTICE)，数据库转换流程见[转换工具说明](tools/README.md)，Palandri–Kharaka 速率参数的来源见[动力学参数库](database/kinetics_pk2004.json)。

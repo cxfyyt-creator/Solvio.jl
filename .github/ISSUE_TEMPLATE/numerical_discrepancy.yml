@@ -1,0 +1,36 @@
+name: Numerical discrepancy
+description: Report a convergence problem or a difference from a reference result.
+body:
+  - type: input
+    id: environment
+    attributes:
+      label: Solvio version or commit, Julia version and operating system
+    validations:
+      required: true
+  - type: textarea
+    id: case
+    attributes:
+      label: Minimal Julia example
+      description: Include the database, solver and options. Use shareable inputs only.
+      render: julia
+    validations:
+      required: true
+  - type: textarea
+    id: chemistry
+    attributes:
+      label: Physical conditions and constraints
+      description: Specify units, water mass, temperature, pressure, pH, pe, charge balance and phase inventories.
+    validations:
+      required: true
+  - type: textarea
+    id: comparison
+    attributes:
+      label: Observed and expected values
+      description: Include units, tolerances, convergence status, residuals and any derivative certificate.
+    validations:
+      required: true
+  - type: textarea
+    id: reference
+    attributes:
+      label: Reference calculation
+      description: Identify the source, simulator version, database and any input conversions.

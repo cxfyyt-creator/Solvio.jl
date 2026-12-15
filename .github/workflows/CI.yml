@@ -37,3 +37,33 @@ jobs:
         run: >-
           julia --startup-file=no --project=. --threads=${{ matrix.threads }}
           -e 'using Pkg; Pkg.instantiate(); Pkg.test(; julia_args=["--threads=${{ matrix.threads }}"])'
+
+  converter:
+    name: Python converter
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m unittest tools.test_dat2json_v02
+
+  examples:
+    name: Julia examples
+    runs-on: ubuntu-latest
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v6
+      - uses: julia-actions/setup-julia@v3
+        with:
+          version: '1.12'
+      - uses: julia-actions/cache@v3
+        with:
+          delete-old-caches: 'false'
+      - run: julia --startup-file=no --project=. -e 'using Pkg; Pkg.instantiate()'
+      - run: julia --startup-file=no --project=. examples/01_co2_brine_hpht.jl
+      - run: julia --startup-file=no --project=. examples/02_pitzer_evaporation.jl
+      - run: julia --startup-file=no --project=. examples/03_implicit_sensitivity.jl
+      - run: julia --startup-file=no --project=. -t 4 examples/04_batch_parallel_grid.jl
+      - run: julia --startup-file=no --project=. examples/05_mineral_kinetics.jl

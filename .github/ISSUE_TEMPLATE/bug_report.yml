@@ -1,0 +1,23 @@
+name: Bug report
+description: Report a crash, installation problem or unexpected API behavior.
+body:
+  - type: input
+    id: environment
+    attributes:
+      label: Solvio version or commit, Julia version and operating system
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Include a minimal example. Remove private data and credentials.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Expected and actual behavior
+      description: Include the error message and relevant stack trace.
+    validations:
+      required: true

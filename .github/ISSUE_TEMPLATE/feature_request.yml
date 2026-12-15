@@ -1,0 +1,15 @@
+name: Feature request
+description: Propose a model, workflow or interface improvement.
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What calculation do you want to perform?
+      description: Describe the use case and what limits the current workflow.
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Example and validation
+      description: Suggest inputs, expected outputs and a way to verify the result.
