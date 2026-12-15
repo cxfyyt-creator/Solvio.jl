@@ -34,8 +34,6 @@ using Pkg
 Pkg.add(url="https://github.com/cxfyyt-creator/Solvio.jl.git", rev="main")
 ```
 
-**Upgrading from GeoChem.jl?** The package UUID is unchanged. Replace `using GeoChem` with `using Solvio` and update qualified calls such as `GeoChem.speciate`. If your environment lists `GeoChem` as a direct dependency, remove that entry with `Pkg.rm("GeoChem")` before adding Solvio.
-
 ### Equilibrate water with calcite
 
 Start with dissolved calcium and inorganic carbon at pH 6. Give the water access to 0.01 mol of calcite at a target saturation index of zero. The starting pH sets the initial speciation and can change as the mineral reacts.

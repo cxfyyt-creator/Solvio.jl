@@ -34,8 +34,6 @@ using Pkg
 Pkg.add(url="https://github.com/cxfyyt-creator/Solvio.jl.git", rev="main")
 ```
 
-**从 GeoChem.jl 迁移**　包的 UUID 保持不变。请将 `using GeoChem` 改为 `using Solvio`，并把 `GeoChem.speciate` 等调用改为 `Solvio.speciate`。如果当前环境直接依赖 `GeoChem`，请先执行 `Pkg.rm("GeoChem")`，再安装 Solvio。
-
 ### 计算水与方解石的平衡
 
 取一份含溶解钙和无机碳的水样，初始 pH 为 6。让水样与 0.01 mol 方解石接触，目标饱和指数设为 0。初始 pH 用于计算水相物种分布，随后可随矿物反应而变化。
