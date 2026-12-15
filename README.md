@@ -6,6 +6,11 @@
 </p>
 
 <p align="center">
+  <img src="docs/assets/lang-en-active.svg" alt="English" width="96" height="30">
+  <a href="README.zh-CN.md"><img src="docs/assets/lang-zh.svg" alt="简体中文" width="96" height="30"></a>
+</p>
+
+<p align="center">
   <strong>Geochemical equilibrium, implicit sensitivities and mineral kinetics in Julia</strong>
 </p>
 
