@@ -1,13 +1,12 @@
+<p align="right">
+  <strong>English</strong> · <a href="README.zh-CN.md" lang="zh-CN">简体中文</a>
+</p>
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/solvio-logo-dark.svg">
     <img alt="Solvio.jl" src="docs/assets/solvio-logo.svg" width="460">
   </picture>
-</p>
-
-<p align="center">
-  <img src="docs/assets/lang-en-active.svg" alt="English" width="96" height="30">
-  <a href="README.zh-CN.md"><img src="docs/assets/lang-zh.svg" alt="简体中文" width="96" height="30"></a>
 </p>
 
 <p align="center">
@@ -104,12 +103,6 @@ julia --project=. test/runtests.jl
 ```
 
 The test suite uses Python 3 to compare results against archived PHREEQC outputs. Running the Julia examples requires no PHREEQC installation. To regenerate reference results or reproduce timings, see the [benchmark instructions](benchmarks/README.md). The [validation guide](docs/validation.md) describes the comparison tolerances and limitations. Historical reports and data retain the original GeoChem name.
-
-## The name and the mark
-
-The name Solvio draws inspiration from both mathematical solutions and chemical solutions, reflecting the intersection of numerical computation and aqueous geochemistry.
-
-Its logo brings together a structured computational grid and continuous geological contours. The grid represents numerical discretization, while the flowing curves evoke geological formations, subsurface flow, and reactive transport. Their shared boundary symbolizes the connection between continuous physical processes and their discrete mathematical representations. The three colored dots acknowledge the Julia scientific computing ecosystem.
 
 ## Citation and license
 

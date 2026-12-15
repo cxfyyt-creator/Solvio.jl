@@ -1,13 +1,12 @@
+<p align="right">
+  <a href="README.md" lang="en">English</a> · <strong>简体中文</strong>
+</p>
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/solvio-logo-dark.svg">
     <img alt="Solvio.jl" src="docs/assets/solvio-logo.svg" width="460">
   </picture>
-</p>
-
-<p align="center">
-  <a href="README.md"><img src="docs/assets/lang-en.svg" alt="English" width="96" height="30"></a>
-  <img src="docs/assets/lang-zh-active.svg" alt="简体中文" width="96" height="30">
 </p>
 
 <p align="center">
@@ -104,12 +103,6 @@ julia --project=. test/runtests.jl
 ```
 
 测试套件使用 Python 3 将计算结果与归档的 PHREEQC 输出进行对比。运行 Julia 示例无需安装 PHREEQC。如需重新生成参考数据或复现性能测试，请查阅[基准测试说明](benchmarks/README.md)。[数值验证指南](docs/validation.md)列出了对比容差和适用限制。历史报告与数据保留原名 GeoChem。
-
-## 名称与标志
-
-Solvio 的灵感来自英语单词 *solution* 的两层含义。它在数学中指方程的“解”，在化学中指“溶液”。这两层含义恰好体现了数值计算与水溶液地球化学的交汇。
-
-标志将结构化计算网格与连续的地质轮廓线融为一体。网格代表数值离散，流动的曲线象征地质构造、地下流体运动与反应输运。两者共同的边界寓意连续物理过程与离散数学表达之间的联系。三个彩色圆点向 Julia 科学计算生态致意。
 
 ## 引用与许可
 
